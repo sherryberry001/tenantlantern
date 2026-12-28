@@ -1,4 +1,4 @@
-import type { AssessmentScores, AssessmentSettings, ControlResult, DatasetKey, Datasets, DatasetStatus, PermissionTier, PriceList } from '@guardian/core';
+import type { AssessmentScores, AssessmentSettings, ControlResult, DatasetKey, Datasets, DatasetStatus, PermissionTier, PriceList } from '@lantern/core';
 import { bigint, boolean, date, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 const ts = (n: string) => timestamp(n, { withTimezone: true, mode: 'date' });

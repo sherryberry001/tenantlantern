@@ -1,4 +1,4 @@
-import { generateDatasets, HISTORY_STEPS, PROFILES } from '@guardian/demo';
+import { generateDatasets, HISTORY_STEPS, PROFILES } from '@lantern/demo';
 import { describe, expect, it } from 'vitest';
 import { buildRiskGraph, compareResults, CONTROL_BY_ID, CONTROLS, copilotScore, DATASET_KEYS, DATASETS, evaluateControl, fixLeverage, runAssessment, score, type Datasets, type DatasetStatus } from '../src/index';
 

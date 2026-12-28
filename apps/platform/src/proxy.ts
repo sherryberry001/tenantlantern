@@ -16,7 +16,7 @@ export function proxy(request: NextRequest) {
   res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   res.headers.set('Cross-Origin-Opener-Policy', 'same-origin');
-  if ((process.env.GUARDIAN_BASE_URL ?? '').startsWith('https://')) res.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  if ((process.env.LANTERN_BASE_URL ?? '').startsWith('https://')) res.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   return res;
 }
 export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico|icon.svg).*)'] };

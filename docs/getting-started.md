@@ -1,6 +1,6 @@
 # Getting started
 
-The quickest way to see Guardian is demo mode. It needs no Microsoft tenant, no database and no account. Everything in it is made up.
+The quickest way to see Lantern is demo mode. It needs no Microsoft tenant, no database and no account. Everything in it is made up.
 
 ## Run the demo
 
@@ -12,7 +12,7 @@ npm run build
 npm start
 ```
 
-Open <http://localhost:3200>. The first start takes a few seconds, because Guardian creates three fictional tenants with six months of history.
+Open <http://localhost:3200>. The first start takes a few seconds, because Lantern creates three fictional tenants with six months of history.
 
 Prefer containers? See [Docker](docker.md).
 

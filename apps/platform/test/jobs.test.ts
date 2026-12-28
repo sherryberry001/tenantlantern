@@ -75,7 +75,7 @@ describe('work items follow the evidence', () => {
     expect(await state()).toEqual({ 'PA-002': 'resolved', 'SP-001': 'risk_accepted' });
     await storeAssessment(c.db, s, data([], later(6 * day)), later(6 * day), 'manual');
     expect(await state()).toEqual({ 'PA-002': 'open', 'SP-001': 'open' });
-    expect((await inTenant(c.db, s, (tx) => tx.select().from(remediationEvents))).filter((e) => e.actor === 'Guardian')).toHaveLength(3);
+    expect((await inTenant(c.db, s, (tx) => tx.select().from(remediationEvents))).filter((e) => e.actor === 'Lantern')).toHaveLength(3);
   });
   it('missing data never resolves anything', async () => {
     const w = await workspace(c, 1), s = w.scope(0), blind = data(['PA-002']);

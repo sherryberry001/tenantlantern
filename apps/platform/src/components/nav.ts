@@ -8,7 +8,7 @@ export const NAV: { group: string; items: { path: string; label: string; icon: L
     { path: '/identity', label: 'Identity', icon: KeyRound }, { path: '/sharepoint', label: 'SharePoint', icon: Share2 }, { path: '/copilot', label: 'Copilot readiness', icon: Sparkles }, { path: '/licences', label: 'Licences', icon: Receipt }, { path: '/threats', label: 'Threat signals', icon: ShieldAlert }, { path: '/compliance', label: 'Compliance', icon: ClipboardCheck },
   ] },
   { group: 'Tools', items: [
-    { path: '/assistant', label: 'Guardian AI', icon: Bot }, { path: '/scripts', label: 'PowerShell studio', icon: TerminalSquare }, { path: '/reports', label: 'Reports', icon: FileText }, { path: '/automation', label: 'Automation', icon: Timer }, { path: '/history', label: 'Assessment history', icon: History },
+    { path: '/assistant', label: 'Lantern AI', icon: Bot }, { path: '/scripts', label: 'PowerShell studio', icon: TerminalSquare }, { path: '/reports', label: 'Reports', icon: FileText }, { path: '/automation', label: 'Automation', icon: Timer }, { path: '/history', label: 'Assessment history', icon: History },
   ] },
   { group: 'Administration', items: [{ path: '/audit', label: 'Audit log', icon: ScrollText }, { path: '/settings', label: 'Tenant settings', icon: Settings }] },
 ];

@@ -1,6 +1,6 @@
 import './globals.css';
-import { PRODUCT } from '@guardian/core/product';
-import { Logo } from '@guardian/ui';
+import { PRODUCT } from '@lantern/core/product';
+import { Logo } from '@lantern/ui';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';

@@ -18,3 +18,5 @@ await Promise.all(['dark', 'light'].map(async (theme) => {
   }
 }));
 await b.close();
+// The picture shown when someone shares a link.
+await sharp(`${out}graph-dark.webp`).resize(1200, 630, { fit: 'cover', position: 'top' }).png().toFile(`${out}../og.png`);

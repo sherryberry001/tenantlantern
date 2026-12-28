@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { buildRiskGraph, buildReport, CONTROLS, DEFAULT_SETTINGS, REPORT_KINDS, type ReportKind, runAssessment } from '@guardian/core';
+import { buildRiskGraph, buildReport, CONTROLS, DEFAULT_SETTINGS, REPORT_KINDS, type ReportKind, runAssessment } from '@lantern/core';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Connection } from '@/db/client';
 import type { Role, WorkStatus } from '@/db/schema';
@@ -34,8 +34,8 @@ describe('sign-in state', () => {
   });
 });
 describe('claims', () => {
-  const o = { nonce: 'n', homeTenantId: 'AAAA' }, ok = { nonce: 'n', tid: 'aaaa', oid: 'o', roles: ['Guardian.Analyst'] };
-  it('accepts the home tenant with an app role and picks the highest role', () => { expect(checkSignIn(ok, o)).toMatchObject({ ok: true, value: { role: 'analyst' } }); expect(checkSignIn({ ...ok, roles: ['Guardian.Viewer', 'Guardian.Admin'] }, o)).toMatchObject({ value: { role: 'admin' } }); });
+  const o = { nonce: 'n', homeTenantId: 'AAAA' }, ok = { nonce: 'n', tid: 'aaaa', oid: 'o', roles: ['Lantern.Analyst'] };
+  it('accepts the home tenant with an app role and picks the highest role', () => { expect(checkSignIn(ok, o)).toMatchObject({ ok: true, value: { role: 'analyst' } }); expect(checkSignIn({ ...ok, roles: ['Lantern.Viewer', 'Lantern.Admin'] }, o)).toMatchObject({ value: { role: 'admin' } }); });
   it.each([['nonce', { nonce: 'x' }], ['nonce', { nonce: undefined }], ['tenant', { tid: 'bbbb' }], ['tenant', { oid: undefined }], ['role', { roles: [] }], ['role', { roles: ['Owner'] }]])('refuses: %s %o', (error, change) => expect(checkSignIn({ ...ok, ...change }, o)).toEqual({ ok: false, error }));
   it('only an administrator who can consent may connect a tenant', () => {
     const admin = { nonce: 'n', tid: 'T', wids: ['62e90394-69f5-4237-9190-012177145e10'], preferred_username: 'a@contoso.example' };
@@ -44,12 +44,12 @@ describe('claims', () => {
   });
 });
 describe('configuration', () => {
-  const live = { GUARDIAN_MODE: 'live', DATABASE_URL: 'postgres://x', SESSION_SECRET: 'x'.repeat(32), GUARDIAN_BASE_URL: 'https://guardian.example', ENTRA_SIGNIN_CLIENT_ID: 'a', ENTRA_SIGNIN_CLIENT_SECRET: 'b', ENTRA_HOME_TENANT_ID: 'c', ENTRA_COLLECTOR_CLIENT_ID: 'd', ENTRA_COLLECTOR_CERT_PATH: 'e', ENTRA_COLLECTOR_CERT_THUMBPRINT: 'f' };
-  it('defaults to a local demo without AI', () => expect(parseConfig({})).toMatchObject({ GUARDIAN_MODE: 'demo', AI_PROVIDER: 'none' }));
+  const live = { LANTERN_MODE: 'live', DATABASE_URL: 'postgres://x', SESSION_SECRET: 'x'.repeat(32), LANTERN_BASE_URL: 'https://lantern.example', ENTRA_SIGNIN_CLIENT_ID: 'a', ENTRA_SIGNIN_CLIENT_SECRET: 'b', ENTRA_HOME_TENANT_ID: 'c', ENTRA_COLLECTOR_CLIENT_ID: 'd', ENTRA_COLLECTOR_CERT_PATH: 'e', ENTRA_COLLECTOR_CERT_THUMBPRINT: 'f' };
+  it('defaults to a local demo without AI', () => expect(parseConfig({})).toMatchObject({ LANTERN_MODE: 'demo', AI_PROVIDER: 'none' }));
   it('live mode needs every setting, a long secret and https', () => {
     expect(() => parseConfig(live)).not.toThrow();
-    for (const k of Object.keys(live).filter((x) => x !== 'GUARDIAN_MODE' && x !== 'GUARDIAN_BASE_URL')) expect(() => parseConfig({ ...live, [k]: '' }), k).toThrow(k);
-    expect(() => parseConfig({ ...live, SESSION_SECRET: 'short' })).toThrow(/32/); expect(() => parseConfig({ ...live, GUARDIAN_BASE_URL: 'http://guardian.example' })).toThrow(/https/);
+    for (const k of Object.keys(live).filter((x) => x !== 'LANTERN_MODE' && x !== 'LANTERN_BASE_URL')) expect(() => parseConfig({ ...live, [k]: '' }), k).toThrow(k);
+    expect(() => parseConfig({ ...live, SESSION_SECRET: 'short' })).toThrow(/32/); expect(() => parseConfig({ ...live, LANTERN_BASE_URL: 'http://lantern.example' })).toThrow(/https/);
   });
   it('an AI provider needs its settings', () => expect(() => parseConfig({ AI_PROVIDER: 'azure-openai' })).toThrow(/AI_ENDPOINT/));
 });
@@ -79,7 +79,7 @@ describe('source rules', () => {
   it('only reviewed files open the database without a tenant', () => {
     expect(files.filter((x) => /\bgetDb\(\)/.test(x.text)).map((x) => x.f).sort()).toEqual(['app/(workspace)/settings/page.tsx', 'app/(workspace)/tenants/page.tsx', 'app/api/auth/callback/route.ts', 'app/api/auth/signin/route.ts', 'app/api/auth/signout/route.ts', 'app/api/connect/callback/route.ts', 'app/api/connect/start/route.ts', 'app/api/health/route.ts', 'server/actions.ts', 'server/db.ts', 'server/jobs.ts', 'server/session.ts']);
   });
-  it('demo data is only imported by the demo module', () => expect(files.filter((x) => x.text.includes('@guardian/demo')).map((x) => x.f)).toEqual(['server/demo.ts']));
+  it('demo data is only imported by the demo module', () => expect(files.filter((x) => x.text.includes('@lantern/demo')).map((x) => x.f)).toEqual(['server/demo.ts']));
   it('the demo module is only loaded on demand', () => expect(files.filter((x) => /from ['"](\.|@\/server)\/demo['"]/.test(x.text)).map((x) => x.f)).toEqual([]));
   it('nothing is kept in browser storage', () => expect(files.filter((x) => /localStorage|sessionStorage|indexedDB/.test(x.text)).map((x) => x.f)).toEqual([]));
   it('every tenant page and route checks access', () => { for (const x of files.filter((x) => /^app\/(api\/)?t\/\[tenantId\].*(page|route|layout)\.tsx?$/.test(x.f))) expect(/requireTenant\(|loadTenant\(/.test(x.text), x.f).toBe(true); });

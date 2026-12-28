@@ -9,7 +9,7 @@ import { config } from './config';
 
 const LOGIN = 'https://login.microsoftonline.com';
 const GLOBAL_ADMIN = '62e90394-69f5-4237-9190-012177145e10', PRIVILEGED_ROLE_ADMIN = 'e8611ab8-c189-46e8-94e1-60213ab1f814';
-export const redirectUri = (kind: 'auth' | 'connect') => `${config().GUARDIAN_BASE_URL}/api/${kind}/callback`;
+export const redirectUri = (kind: 'auth' | 'connect') => `${config().LANTERN_BASE_URL}/api/${kind}/callback`;
 
 /* ---------- Single-use state ---------- */
 const hash = (s: string) => createHash('sha256').update(s).digest('hex');
@@ -28,13 +28,13 @@ export async function consumeState(db: Db, state: string | null, binding: string
 
 /* ---------- Claims ---------- */
 export interface Claims { tid?: string; oid?: string; name?: string; preferred_username?: string; nonce?: string; roles?: string[]; wids?: string[] }
-const APP_ROLES: Record<string, Role> = { 'Guardian.Owner': 'owner', 'Guardian.Admin': 'admin', 'Guardian.Analyst': 'analyst', 'Guardian.Viewer': 'viewer' };
+const APP_ROLES: Record<string, Role> = { 'Lantern.Owner': 'owner', 'Lantern.Admin': 'admin', 'Lantern.Analyst': 'analyst', 'Lantern.Viewer': 'viewer' };
 type Checked<T> = { ok: true; value: T } | { ok: false; error: string };
 
 export function checkSignIn(c: Claims, o: { nonce: string; homeTenantId: string }): Checked<{ tid: string; oid: string; name: string; email: string; role: Role }> {
   if (!c.nonce || c.nonce !== o.nonce) return { ok: false, error: 'nonce' };
   if (!c.tid || !c.oid || c.tid.toLowerCase() !== o.homeTenantId.toLowerCase()) return { ok: false, error: 'tenant' };
-  const role = (['Guardian.Owner', 'Guardian.Admin', 'Guardian.Analyst', 'Guardian.Viewer'] as const).find((r) => c.roles?.includes(r));
+  const role = (['Lantern.Owner', 'Lantern.Admin', 'Lantern.Analyst', 'Lantern.Viewer'] as const).find((r) => c.roles?.includes(r));
   if (!role) return { ok: false, error: 'role' };
   return { ok: true, value: { tid: c.tid, oid: c.oid, name: c.name ?? 'Unknown', email: c.preferred_username ?? '', role: APP_ROLES[role]! } };
 }

@@ -4,7 +4,7 @@ const config: NextConfig = {
   output: 'standalone',
   outputFileTracingRoot: new URL('../..', import.meta.url).pathname,
   outputFileTracingIncludes: { '/**': ['./src/db/migrations/*.sql'] },
-  transpilePackages: ['@guardian/core', '@guardian/demo', '@guardian/ui'],
+  transpilePackages: ['@lantern/core', '@lantern/demo', '@lantern/ui'],
   serverExternalPackages: ['@electric-sql/pglite', 'pg', 'pino', '@react-pdf/renderer'],
   poweredByHeader: false,
   devIndicators: false,

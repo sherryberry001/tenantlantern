@@ -25,17 +25,17 @@ Settings are environment variables. `.env.example` lists them all.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `GUARDIAN_MODE` | `demo` | `demo` or `live`. A deployment is one or the other |
-| `GUARDIAN_BASE_URL` | `http://localhost:3200` | The public address. Live mode needs https, except on localhost |
+| `LANTERN_MODE` | `demo` | `demo` or `live`. A deployment is one or the other |
+| `LANTERN_BASE_URL` | `http://localhost:3200` | The public address. Live mode needs https, except on localhost |
 | `DATABASE_URL` | none | PostgreSQL. Required in live mode |
-| `GUARDIAN_DATA_DIR` | `data/demo` | Folder for the embedded demo database |
+| `LANTERN_DATA_DIR` | `data/demo` | Folder for the embedded demo database |
 | `SESSION_SECRET` | random in demo | At least 32 characters. Required in live mode |
-| `GUARDIAN_WORKER` | `on` | Turn off to run the web part without background jobs |
+| `LANTERN_WORKER` | `on` | Turn off to run the web part without background jobs |
 | `ENTRA_*` | none | See [App registrations](entra-setup.md) |
-| `AI_*` | off | See [Guardian AI](ai.md) |
+| `AI_*` | off | See [Lantern AI](ai.md) |
 | `LOG_LEVEL` | `info` | Logs are JSON lines on standard output |
 
-Guardian checks the settings when it starts. If something is missing it stops and names the variable.
+Lantern checks the settings when it starts. If something is missing it stops and names the variable.
 
 ## Where things are
 

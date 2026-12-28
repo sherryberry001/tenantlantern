@@ -1,5 +1,5 @@
-import { toCsv } from '@guardian/core';
-import { Button, buttonClass, Empty, Meter, Notice, PageHeader, Panel } from '@guardian/ui';
+import { toCsv } from '@lantern/core';
+import { Button, buttonClass, Empty, Meter, Notice, PageHeader, Panel } from '@lantern/ui';
 import { Building2, Download, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { PrintButton } from '@/components/print-button';
@@ -29,7 +29,7 @@ export default async function Tenants({ searchParams }: { searchParams: Promise<
       {rows.length ? <Panel bodyClass="p-0"><div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tenant comparison"><table className="w-full text-left text-sm"><thead><tr className="border-b text-ink-2">{['Tenant', 'Security', 'Copilot readiness', 'Critical', 'High', 'Coverage', 'Since first', 'Assessed'].map((h) => <th key={h} scope="col" className="px-4 py-2.5 font-medium whitespace-nowrap">{h}</th>)}</tr></thead><tbody>{rows.map(({ t, a, first }) => { const s = a?.scores, d = s?.overall != null && first?.scores.overall != null ? s.overall - first.scores.overall : null; return (
         <tr key={t.id} className="border-b last:border-0 hover:bg-hover"><td className="px-4 py-3"><Link href={`/t/${t.id}`} className="font-medium hover:underline">{t.name}</Link><span className="block text-xs text-ink-3">{t.domain}</span></td>{[s?.overall, s?.copilot].map((x, i) => <td key={i} className="min-w-36 px-4 py-3"><span className="mb-1 block font-medium tabular-nums">{x ?? 'Not assessed'}</span><Meter value={x ?? null} label={i ? 'Copilot readiness' : 'Security'} /></td>)}<td className="px-4 py-3"><span className={s?.severity.critical ? 'font-semibold text-critical tabular-nums' : 'tabular-nums'}>{s?.severity.critical ?? ''}</span></td><td className="px-4 py-3 tabular-nums">{s?.severity.high ?? ''}</td><td className="px-4 py-3 tabular-nums">{s ? `${s.coverage}%` : ''}</td><td className="px-4 py-3 tabular-nums">{d === null ? '' : d > 0 ? `+${d}` : d}</td><td className="px-4 py-3 whitespace-nowrap text-ink-2">{a ? ago(a.assessedAt) : 'Never'}</td></tr>); })}</tbody></table></div></Panel>
         : <Panel><Empty icon={Building2} title="No tenants yet">{atLeast(v.role, 'admin') ? 'Connect your first Microsoft 365 tenant. An administrator of that tenant signs in and approves read-only access.' : 'Ask an owner to give you access to a tenant.'}</Empty></Panel>}
-      {demo && <div className="mt-4"><Notice title="Demo mode">These organisations are fictional. Real tenants can only be connected when Guardian runs in live mode.</Notice></div>}
+      {demo && <div className="mt-4"><Notice title="Demo mode">These organisations are fictional. Real tenants can only be connected when Lantern runs in live mode.</Notice></div>}
     </>
   );
 }

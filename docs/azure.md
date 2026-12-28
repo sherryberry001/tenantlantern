@@ -1,6 +1,6 @@
 # Azure
 
-`infra/azure/main.bicep` sets up Guardian in live mode:
+`infra/azure/main.bicep` sets up Lantern in live mode:
 
 - Azure Container Apps with one replica
 - Azure Database for PostgreSQL 16, reachable from the virtual network only
@@ -18,9 +18,9 @@
 ## Deploy
 
 ```bash
-az group create --name guardian --location swedencentral
-az deployment group create --resource-group guardian --template-file infra/azure/main.bicep \
-  --parameters name=guardian image=<registry>/guardian:0.5.0 baseUrl=https://guardian.contoso.com \
+az group create --name lantern --location swedencentral
+az deployment group create --resource-group lantern --template-file infra/azure/main.bicep \
+  --parameters name=lantern image=<registry>/lantern:0.5.0 baseUrl=https://lantern.contoso.com \
   signInClientId=<id> collectorClientId=<id> collectorCertThumbprint=<sha256>
 ```
 
@@ -30,4 +30,4 @@ The command asks for the secret values, so they do not end up in your shell hist
 
 - Secrets are stored in Container Apps. Move them to Key Vault if your policy says so.
 - Keep one replica. The rate limit is counted per process.
-- Database backups are kept for 14 days. They contain tenant data, also after you delete it in Guardian.
+- Database backups are kept for 14 days. They contain tenant data, also after you delete it in Lantern.

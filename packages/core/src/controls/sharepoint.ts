@@ -227,7 +227,7 @@ export const sharepointControls = [
     evaluate({ data }) {
       const on = data.sharepointSettings.idleSignOutEnabled;
       const evidence = [{ dataset: 'sharepointSettings' as const, label: 'Idle session sign-out', value: on ? 'On' : 'Off' }];
-      return on ? outcome('PASS', 'Idle sessions are signed out.', evidence) : outcome('WARNING', 'SharePoint idle session sign-out is off. The Microsoft 365 idle timeout is a separate setting that Guardian does not read.', evidence);
+      return on ? outcome('PASS', 'Idle sessions are signed out.', evidence) : outcome('WARNING', 'SharePoint idle session sign-out is off. The Microsoft 365 idle timeout is a separate setting that Lantern does not read.', evidence);
     },
   }),
 ];

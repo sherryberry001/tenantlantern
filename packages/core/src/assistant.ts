@@ -30,10 +30,10 @@ export function localAnswer(question: string, ctx: AssistantContext): AssistantA
   if (/copilot/.test(q)) {
     const s = copilotScore(ctx.results);
     const rel = open.filter((r) => CONTROL_BY_ID.get(r.controlId)?.copilot).slice(0, 5);
-    return done(`Copilot readiness is ${s.value ?? 'not available'} of 100, based on ${s.coverage}% coverage. This is Guardian's own assessment, not a Microsoft certification.\n\n**Weakest areas**\n${[...s.pillars].filter((p) => p.score.value !== null).sort((a, b) => a.score.value! - b.score.value!).slice(0, 3).map((p) => `- ${p.label}: ${p.score.value}`).join('\n')}\n\n**Fix first**\n${rel.map(line).join('\n') || '- Nothing is open'}`);
+    return done(`Copilot readiness is ${s.value ?? 'not available'} of 100, based on ${s.coverage}% coverage. This is Lantern's own assessment, not a Microsoft certification.\n\n**Weakest areas**\n${[...s.pillars].filter((p) => p.score.value !== null).sort((a, b) => a.score.value! - b.score.value!).slice(0, 3).map((p) => `- ${p.label}: ${p.score.value}`).join('\n')}\n\n**Fix first**\n${rel.map(line).join('\n') || '- Nothing is open'}`);
   }
   if (/(connect|chain|combin|graph|relat|path)/.test(q) && ctx.chains.length) {
-    return done(`Guardian found ${ctx.chains.length} places where weaknesses combine.\n\n${ctx.chains.slice(0, 4).map((c) => `**${c.title}** (priority ${c.priority.total})\n${c.why}\nRelated: ${c.controlIds.map((i) => `[${i}]`).join(' ')}`).join('\n\n')}`);
+    return done(`Lantern found ${ctx.chains.length} places where weaknesses combine.\n\n${ctx.chains.slice(0, 4).map((c) => `**${c.title}** (priority ${c.priority.total})\n${c.why}\nRelated: ${c.controlIds.map((i) => `[${i}]`).join(' ')}`).join('\n\n')}`);
   }
   if (/(unknown|missing|could not|not assess|gap|uncertain)/.test(q)) {
     const u = ctx.results.filter((r) => r.status === 'UNKNOWN' || r.status === 'ERROR');

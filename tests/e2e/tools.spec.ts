@@ -39,8 +39,8 @@ test('scripts can be copied and downloaded', async ({ page, context }) => {
 test('the assistant answers with working citations and can be turned off', async ({ page }) => {
   await open(page, `${BRIGHTWATER}/assistant`); await page.getByRole('button', { name: 'What should I fix first?' }).click(); await expect(page.getByText('Local rules', { exact: true })).toBeVisible();
   const cite = page.getByRole('main').getByRole('link', { name: /^[A-Z]{2,3}-\d{3}$/ }).first(), id = await cite.textContent(); await cite.click(); await expect(page).toHaveURL(new RegExp(`findings/${id}$`));
-  await open(page, '/settings'); await page.getByLabel(/^Guardian AI/).uncheck(); await page.getByRole('button', { name: 'Save workspace' }).click(); await toast(page, 'Saved.'); await open(page, `${BRIGHTWATER}/assistant`); await expect(page.getByText('Guardian AI is off')).toBeVisible();
-  await open(page, '/settings'); await page.getByLabel(/^Guardian AI/).check(); await page.getByRole('button', { name: 'Save workspace' }).click(); await toast(page, 'Saved.');
+  await open(page, '/settings'); await page.getByLabel(/^Lantern AI/).uncheck(); await page.getByRole('button', { name: 'Save workspace' }).click(); await toast(page, 'Saved.'); await open(page, `${BRIGHTWATER}/assistant`); await expect(page.getByText('Lantern AI is off')).toBeVisible();
+  await open(page, '/settings'); await page.getByLabel(/^Lantern AI/).check(); await page.getByRole('button', { name: 'Save workspace' }).click(); await toast(page, 'Saved.');
 });
 test('schedule, limits and access are saved and checked', async ({ page }) => {
   await open(page, `${BRIGHTWATER}/automation`); await page.getByLabel('How often').selectOption('monthly'); await page.getByRole('button', { name: 'Save schedule' }).click(); await toast(page, 'Saved.'); await page.reload(); await expect(page.getByLabel('How often')).toHaveValue('monthly');

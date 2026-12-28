@@ -1,4 +1,4 @@
-import { PageHeader, Panel, Pill, type Tone } from '@guardian/ui';
+import { PageHeader, Panel, Pill, type Tone } from '@lantern/ui';
 import { AutomationForm, RetryButton } from '@/components/settings-forms';
 import { RunButton } from '@/components/run-button';
 import { when } from '@/components/shared';

@@ -31,8 +31,8 @@ flowchart LR
 ## Tenant isolation
 
 - `requireTenant()` checks access in the database on every request. It is the only way for request code to reach tenant data.
-- It opens a transaction that sets the workspace and tenant, and switches to the role `guardian_app`. Row level security then filters every table, also if a query forgets a condition.
-- `guardian_app` cannot read sign-in state, change the audit log or alter tables.
+- It opens a transaction that sets the workspace and tenant, and switches to the role `lantern_app`. Row level security then filters every table, also if a query forgets a condition.
+- `lantern_app` cannot read sign-in state, change the audit log or alter tables.
 - The connection itself uses the owner role, which is not filtered. Only a short list of files may use it, and a test fails if the list grows.
 
 ## Decisions

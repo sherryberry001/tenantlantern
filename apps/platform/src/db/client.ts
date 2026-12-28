@@ -17,16 +17,16 @@ function migrationsDir() {
   return found;
 }
 async function migrate(c: RawConnection) {
-  await c.exec('create table if not exists guardian_migrations (name text primary key, applied_at timestamptz not null default now())');
+  await c.exec('create table if not exists lantern_migrations (name text primary key, applied_at timestamptz not null default now())');
   const dir = migrationsDir();
   for (const name of readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()) {
     const body = readFileSync(join(dir, name), 'utf8');
     // The lock makes parallel instances wait. The check runs inside it, so a file is applied once.
     await c.exec(`do $outer$ begin
       perform pg_advisory_xact_lock(727274);
-      if not exists (select from guardian_migrations where name = '${name}') then
+      if not exists (select from lantern_migrations where name = '${name}') then
         execute $body$${body}$body$;
-        insert into guardian_migrations (name) values ('${name}');
+        insert into lantern_migrations (name) values ('${name}');
       end if;
     end $outer$;`);
   }
@@ -53,7 +53,7 @@ export async function connect(o: { url?: string; dir?: string } = {}): Promise<C
 async function scoped<T>(db: Db, workspaceId: string, tenantId: string | null, fn: (tx: Tx) => Promise<T>): Promise<T> {
   return db.transaction(async (tx) => {
     await tx.execute(sql`select set_config('app.workspace_id', ${workspaceId}, true), set_config('app.tenant_id', ${tenantId ?? ''}, true)`);
-    await tx.execute(sql`set local role guardian_app`);
+    await tx.execute(sql`set local role lantern_app`);
     return fn(tx);
   });
 }

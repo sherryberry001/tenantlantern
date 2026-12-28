@@ -1,6 +1,6 @@
 import 'server-only';
-import { buildRiskGraph, type Datasets } from '@guardian/core';
-import { Empty } from '@guardian/ui';
+import { buildRiskGraph, type Datasets } from '@lantern/core';
+import { Empty } from '@lantern/ui';
 import { Radar } from 'lucide-react';
 import { RunButton } from '@/components/run-button';
 import { activeJob, datasetsOf, latest, settingsOf } from './repo';

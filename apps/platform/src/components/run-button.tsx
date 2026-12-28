@@ -1,5 +1,5 @@
 'use client';
-import { Button } from '@guardian/ui';
+import { Button } from '@lantern/ui';
 import { LoaderCircle, Play } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';

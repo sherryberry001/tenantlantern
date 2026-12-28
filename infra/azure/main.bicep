@@ -1,4 +1,4 @@
-// Runs Guardian in live mode on Azure Container Apps with Azure Database for PostgreSQL.
+// Runs Lantern in live mode on Azure Container Apps with Azure Database for PostgreSQL.
 // Nothing here has been deployed by the project yet. Review it, and expect cost for every resource.
 targetScope = 'resourceGroup'
 
@@ -7,9 +7,9 @@ targetScope = 'resourceGroup'
 @maxLength(12)
 param name string
 param location string = resourceGroup().location
-@description('Full image reference, for example myregistry.azurecr.io/guardian:0.5.0')
+@description('Full image reference, for example myregistry.azurecr.io/lantern:0.5.0')
 param image string
-@description('Public address, such as https://guardian.contoso.com. It must match the redirect addresses in Entra ID.')
+@description('Public address, such as https://lantern.contoso.com. It must match the redirect addresses in Entra ID.')
 param baseUrl string
 param homeTenantId string = tenant().tenantId
 param signInClientId string
@@ -29,7 +29,7 @@ param sessionSecret string
 param databasePassword string
 
 var suffix = uniqueString(resourceGroup().id, name)
-var dbUser = 'guardianadmin'
+var dbUser = 'lanternadmin'
 
 resource logs 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
   name: '${name}-logs'
@@ -76,7 +76,7 @@ resource pg 'Microsoft.DBforPostgreSQL/flexibleServers@2024-08-01' = {
 }
 resource database 'Microsoft.DBforPostgreSQL/flexibleServers/databases@2024-08-01' = {
   parent: pg
-  name: 'guardian'
+  name: 'lantern'
 }
 
 resource env 'Microsoft.App/managedEnvironments@2024-03-01' = {
@@ -97,7 +97,7 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
     configuration: {
       ingress: { external: true, targetPort: 3200, allowInsecure: false }
       secrets: [
-        { name: 'database-url', value: 'postgres://${dbUser}:${uriComponent(databasePassword)}@${pg.properties.fullyQualifiedDomainName}:5432/guardian?sslmode=verify-full' }
+        { name: 'database-url', value: 'postgres://${dbUser}:${uriComponent(databasePassword)}@${pg.properties.fullyQualifiedDomainName}:5432/lantern?sslmode=verify-full' }
         { name: 'session-secret', value: sessionSecret }
         { name: 'signin-secret', value: signInClientSecret }
         { name: 'collector-key', value: collectorKeyPem }
@@ -109,13 +109,13 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
       volumes: [{ name: 'keys', storageType: 'Secret', secrets: [{ secretRef: 'collector-key', path: 'collector.pem' }] }]
       containers: [
         {
-          name: 'guardian'
+          name: 'lantern'
           image: image
           resources: { cpu: json('0.5'), memory: '1Gi' }
           volumeMounts: [{ volumeName: 'keys', mountPath: '/keys' }]
           env: [
-            { name: 'GUARDIAN_MODE', value: 'live' }
-            { name: 'GUARDIAN_BASE_URL', value: baseUrl }
+            { name: 'LANTERN_MODE', value: 'live' }
+            { name: 'LANTERN_BASE_URL', value: baseUrl }
             { name: 'DATABASE_URL', secretRef: 'database-url' }
             { name: 'SESSION_SECRET', secretRef: 'session-secret' }
             { name: 'ENTRA_HOME_TENANT_ID', value: homeTenantId }

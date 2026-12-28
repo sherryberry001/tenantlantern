@@ -1,5 +1,5 @@
-import { compareResults, CONTROL_BY_ID } from '@guardian/core';
-import { buttonClass, cn, fieldClass, Mono, PageHeader, Panel, StatusPill } from '@guardian/ui';
+import { compareResults, CONTROL_BY_ID } from '@lantern/core';
+import { buttonClass, cn, fieldClass, Mono, PageHeader, Panel, StatusPill } from '@lantern/ui';
 import Link from 'next/link';
 import { Trend } from '@/components/charts';
 import { when } from '@/components/shared';

@@ -5,7 +5,6 @@ This is a direction, not a promise. There are no dates, because this is not anyo
 ## Now
 
 - Verify the optional permissions, and live mode in larger tenants
-- Decide the final product name
 
 ## Next
 
@@ -25,7 +24,7 @@ This is a direction, not a promise. There are no dates, because this is not anyo
 
 ## Not planned
 
-- Changing tenants. Guardian stays read-only
+- Changing tenants. Lantern stays read-only
 - Reading mail or file content
 - Telemetry
 

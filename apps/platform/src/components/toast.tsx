@@ -1,5 +1,5 @@
 'use client';
-import { cn } from '@guardian/ui';
+import { cn } from '@lantern/ui';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 

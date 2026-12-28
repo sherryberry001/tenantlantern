@@ -1,5 +1,5 @@
-import { PRODUCT, REPORT_KINDS, type ReportKind } from '@guardian/core';
-import { buttonClass, Notice, Severity, StatusPill } from '@guardian/ui';
+import { PRODUCT, REPORT_KINDS, type ReportKind } from '@lantern/core';
+import { buttonClass, Notice, Severity, StatusPill } from '@lantern/ui';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PrintButton } from '@/components/print-button';

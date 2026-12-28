@@ -1,5 +1,5 @@
-import { CATEGORY_LABELS, CONTROL_BY_ID, type Category, DATASETS, type DatasetKey, fixLeverage, prioritise, score, SEVERITIES } from '@guardian/core';
-import { cn, Meter, Mono, PageHeader, Panel, Pill, Severity, Stat, StatRow } from '@guardian/ui';
+import { CATEGORY_LABELS, CONTROL_BY_ID, type Category, DATASETS, type DatasetKey, fixLeverage, prioritise, score, SEVERITIES } from '@lantern/core';
+import { cn, Meter, Mono, PageHeader, Panel, Pill, Severity, Stat, StatRow } from '@lantern/ui';
 import Link from 'next/link';
 import { Trend } from '@/components/charts';
 import { RunButton } from '@/components/run-button';

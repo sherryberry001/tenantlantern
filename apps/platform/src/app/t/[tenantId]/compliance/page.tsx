@@ -1,5 +1,5 @@
-import { CONTROL_BY_ID } from '@guardian/core';
-import { buttonClass, Notice, PageHeader } from '@guardian/ui';
+import { CONTROL_BY_ID } from '@lantern/core';
+import { buttonClass, Notice, PageHeader } from '@lantern/ui';
 import { Download } from 'lucide-react';
 import { DataTable } from '@/components/data-table';
 import { Tabs } from '@/components/shared';

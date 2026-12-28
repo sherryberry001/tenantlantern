@@ -8,7 +8,7 @@
 - Controls never handle missing data. The engine does.
 - Request code reaches tenant data only through `requireTenant().run`. Adding a file that calls `getDb()` breaks a test on purpose.
 - The Graph client is GET only. Scripts are generated, never run.
-- Demo and live must not mix. Only `server/demo.ts` imports `@guardian/demo`.
+- Demo and live must not mix. Only `server/demo.ts` imports `@lantern/demo`.
 - No `lineHeight` in `pdf.tsx`.
 - Copy: short, plain English, no em dashes, no exclamation marks. "Licence" as a noun.
 - Never commit secrets or data from a real tenant. Do not push, publish or deploy without approval.

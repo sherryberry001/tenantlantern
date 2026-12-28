@@ -1,9 +1,9 @@
 -- Tenant isolation is enforced here as well as in the application.
--- Request code runs as guardian_app, which owns nothing and cannot bypass row level security.
+-- Request code runs as lantern_app, which owns nothing and cannot bypass row level security.
 do $$ begin
-  if not exists (select from pg_roles where rolname = 'guardian_app') then create role guardian_app nologin; end if;
+  if not exists (select from pg_roles where rolname = 'lantern_app') then create role lantern_app nologin; end if;
 end $$;
-do $$ begin execute format('grant guardian_app to %I', current_user); exception when others then null; end $$;
+do $$ begin execute format('grant lantern_app to %I', current_user); exception when others then null; end $$;
 
 create table workspaces (
   id uuid primary key default gen_random_uuid(),
@@ -136,26 +136,26 @@ create table login_states (
   expires_at timestamptz not null
 );
 
-grant usage on schema public to guardian_app;
-grant select, insert, update, delete on workspaces, users, tenants, tenant_access, assessments, results, remediation, remediation_events, notifications, schedules, jobs to guardian_app;
-grant select, insert on audit_log to guardian_app;
-grant usage on all sequences in schema public to guardian_app;
+grant usage on schema public to lantern_app;
+grant select, insert, update, delete on workspaces, users, tenants, tenant_access, assessments, results, remediation, remediation_events, notifications, schedules, jobs to lantern_app;
+grant select, insert on audit_log to lantern_app;
+grant usage on all sequences in schema public to lantern_app;
 
-create function guardian_workspace() returns uuid language sql stable as $$ select nullif(current_setting('app.workspace_id', true), '')::uuid $$;
-create function guardian_tenant() returns uuid language sql stable as $$ select nullif(current_setting('app.tenant_id', true), '')::uuid $$;
+create function lantern_workspace() returns uuid language sql stable as $$ select nullif(current_setting('app.workspace_id', true), '')::uuid $$;
+create function lantern_tenant() returns uuid language sql stable as $$ select nullif(current_setting('app.tenant_id', true), '')::uuid $$;
 
 alter table workspaces enable row level security;
-create policy own on workspaces using (id = guardian_workspace());
+create policy own on workspaces using (id = lantern_workspace());
 do $$ declare t text; begin
   foreach t in array array['users', 'tenants', 'tenant_access'] loop
     execute format('alter table %I enable row level security', t);
-    execute format('create policy own on %I using (workspace_id = guardian_workspace())', t);
+    execute format('create policy own on %I using (workspace_id = lantern_workspace())', t);
   end loop;
   foreach t in array array['assessments', 'results', 'remediation', 'remediation_events', 'notifications', 'schedules', 'jobs'] loop
     execute format('alter table %I enable row level security', t);
-    execute format('create policy own on %I using (tenant_id = guardian_tenant())', t);
+    execute format('create policy own on %I using (tenant_id = lantern_tenant())', t);
   end loop;
 end $$;
 alter table audit_log enable row level security;
-create policy own on audit_log using (workspace_id = guardian_workspace() and tenant_id is not distinct from guardian_tenant());
+create policy own on audit_log using (workspace_id = lantern_workspace() and tenant_id is not distinct from lantern_tenant());
 alter table login_states enable row level security;

@@ -16,4 +16,4 @@ In the demo company Alder & Finch Logistics, Dmitri Keller is a Global Administr
 
 ## In your own tenant
 
-You do not need Guardian for the idea. Export your role assignments, your MFA registration report and the last sign-in for each user. Join them on the user ID, and start with the people who appear in all three.
+You do not need Lantern for the idea. Export your role assignments, your MFA registration report and the last sign-in for each user. Join them on the user ID, and start with the people who appear in all three.

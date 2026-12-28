@@ -1,5 +1,5 @@
-import { REPORT_KINDS, type ReportKind } from '@guardian/core';
-import { buttonClass, PageHeader, Panel } from '@guardian/ui';
+import { REPORT_KINDS, type ReportKind } from '@lantern/core';
+import { buttonClass, PageHeader, Panel } from '@lantern/ui';
 import { Eye } from 'lucide-react';
 import Link from 'next/link';
 import { when } from '@/components/shared';

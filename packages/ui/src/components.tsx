@@ -9,9 +9,8 @@ export const cn = (...c: ClassValue[]) => twMerge(clsx(c));
 export function Logo({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 32 32" fill="none" className={cn('size-7', className)} aria-hidden="true">
-      <path d="M16 2.5 27 6.4v8.9c0 6.6-4.4 11.6-11 14.2C9.4 26.9 5 21.9 5 15.3V6.4Z" fill="var(--accent-fill)" />
-      <path d="m10.5 11.5 11 1.5-6 8.5Z" stroke="#fff" strokeOpacity=".55" strokeWidth="1.5" strokeLinejoin="round" />
-      <circle cx="10.5" cy="11.5" r="2.4" fill="#fff" /><circle cx="21.5" cy="13" r="2.4" fill="#fff" /><circle cx="15.5" cy="21.5" r="2.4" fill="#fff" />
+      <path d="M11.5 7.5a4.5 4.5 0 0 1 9 0" stroke="var(--accent-fill)" strokeWidth="2" /><rect x="9" y="6.75" width="14" height="3" rx="1.5" fill="var(--accent-fill)" /><rect x="6.5" y="10.75" width="19" height="15" rx="4.5" fill="var(--accent-fill)" /><rect x="10" y="26.75" width="12" height="3" rx="1.5" fill="var(--accent-fill)" />
+      <path d="m12 15 8.5 1.25-5 5.25Z" stroke="#fff" strokeOpacity=".6" strokeWidth="1.4" strokeLinejoin="round" /><circle cx="12" cy="15" r="2" fill="#fff" /><circle cx="20.5" cy="16.25" r="2" fill="#fff" /><circle cx="15.5" cy="21.5" r="2" fill="#fff" />
     </svg>
   );
 }

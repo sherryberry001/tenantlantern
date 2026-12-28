@@ -1,5 +1,5 @@
 'use client';
-import { Button, cn, fieldClass, Notice, Panel, Pill, type Tone } from '@guardian/ui';
+import { Button, cn, fieldClass, Notice, Panel, Pill, type Tone } from '@lantern/ui';
 import { FlaskConical } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';

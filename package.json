@@ -1,5 +1,5 @@
 {
-  "name": "m365-guardian",
+  "name": "tenantlantern",
   "version": "0.5.0",
   "license": "Apache-2.0",
   "private": true,
@@ -13,11 +13,11 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "npm run dev -w @guardian/platform",
-    "dev:site": "npm run dev -w @guardian/site",
-    "build": "npm run build -w @guardian/platform",
-    "build:site": "npm run build -w @guardian/site",
-    "start": "npm run start -w @guardian/platform",
+    "dev": "npm run dev -w @lantern/platform",
+    "dev:site": "npm run dev -w @lantern/site",
+    "build": "npm run build -w @lantern/platform",
+    "build:site": "npm run build -w @lantern/site",
+    "start": "npm run start -w @lantern/platform",
     "typecheck": "next typegen apps/platform >/dev/null && next typegen apps/site >/dev/null && for p in packages/core packages/demo packages/ui apps/platform apps/site; do tsc -p $p --noEmit || exit 1; done",
     "lint": "eslint .",
     "test": "vitest run",

@@ -64,7 +64,7 @@ export function buildReport(kind: ReportKind, d: ReportInput): ReportDocument {
   } else if (kind === 'copilot') {
     const c = copilotScore(d.results);
     b.push({ type: 'facts', items: [['Readiness', out(c.value)], ['Coverage', `${c.coverage}%`]] },
-      { type: 'text', text: 'This is an independent assessment by Guardian. It is not a Microsoft certification.' },
+      { type: 'text', text: 'This is an independent assessment by Lantern. It is not a Microsoft certification.' },
       { type: 'heading', text: 'Areas' }, { type: 'table', columns: ['Area', 'Weight', 'Score', 'Coverage', 'Why it matters'], rows: c.pillars.map((p) => [p.label, `${p.weight}%`, p.score.value === null ? 'Not assessed' : String(p.score.value), `${p.score.coverage}%`, p.why]) },
       { type: 'heading', text: 'Improvement plan' }, plan(open.filter((r) => CONTROL_BY_ID.get(r.controlId)!.copilot)));
     const x = d.chains.filter((r) => r.affectsCopilot);
@@ -76,7 +76,7 @@ export function buildReport(kind: ReportKind, d: ReportInput): ReportDocument {
   } else if (kind === 'licensing') {
     if (!d.licences) b.push({ type: 'text', text: 'Licence data was not collected for this assessment.' });
     else b.push({ type: 'facts', items: [['Estimated monthly saving', `${d.licences.monthly.toFixed(0)} ${d.currency}`], ['Estimated annual saving', `${d.licences.annual.toFixed(0)} ${d.currency}`], ['Licences to review', String(d.licences.reclaimable)]] },
-      { type: 'text', text: `Savings are estimates based on prices entered in Guardian.${d.licences.unpriced.length ? ` No price is set for: ${d.licences.unpriced.join(', ')}.` : ''}` },
+      { type: 'text', text: `Savings are estimates based on prices entered in Lantern.${d.licences.unpriced.length ? ` No price is set for: ${d.licences.unpriced.join(', ')}.` : ''}` },
       { type: 'heading', text: 'Inventory' }, { type: 'table', columns: ['Product', 'Purchased', 'Assigned', 'Unassigned', 'Unused accounts', 'Overlapping', 'Monthly estimate'], rows: d.licences.rows.map((r) => [r.name, String(r.enabled), String(r.consumed), String(r.unassigned), String(r.unused), String(r.overlapping), r.monthlySaving === null ? 'No price' : r.monthlySaving.toFixed(0)]) });
   } else if (kind === 'compliance') {
     b.push({ type: 'text', text: 'Technical evidence only. It does not show that an organisation is compliant or certified.' });

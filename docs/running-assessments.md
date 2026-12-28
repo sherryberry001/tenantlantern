@@ -31,7 +31,7 @@ Accepted risks and false positives still count in the score, because the setting
 
 ## Generated scripts
 
-**PowerShell studio** has scripts for some controls. Guardian never runs them. Read the script, run it with `-WhatIf`, and only then for real. The generated Conditional Access policies start in report-only mode.
+**PowerShell studio** has scripts for some controls. Lantern never runs them. Read the script, run it with `-WhatIf`, and only then for real. The generated Conditional Access policies start in report-only mode.
 
 ## Compare
 

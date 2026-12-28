@@ -1,5 +1,5 @@
 import 'server-only';
-import { compareResults, CONTROL_BY_ID, ENGINE_VERSION, runAssessment, summarise, type Datasets } from '@guardian/core';
+import { compareResults, CONTROL_BY_ID, ENGINE_VERSION, runAssessment, summarise, type Datasets } from '@lantern/core';
 import { and, eq, inArray, lt } from 'drizzle-orm';
 import { inTenant, type Db } from '@/db/client';
 import { assessments, remediation, remediationEvents, results, tenants } from '@/db/schema';
@@ -40,7 +40,7 @@ export async function storeAssessment(db: Db, scope: Scope, datasets: Datasets, 
       else if (w.status === 'risk_accepted' && w.acceptedUntil && w.acceptedUntil <= today) { next = 'open'; body = 'The risk acceptance has expired.'; }
       if (!next) continue;
       await tx.update(remediation).set({ status: next, updatedAt: now, requestedBy: null, acceptedUntil: null }).where(and(eq(remediation.id, w.id)));
-      await tx.insert(remediationEvents).values({ tenantId, controlId: w.controlId, actor: 'Guardian', kind: 'status', body, createdAt: now });
+      await tx.insert(remediationEvents).values({ tenantId, controlId: w.controlId, actor: 'Lantern', kind: 'status', body, createdAt: now });
     }
 
     if (trigger !== 'seed' && prev) {

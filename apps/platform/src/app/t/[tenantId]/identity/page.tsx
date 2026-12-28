@@ -1,9 +1,9 @@
-import { daysUntil, HIGH_RISK_APP_PERMISSIONS, isInactive, isPrivileged } from '@guardian/core';
-import { PageHeader } from '@guardian/ui';
+import { daysUntil, HIGH_RISK_APP_PERMISSIONS, isInactive, isPrivileged } from '@lantern/core';
+import { PageHeader } from '@lantern/ui';
 import { type Column, DataTable, type Row } from '@/components/data-table';
 import { DataGaps, day, Tabs } from '@/components/shared';
 import { loadTenant, NoAssessment } from '@/server/view';
-import type { DatasetKey } from '@guardian/core';
+import type { DatasetKey } from '@lantern/core';
 
 const MAX = 5000;
 const yes = (b: boolean) => (b ? 'Yes' : 'No');

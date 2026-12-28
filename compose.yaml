@@ -3,21 +3,21 @@ services:
   db:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: guardian
-      POSTGRES_DB: guardian
+      POSTGRES_USER: lantern
+      POSTGRES_DB: lantern
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-local-demo-only}"
     volumes: ["db:/var/lib/postgresql/data"]
     healthcheck:
-      test: [CMD-SHELL, pg_isready -U guardian]
+      test: [CMD-SHELL, pg_isready -U lantern]
       interval: 3s
       retries: 20
   app:
     build: .
     environment:
-      GUARDIAN_MODE: demo
-      GUARDIAN_BASE_URL: "http://localhost:${GUARDIAN_PORT:-3200}"
-      DATABASE_URL: "postgres://guardian:${POSTGRES_PASSWORD:-local-demo-only}@db:5432/guardian"
-    ports: ["127.0.0.1:${GUARDIAN_PORT:-3200}:3200"]
+      LANTERN_MODE: demo
+      LANTERN_BASE_URL: "http://localhost:${LANTERN_PORT:-3200}"
+      DATABASE_URL: "postgres://lantern:${POSTGRES_PASSWORD:-local-demo-only}@db:5432/lantern"
+    ports: ["127.0.0.1:${LANTERN_PORT:-3200}:3200"]
     depends_on: { db: { condition: service_healthy } }
     read_only: true
     tmpfs: [/tmp]

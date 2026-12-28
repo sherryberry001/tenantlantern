@@ -1,5 +1,5 @@
-import { CATEGORY_LABELS, CONTROL_BY_ID, DATASETS, hasScript } from '@guardian/core';
-import { buttonClass, Mono, Panel, Pill, Severity, StatusPill } from '@guardian/ui';
+import { CATEGORY_LABELS, CONTROL_BY_ID, DATASETS, hasScript } from '@lantern/core';
+import { buttonClass, Mono, Panel, Pill, Severity, StatusPill } from '@lantern/ui';
 import { and, desc, eq } from 'drizzle-orm';
 import { ExternalLink, TerminalSquare } from 'lucide-react';
 import Link from 'next/link';

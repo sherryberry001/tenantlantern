@@ -1,5 +1,5 @@
 import 'server-only';
-import { type AssistantAnswer, type AssistantContext, localAnswer, providerContext, redact, SYSTEM_PROMPT, validateAnswer } from '@guardian/core';
+import { type AssistantAnswer, type AssistantContext, localAnswer, providerContext, redact, SYSTEM_PROMPT, validateAnswer } from '@lantern/core';
 import { config, type Config } from './config';
 import { log, reason } from './log';
 

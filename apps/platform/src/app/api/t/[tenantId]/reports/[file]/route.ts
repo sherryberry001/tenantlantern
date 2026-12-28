@@ -1,4 +1,4 @@
-import { REPORT_KINDS, type ReportKind, reportToCsv } from '@guardian/core';
+import { REPORT_KINDS, type ReportKind, reportToCsv } from '@lantern/core';
 import { renderPdf } from '@/server/pdf';
 import { allow } from '@/server/rate-limit';
 import { loadReport } from '@/server/report';

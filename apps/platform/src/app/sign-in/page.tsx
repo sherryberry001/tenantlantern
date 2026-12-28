@@ -1,11 +1,11 @@
-import { PRODUCT } from '@guardian/core/product';
-import { buttonClass, Logo, Notice } from '@guardian/ui';
+import { PRODUCT } from '@lantern/core/product';
+import { buttonClass, Logo, Notice } from '@lantern/ui';
 import { redirect } from 'next/navigation';
 import { isDemo } from '@/server/config';
 
 const ERRORS: Record<string, string> = {
   state: 'The sign-in took too long or was started in another browser. Try again.', tenant: 'This account belongs to another organisation.',
-  role: 'Your account has no Guardian role. Ask an administrator to assign one in Entra ID.', nonce: 'The sign-in could not be verified. Try again.', failed: 'Sign-in failed. Try again, and check the server log if it keeps happening.',
+  role: 'Your account has no Lantern role. Ask an administrator to assign one in Entra ID.', nonce: 'The sign-in could not be verified. Try again.', failed: 'Sign-in failed. Try again, and check the server log if it keeps happening.',
 };
 export const metadata = { title: 'Sign in' };
 export default async function SignIn({ searchParams }: { searchParams: Promise<{ error?: string }> }) {

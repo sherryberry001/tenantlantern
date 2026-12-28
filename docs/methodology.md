@@ -1,6 +1,6 @@
 # Methodology
 
-Every number in Guardian can be worked out by hand. This page shows how.
+Every number in Lantern can be worked out by hand. This page shows how.
 
 ## From data to result
 

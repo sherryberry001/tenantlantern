@@ -1,6 +1,6 @@
-# Guardian AI
+# Lantern AI
 
-Guardian AI answers questions about the latest assessment and links to the controls it used.
+Lantern AI answers questions about the latest assessment and links to the controls it used.
 
 ## Without a provider
 
@@ -39,4 +39,4 @@ Control IDs, titles, results and counts, plus your question. Names, accounts, ob
 - An answer that mentions a control outside the assessment is thrown away, and you get the local answer with a note.
 - If the provider fails, the page says so.
 
-An owner can turn Guardian AI off for the workspace. A model can still be wrong, so check important answers against the evidence.
+An owner can turn Lantern AI off for the workspace. A model can still be wrong, so check important answers against the evidence.

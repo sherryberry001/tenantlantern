@@ -1,5 +1,5 @@
 @import 'tailwindcss';
-@import '@guardian/ui/tokens.css';
+@import '@lantern/ui/tokens.css';
 @source '../../../../packages/ui/src';
 
 @layer base {

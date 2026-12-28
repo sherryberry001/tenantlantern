@@ -1,4 +1,4 @@
-import { PRODUCT } from '@guardian/core/product';
+import { PRODUCT } from '@lantern/core/product';
 
 const env = (v: string | undefined) => (v && /^https?:\/\//.test(v) ? v.replace(/\/+$/, '') : null);
 /** Set when the project is published. Until then the site shows no dead links. */

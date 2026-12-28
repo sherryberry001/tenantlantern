@@ -1,5 +1,5 @@
-import type { Application, CaPolicy, DatasetKey, Datasets, DirectoryUser, M365Group, MfaRegistration, RoleAssignment, ServicePrincipal, SiteSharing, SiteUsage } from '@guardian/core';
-import { DATASET_KEYS } from '@guardian/core';
+import type { Application, CaPolicy, DatasetKey, Datasets, DirectoryUser, M365Group, MfaRegistration, RoleAssignment, ServicePrincipal, SiteSharing, SiteUsage } from '@lantern/core';
+import { DATASET_KEYS } from '@lantern/core';
 import { HISTORY_STEPS, type DemoProfile } from './profiles';
 import { rng } from './random';
 

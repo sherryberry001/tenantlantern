@@ -1,5 +1,5 @@
 'use client';
-import { Button, Empty } from '@guardian/ui';
+import { Button, Empty } from '@lantern/ui';
 import { TriangleAlert } from 'lucide-react';
 
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {

@@ -1,6 +1,6 @@
 # Threat model
 
-Guardian holds a map of the weak spots in one or more tenants. That makes it a valuable target even though it cannot change anything.
+Lantern holds a map of the weak spots in one or more tenants. That makes it a valuable target even though it cannot change anything.
 
 ## What to protect
 
@@ -31,12 +31,12 @@ Guardian holds a map of the weak spots in one or more tenants. That makes it a v
 
 ## Known gaps
 
-- The database is not encrypted by Guardian. Use encrypted storage.
+- The database is not encrypted by Lantern. Use encrypted storage.
 - Rate limits are per process.
-- There is no automatic alert for unusual use of Guardian itself.
+- There is no automatic alert for unusual use of Lantern itself.
 - No external security review has been done.
 - Live mode has only been tested in one small tenant.
 
 ## For operators
 
-Keep the certificate key outside the image, renew it at least once a year, use PostgreSQL with TLS, require MFA for everyone with a Guardian role, and remove the collector from tenants you no longer assess.
+Keep the certificate key outside the image, renew it at least once a year, use PostgreSQL with TLS, require MFA for everyone with a Lantern role, and remove the collector from tenants you no longer assess.

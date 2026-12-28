@@ -1,5 +1,5 @@
 'use server';
-import { CONTROL_BY_ID, TIERS, type PermissionTier } from '@guardian/core';
+import { CONTROL_BY_ID, TIERS, type PermissionTier } from '@lantern/core';
 import { and, eq, isNull, lt, sql } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
@@ -171,7 +171,7 @@ export async function retryJob(tenantId: string, id: string): Promise<Result> {
     await audit(tx, entry(c, 'assessment.retried'));
   });
 }
-/** Removes stored assessments, or the whole tenant from Guardian. Nothing changes in Microsoft 365. */
+/** Removes stored assessments, or the whole tenant from Lantern. Nothing changes in Microsoft 365. */
 export async function deleteData(tenantId: string, scope: 'assessments' | 'tenant', confirm: string): Promise<Result> {
   let gone = false;
   const r = await act(tenantId, 'owner', async (tx, c) => {

@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { generateDatasets, PROFILES } from '@guardian/demo';
+import { generateDatasets, PROFILES } from '@lantern/demo';
 import { describe, expect, it } from 'vitest';
 import { analyseLicences, buildReport, buildRiskGraph, CONTROL_BY_ID, generateScript, localAnswer, providerContext, redact, REPORT_KINDS, reportToCsv, runAssessment, SCRIPT_TEMPLATES, toCsv, validateAnswer, type ReportKind } from '../src/index';
 
@@ -22,7 +22,7 @@ describe('scripts', () => {
     expect(c).not.toMatch(/evil|Remove-Item/); expect(c).toContain('11111111-1111-4111-a111-111111111111');
   });
   it.skipIf(spawnSync('pwsh', ['-v']).status !== 0)('parses as PowerShell', { timeout: 60_000 }, () => {
-    const dir = mkdtempSync(join(tmpdir(), 'guardian-ps-'));
+    const dir = mkdtempSync(join(tmpdir(), 'lantern-ps-'));
     for (const t of SCRIPT_TEMPLATES) writeFileSync(join(dir, `${t.controlId}.ps1`), generateScript(t.controlId, results.find((r) => r.controlId === t.controlId)?.affected)!.code);
     const out = execFileSync('pwsh', ['-NoProfile', '-Command', `Get-ChildItem '${dir}' | ForEach-Object { $e = $null; [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$null, [ref]$e); $e | ForEach-Object { "$($_.Extent.File): $($_.Message)" } }; 'done'`]).toString().trim();
     expect(out).toBe('done');

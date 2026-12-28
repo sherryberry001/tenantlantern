@@ -1,5 +1,5 @@
 import 'server-only';
-import { analyseLicences, buildReport, buildRiskGraph, type ReportDocument, type ReportKind } from '@guardian/core';
+import { analyseLicences, buildReport, buildRiskGraph, type ReportDocument, type ReportKind } from '@lantern/core';
 import { users } from '@/db/schema';
 import { datasetsOf, latest, settingsOf, workItems } from './repo';
 import type { TenantContext } from './session';

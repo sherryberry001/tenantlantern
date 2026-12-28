@@ -71,6 +71,6 @@ describe('tenant isolation', () => {
   it('the scope ends with the transaction', async () => {
     await inTenant(c.db, a.scope(0), async () => undefined);
     const r = (await c.db.execute(sql`select current_user::text as u, coalesce(current_setting('app.tenant_id', true), '') as t`)) as unknown as { rows: { u: string; t: string }[] };
-    expect(r.rows[0]!.u).not.toBe('guardian_app'); expect(r.rows[0]!.t).toBe('');
+    expect(r.rows[0]!.u).not.toBe('lantern_app'); expect(r.rows[0]!.t).toBe('');
   });
 });

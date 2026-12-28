@@ -1,4 +1,4 @@
-import type { DatasetKey, DatasetStatus, PriceList } from '@guardian/core';
+import type { DatasetKey, DatasetStatus, PriceList } from '@lantern/core';
 
 export interface DemoProfile {
   id: string;

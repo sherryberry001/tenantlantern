@@ -1,5 +1,5 @@
 'use client';
-import { Button, buttonClass, cn, Empty, fieldClass, Mono, Pill, Severity, StatusPill, type Tone } from '@guardian/ui';
+import { Button, buttonClass, cn, Empty, fieldClass, Mono, Pill, Severity, StatusPill, type Tone } from '@lantern/ui';
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronsUpDown, Download, Search } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';

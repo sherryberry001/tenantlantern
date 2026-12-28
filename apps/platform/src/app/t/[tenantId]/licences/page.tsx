@@ -1,5 +1,5 @@
-import { analyseLicences, licensedButUnused, overlappingLicences, prioritise, CONTROL_BY_ID } from '@guardian/core';
-import { PageHeader, Panel } from '@guardian/ui';
+import { analyseLicences, licensedButUnused, overlappingLicences, prioritise, CONTROL_BY_ID } from '@lantern/core';
+import { PageHeader, Panel } from '@lantern/ui';
 import { DataTable } from '@/components/data-table';
 import { LicenceCalculator } from '@/components/licence-calculator';
 import { DataGaps, day, FindingList } from '@/components/shared';
@@ -14,7 +14,7 @@ export default async function Licences({ params }: { params: Promise<{ tenantId:
   const idle = new Set(licensedButUnused(users, v.now, v.settings.inactiveUserDays).map((u) => u.id)), review = users.filter((u) => idle.has(u.id) || over.has(u.id));
   return (
     <>
-      <PageHeader title="Licences" lead="What you pay for, what is used, and what you could reclaim. Guardian never removes a licence." />
+      <PageHeader title="Licences" lead="What you pay for, what is used, and what you could reclaim. Lantern never removes a licence." />
       <DataGaps a={v.latest.assessment} keys={['skus', 'users']} />
       <LicenceCalculator key={JSON.stringify(v.c.tenant.settings.prices)} tenantId={v.c.tenant.id} canEdit={v.canEdit} currency={v.c.tenant.settings.currency ?? 'USD'} rows={a.rows} />
       <Panel className="mt-4" title="Findings"><FindingList results={prioritise(v.latest.results.filter((r) => CONTROL_BY_ID.get(r.controlId)!.category === 'licensing'))} base={v.base} /></Panel>

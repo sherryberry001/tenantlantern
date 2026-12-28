@@ -6,28 +6,28 @@
 docker compose up --build
 ```
 
-Open <http://localhost:3200>. To use another port, set `GUARDIAN_PORT`.
+Open <http://localhost:3200>. To use another port, set `LANTERN_PORT`.
 
 Demo mode has no sign-in, so the port is only open on your own computer. Do not publish it.
 
 ## Demo in one container
 
 ```bash
-docker build -t guardian .
-docker run --rm -p 127.0.0.1:3200:3200 guardian
+docker build -t lantern .
+docker run --rm -p 127.0.0.1:3200:3200 lantern
 ```
 
-This uses the embedded database. Add `-v guardian-data:/data` to keep the data.
+This uses the embedded database. Add `-v lantern-data:/data` to keep the data.
 
 ## Live mode
 
 Set the variables from [App registrations](entra-setup.md) and mount the certificate key as a read-only file:
 
 ```bash
-docker run -d --env-file guardian.env -v ./keys:/keys:ro -p 127.0.0.1:3200:3200 guardian
+docker run -d --env-file lantern.env -v ./keys:/keys:ro -p 127.0.0.1:3200:3200 lantern
 ```
 
-Put a reverse proxy with TLS in front, and set `GUARDIAN_BASE_URL` to the https address.
+Put a reverse proxy with TLS in front, and set `LANTERN_BASE_URL` to the https address.
 
 ## About the image
 

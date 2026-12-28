@@ -1,7 +1,7 @@
 /** The working title lives here only. Import it; never hard-code the name in UI or docs code. */
 export const PRODUCT = {
-  name: 'M365 Guardian',
-  shortName: 'Guardian',
+  name: 'TenantLantern',
+  shortName: 'Lantern',
   version: '0.5.0',
   tagline: 'See how Microsoft 365 risks connect, and what to fix first.',
   disclaimer:

@@ -1,5 +1,5 @@
-import { CATEGORY_LABELS, CONTROL_BY_ID, DATASETS } from '@guardian/core';
-import { Mono, Panel, Pill, Severity } from '@guardian/ui';
+import { CATEGORY_LABELS, CONTROL_BY_ID, DATASETS } from '@lantern/core';
+import { Mono, Panel, Pill, Severity } from '@lantern/ui';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 

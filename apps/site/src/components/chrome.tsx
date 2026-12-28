@@ -1,5 +1,5 @@
 'use client';
-import { buttonClass, cn, Logo } from '@guardian/ui';
+import { buttonClass, cn, Logo } from '@lantern/ui';
 import { Menu, Moon, Sun, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';

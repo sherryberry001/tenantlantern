@@ -120,12 +120,12 @@ foreach ($id in $userIds) {
 }
 
 export const SCRIPT_TEMPLATES: ScriptTemplate[] = [
-  caPolicy('CA-001', 'Require MFA for all users', 'Guardian - Require MFA for all users', `${everyone}\n        clientAppTypes = @('all')`, mfaGrant),
-  caPolicy('CA-002', 'Block legacy authentication', 'Guardian - Block legacy authentication', `${everyone}\n        clientAppTypes = @('exchangeActiveSync', 'other')`, blockGrant),
-  caPolicy('CA-003', 'Require MFA for administrators', 'Guardian - Require MFA for administrators',
+  caPolicy('CA-001', 'Require MFA for all users', 'Lantern - Require MFA for all users', `${everyone}\n        clientAppTypes = @('all')`, mfaGrant),
+  caPolicy('CA-002', 'Block legacy authentication', 'Lantern - Block legacy authentication', `${everyone}\n        clientAppTypes = @('exchangeActiveSync', 'other')`, blockGrant),
+  caPolicy('CA-003', 'Require MFA for administrators', 'Lantern - Require MFA for administrators',
     `        users          = @{\n            includeRoles = @('62e90394-69f5-4237-9190-012177145e10', 'e8611ab8-c189-46e8-94e1-60213ab1f814', '194ae4cb-b126-40b2-bd5b-6091b380977d')\n            excludeUsers = @($EmergencyAccessUserId | ForEach-Object { "$_" })\n        }\n        applications   = @{ includeApplications = @('All') }\n        clientAppTypes = @('all')`, mfaGrant),
-  caPolicy('CA-005', 'Block device code flow', 'Guardian - Block device code flow', `${everyone}\n        clientAppTypes = @('all')\n        authenticationFlows = @{ transferMethods = 'deviceCodeFlow' }`, blockGrant),
-  caPolicy('CA-007', 'Require MFA for risky sign-ins', 'Guardian - Require MFA for risky sign-ins', `${everyone}\n        clientAppTypes = @('all')\n        signInRiskLevels = @('high', 'medium')`, mfaGrant,
+  caPolicy('CA-005', 'Block device code flow', 'Lantern - Block device code flow', `${everyone}\n        clientAppTypes = @('all')\n        authenticationFlows = @{ transferMethods = 'deviceCodeFlow' }`, blockGrant),
+  caPolicy('CA-007', 'Require MFA for risky sign-ins', 'Lantern - Require MFA for risky sign-ins', `${everyone}\n        clientAppTypes = @('all')\n        signInRiskLevels = @('high', 'medium')`, mfaGrant,
     `\n    sessionControls = @{ signInFrequency = @{ isEnabled = $true; authenticationType = 'primaryAndSecondaryAuthentication'; frequencyInterval = 'everyTime' } }`),
   authz('ID-006', 'Restrict guest invitations', 'AllowInvitesFrom', "-AllowInvitesFrom 'adminsAndGuestInviters'", 'Members can no longer invite guests. Existing guests keep their access.'),
   authz('ID-007', 'Restrict guest directory access', 'GuestUserRoleId', "-GuestUserRoleId '2af84b1e-32c8-42b7-82bc-daa82404023b'", 'Guests can only read their own directory object. Test applications used by guests.'),
@@ -199,7 +199,7 @@ export function generateScript(controlId: string, affected: EntityRef[] = []): G
 .NOTES
     Modules:     ${t.modules.join(', ')}
     Permissions: ${t.permissions.join(', ')}
-    Review before use.${t.kind === 'change' ? ' Run with -WhatIf first.' : ''} Guardian never runs scripts.
+    Review before use.${t.kind === 'change' ? ' Run with -WhatIf first.' : ''} Lantern never runs scripts.
 #>
 #Requires -Version 7.2
 #Requires -Modules ${t.modules.filter((m) => m !== 'Microsoft.Online.SharePoint.PowerShell').join(', ') || 'Microsoft.PowerShell.Utility'}

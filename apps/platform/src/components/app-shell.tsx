@@ -1,4 +1,4 @@
-import { CONTROLS, PRODUCT } from '@guardian/core';
+import { CONTROLS, PRODUCT } from '@lantern/core';
 import { cookies } from 'next/headers';
 import type { ReactNode } from 'react';
 import { isDemo } from '@/server/config';

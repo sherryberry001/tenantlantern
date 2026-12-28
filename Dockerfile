@@ -16,7 +16,7 @@ RUN npm run build
 
 FROM node:22-alpine
 WORKDIR /app
-ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3200 HOSTNAME=0.0.0.0 GUARDIAN_DATA_DIR=/data
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3200 HOSTNAME=0.0.0.0 LANTERN_DATA_DIR=/data
 RUN mkdir /data && chown node:node /data
 COPY LICENSE NOTICE ./
 COPY --from=build /app/apps/platform/.next/standalone ./

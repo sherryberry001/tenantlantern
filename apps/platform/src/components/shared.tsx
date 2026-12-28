@@ -1,5 +1,5 @@
-import { CONTROL_BY_ID, DATASETS, type ControlResult, type DatasetKey, type Score } from '@guardian/core';
-import { cn, Mono, Notice, Severity, StatusPill } from '@guardian/ui';
+import { CONTROL_BY_ID, DATASETS, type ControlResult, type DatasetKey, type Score } from '@lantern/core';
+import { cn, Mono, Notice, Severity, StatusPill } from '@lantern/ui';
 import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import type { AssessmentMeta } from '@/server/repo';

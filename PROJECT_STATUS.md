@@ -6,7 +6,7 @@ Last updated 28 December 2026. Version 0.5.0, not released.
 
 - 48 controls, scoring with coverage, and the rule that missing data never passes
 - Intelligence graph with four rules for combined risks, and the attack surface as a network
-- Every page in the menu: dashboard, scanner, graph, remediation, identity, SharePoint, Copilot, licences, threats, compliance, Guardian AI, PowerShell studio, reports, automation, history, audit log, settings, tenants and control library
+- Every page in the menu: dashboard, scanner, graph, remediation, identity, SharePoint, Copilot, licences, threats, compliance, Lantern AI, PowerShell studio, reports, automation, history, audit log, settings, tenants and control library
 - Seven reports as PDF, CSV, JSON and print
 - Roles, access per tenant, and row level security in PostgreSQL
 - Jobs, schedules, retries, retention and notifications in the app
@@ -30,7 +30,7 @@ The test found five faults that the simulation had missed. They are fixed. Four 
 
 - Risky users, security alerts and sharing links. These permissions were not approved in the test.
 - Large tenants, where paging, throttling and the caps matter.
-- The average for Secure Score. The unit is unclear, so Guardian shows it as not available.
+- The average for Secure Score. The unit is unclear, so Lantern shows it as not available.
 - Azure OpenAI and compatible AI providers. They are tested against a simulated provider.
 - The Azure template. It compiles, but has never been deployed.
 
@@ -47,7 +47,7 @@ Run from a clean clone.
 | Types | No errors |
 | ESLint | 0 errors, 1 warning |
 | Unit and integration tests | 499 of 499 |
-| Isolation and security tests on PostgreSQL 16 | 45 of 45 |
+| Isolation and security tests on PostgreSQL 16 | 50 of 50 |
 | End-to-end tests in Chromium | 14 of 14 |
 | Platform in the browser, 3 widths, 2 themes, axe | 162 views, 0 issues |
 | Website in the browser, 3 widths, 2 themes, axe | 20 pages, 0 issues |
@@ -65,9 +65,10 @@ The full review uses Chromium. Nine main pages were also opened in Firefox. Safa
 | Rebuilt from scratch | The earlier prototype was not available |
 | PGlite in the demo, PostgreSQL otherwise | The demo needs no installation, and the SQL is the same |
 | Own job table | Works in both databases without another service |
-| No execution of scripts or changes in a tenant | Guardian should be safe to connect |
+| No execution of scripts or changes in a tenant | Lantern should be safe to connect |
 | `Sites.Read.All` is optional | It also allows reading file content |
 | Apache License 2.0 | Recognised, with a patent grant, and it does not give away the name |
+| The name TenantLantern | The working title was used by others and contained "M365". The new name was free on GitHub and npm in December 2026 |
 | No CIS mapping | The terms for reuse are not confirmed |
 
 ## Limitations
@@ -85,14 +86,11 @@ Microsoft Graph and Entra ID in live mode. PostgreSQL 16 outside the demo. An AI
 
 ## Blocked until the owner decides
 
-1. Confirmation, before publishing, that no employer has a claim to the code
-2. Product name. Other GitHub projects have similar names, and Microsoft has rules for its trademarks
-3. Azure and AI costs
-4. How the use of AI coding tools is described on the About page
+1. Azure and AI costs
+2. When to publish
 
 ## Next steps
 
-1. Make decisions 1 and 2
-2. Verify the optional permissions
-3. Ask a few administrators to try the demo, and fix what confuses them
-4. Publish
+1. Verify the optional permissions
+2. Ask a few administrators to try the demo, and fix what confuses them
+3. Publish

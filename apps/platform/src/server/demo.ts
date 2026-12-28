@@ -1,6 +1,6 @@
 import 'server-only';
-import type { Datasets } from '@guardian/core';
-import { generateDatasets, HISTORY_STEPS, PROFILES } from '@guardian/demo';
+import type { Datasets } from '@lantern/core';
+import { generateDatasets, HISTORY_STEPS, PROFILES } from '@lantern/demo';
 import { eq } from 'drizzle-orm';
 import { inTenant, type Db } from '@/db/client';
 import { remediation, remediationEvents, schedules, tenantAccess, tenants, users, workspaces, type Role } from '@/db/schema';
@@ -8,20 +8,20 @@ import { storeAssessment } from './assess';
 import { nextRun } from './jobs';
 import { audit, notify } from './repo';
 
-/** Loaded only when GUARDIAN_MODE is demo. Everything here is fictional. */
+/** Loaded only when LANTERN_MODE is demo. Everything here is fictional. */
 export const DEMO: { workspaceId: string; people: { id: string; name: string; email: string; role: Role }[] } = {
   workspaceId: 'd0000000-0000-4000-a000-000000000001',
   people: [
-    { id: 'd0000000-0000-4000-a000-000000000011', name: 'Mira Sandoval', email: 'mira@guardian-demo.example', role: 'owner' },
-    { id: 'd0000000-0000-4000-a000-000000000012', name: 'Jonah Adeyemi', email: 'jonah@guardian-demo.example', role: 'admin' },
-    { id: 'd0000000-0000-4000-a000-000000000013', name: 'Tess Lindgren', email: 'tess@guardian-demo.example', role: 'analyst' },
-    { id: 'd0000000-0000-4000-a000-000000000014', name: 'Ravi Castellan', email: 'ravi@guardian-demo.example', role: 'viewer' },
+    { id: 'd0000000-0000-4000-a000-000000000011', name: 'Mira Sandoval', email: 'mira@lantern-demo.example', role: 'owner' },
+    { id: 'd0000000-0000-4000-a000-000000000012', name: 'Jonah Adeyemi', email: 'jonah@lantern-demo.example', role: 'admin' },
+    { id: 'd0000000-0000-4000-a000-000000000013', name: 'Tess Lindgren', email: 'tess@lantern-demo.example', role: 'analyst' },
+    { id: 'd0000000-0000-4000-a000-000000000014', name: 'Ravi Castellan', email: 'ravi@lantern-demo.example', role: 'viewer' },
   ],
 };
 export async function seedDemo(db: Db, now = new Date()) {
   const [found] = await db.select().from(workspaces).where(eq(workspaces.id, DEMO.workspaceId));
   if (found) return;
-  await db.insert(workspaces).values({ id: DEMO.workspaceId, name: 'Guardian demo workspace', settings: { aiEnabled: true } });
+  await db.insert(workspaces).values({ id: DEMO.workspaceId, name: 'Lantern demo workspace', settings: { aiEnabled: true } });
   await db.insert(users).values(DEMO.people.map((p) => ({ ...p, workspaceId: DEMO.workspaceId })));
   for (const p of PROFILES) {
     const scope = { workspaceId: DEMO.workspaceId, tenantId: p.id };

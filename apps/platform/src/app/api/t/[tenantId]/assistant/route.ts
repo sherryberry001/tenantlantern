@@ -1,4 +1,4 @@
-import { buildRiskGraph } from '@guardian/core';
+import { buildRiskGraph } from '@lantern/core';
 import { z } from 'zod';
 import { answer } from '@/server/ai';
 import { sameOrigin } from '@/server/flow';
@@ -9,7 +9,7 @@ import { requireTenant } from '@/server/session';
 export async function POST(req: Request, { params }: { params: Promise<{ tenantId: string }> }) {
   if (!sameOrigin(req)) return Response.json({ error: 'Forbidden' }, { status: 403 });
   const c = await requireTenant((await params).tenantId);
-  if (!c.viewer.aiEnabled) return Response.json({ error: 'Guardian AI is turned off for this workspace.' }, { status: 403 });
+  if (!c.viewer.aiEnabled) return Response.json({ error: 'Lantern AI is turned off for this workspace.' }, { status: 403 });
   if (!allow(`ai:${c.viewer.id}`, 20)) return Response.json({ error: 'Too many questions. Wait a minute.' }, { status: 429 });
   const body = z.object({ question: z.string().trim().min(2).max(1000) }).safeParse(await req.json().catch(() => null));
   if (!body.success) return Response.json({ error: 'Write a question of up to 1000 characters.' }, { status: 400 });

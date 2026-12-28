@@ -1,6 +1,6 @@
 import 'server-only';
-import type { ControlResult, Datasets } from '@guardian/core';
-import { DEFAULT_SETTINGS } from '@guardian/core';
+import type { ControlResult, Datasets } from '@lantern/core';
+import { DEFAULT_SETTINGS } from '@lantern/core';
 import { and, count, desc, eq, isNull, sql } from 'drizzle-orm';
 import type { Tx } from '@/db/client';
 import { assessments, auditLog, jobs, notifications, remediation, remediationEvents, results, schedules, tenants, type TenantSettings } from '@/db/schema';

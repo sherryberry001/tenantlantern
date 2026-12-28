@@ -1,5 +1,5 @@
 'use client';
-import { Mono } from '@guardian/ui';
+import { Mono } from '@lantern/ui';
 import { Command } from 'cmdk';
 import { Building2, type LucideIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';

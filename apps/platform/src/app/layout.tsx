@@ -1,5 +1,5 @@
 import './globals.css';
-import { PRODUCT } from '@guardian/core/product';
+import { PRODUCT } from '@lantern/core/product';
 import type { Metadata, Viewport } from 'next';
 import { cookies } from 'next/headers';
 import type { ReactNode } from 'react';

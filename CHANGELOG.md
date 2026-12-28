@@ -14,11 +14,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 - Seven reports as PDF, CSV, JSON and print
 - Schedules, job history, notifications and audit log
 - Several tenants, with isolation in the application and in PostgreSQL
-- Guardian AI with local rules, Azure OpenAI and OpenAI-compatible endpoints
+- Lantern AI with local rules, Azure OpenAI and OpenAI-compatible endpoints
 - Live mode with Entra sign-in and read-only collectors. Verified in one small tenant with the core permissions
 - Demo mode with three fictional tenants
 - Container image, Compose file and Azure template
 - Website and documentation
+- The name TenantLantern, which replaces the working title
 - Apache License 2.0
 
 ### Fixed

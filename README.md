@@ -1,8 +1,8 @@
-# M365 Guardian
+# TenantLantern
 
 See how Microsoft 365 risks connect, and what to fix first.
 
-Guardian reads the configuration of a Microsoft 365 tenant, checks it against 48 documented controls, and shows where separate weaknesses meet. It covers identity, privileged access, Conditional Access, applications, SharePoint sharing, licences and Copilot readiness.
+Lantern reads the configuration of a Microsoft 365 tenant, checks it against 48 documented controls, and shows where separate weaknesses meet. It covers identity, privileged access, Conditional Access, applications, SharePoint sharing, licences and Copilot readiness.
 
 ![The intelligence graph with a fictional tenant](apps/site/public/screens/graph-dark.webp)
 
@@ -28,7 +28,7 @@ Open <http://localhost:3200>. All organisations and people in the demo are made 
 - **Honest results.** Data that could not be read gives Unknown, never Pass. Every score shows its calculation and its coverage.
 - **Copilot readiness.** What to tidy up before more people get Copilot.
 - **Remediation.** Owner, due date, approval by someone else, risk acceptance with an end date. A finding is resolved only when a new assessment passes.
-- **Scripts you run yourself.** PowerShell with `-WhatIf`, impact and rollback. Guardian never changes a tenant.
+- **Scripts you run yourself.** PowerShell with `-WhatIf`, impact and rollback. Lantern never changes a tenant.
 - **Reports.** Seven reports as PDF, CSV, JSON or print.
 - **Several tenants.** Kept apart in the application and by row level security in PostgreSQL.
 - **Optional AI.** Off the network by default. No names or accounts are sent when you turn it on.
@@ -39,7 +39,7 @@ Open <http://localhost:3200>. All organisations and people in the demo are made 
 
 ## Other tools
 
-[Maester](https://maester.dev), [ScubaGear](https://github.com/cisagov/ScubaGear) and [Monkey365](https://github.com/silverhack/monkey365) are established open-source tools with more checks than Guardian. Use them if you want broad configuration tests from the command line. Guardian puts its effort into how risks combine, the work after the finding, and results that people outside the security team can read.
+[Maester](https://maester.dev), [ScubaGear](https://github.com/cisagov/ScubaGear) and [Monkey365](https://github.com/silverhack/monkey365) are established open-source tools with more checks than Lantern. Use them if you want broad configuration tests from the command line. Lantern puts its effort into how risks combine, the work after the finding, and results that people outside the security team can read.
 
 ## Take part
 

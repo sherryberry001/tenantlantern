@@ -1,4 +1,4 @@
-import { buttonClass, Empty } from '@guardian/ui';
+import { buttonClass, Empty } from '@lantern/ui';
 import { SearchX } from 'lucide-react';
 import Link from 'next/link';
 

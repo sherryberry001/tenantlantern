@@ -1,10 +1,10 @@
-import { CONTROL_BY_ID, copilotScore, prioritise } from '@guardian/core';
-import { buttonClass, Meter, Notice, PageHeader, Panel } from '@guardian/ui';
+import { CONTROL_BY_ID, copilotScore, prioritise } from '@lantern/core';
+import { buttonClass, Meter, Notice, PageHeader, Panel } from '@lantern/ui';
 import { Download } from 'lucide-react';
 import Link from 'next/link';
 import { DataGaps, FindingList } from '@/components/shared';
 import { loadTenant, NoAssessment } from '@/server/view';
-import type { DatasetKey } from '@guardian/core';
+import type { DatasetKey } from '@lantern/core';
 
 export const metadata = { title: 'Copilot readiness' };
 export default async function Copilot({ params }: { params: Promise<{ tenantId: string }> }) {
@@ -24,7 +24,7 @@ export default async function Copilot({ params }: { params: Promise<{ tenantId: 
       <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <Panel title="Improvement plan" note="Ordered by severity and number of affected objects."><FindingList results={open} base={v.base} /></Panel>
         <div className="space-y-4"><Panel title="Combined risks that reach Copilot">{chains.length ? <ul className="space-y-3">{chains.slice(0, 6).map((c) => <li key={c.id}><Link href={`${v.base}/graph?risk=${encodeURIComponent(c.id)}`} className="font-medium hover:underline">{c.title}</Link><p className="text-sm text-ink-2">{c.why}</p></li>)}</ul> : <p className="text-sm text-ink-2">None were found in the collected data.</p>}</Panel>
-        <Notice title="An independent assessment">The score is Guardian&apos;s own method. It is not a Microsoft certification. File content, labels on files and DLP policies are not checked.</Notice></div>
+        <Notice title="An independent assessment">The score is Lantern&apos;s own method. It is not a Microsoft certification. File content, labels on files and DLP policies are not checked.</Notice></div>
       </div>
     </>
   );

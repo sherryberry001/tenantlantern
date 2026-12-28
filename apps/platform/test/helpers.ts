@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { generateDatasets, PROFILES } from '@guardian/demo';
+import { generateDatasets, PROFILES } from '@lantern/demo';
 import { connect, type Connection } from '@/db/client';
 import { tenants, users, workspaces } from '@/db/schema';
 

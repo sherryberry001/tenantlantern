@@ -30,4 +30,4 @@ try {
 
 Then decide on the status first, and count afterwards. An empty list with the status `ok` is good news. No list is a question.
 
-Guardian does this in one place, before any control runs. See the [methodology](../../methodology.md).
+Lantern does this in one place, before any control runs. See the [methodology](../../methodology.md).

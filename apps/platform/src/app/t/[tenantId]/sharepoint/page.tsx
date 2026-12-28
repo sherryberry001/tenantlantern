@@ -1,5 +1,5 @@
-import { CONTROL_BY_ID, prioritise, score, SHARING_LABEL } from '@guardian/core';
-import { Notice, PageHeader, Panel, Stat, StatRow } from '@guardian/ui';
+import { CONTROL_BY_ID, prioritise, score, SHARING_LABEL } from '@lantern/core';
+import { Notice, PageHeader, Panel, Stat, StatRow } from '@lantern/ui';
 import { type Column, DataTable, type Row } from '@/components/data-table';
 import { DataGaps, day, FindingList, ScoreDetails, Tabs } from '@/components/shared';
 import { loadTenant, NoAssessment } from '@/server/view';

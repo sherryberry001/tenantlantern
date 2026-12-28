@@ -1,5 +1,5 @@
 'use client';
-import { Button } from '@guardian/ui';
+import { Button } from '@lantern/ui';
 import { Copy, Download } from 'lucide-react';
 import { toast } from './toast';
 

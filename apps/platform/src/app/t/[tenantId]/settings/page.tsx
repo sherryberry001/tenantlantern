@@ -1,5 +1,5 @@
-import { type PermissionTier, permissionMatrix, TIERS } from '@guardian/core';
-import { Mono, PageHeader, Panel, Pill } from '@guardian/ui';
+import { type PermissionTier, permissionMatrix, TIERS } from '@lantern/core';
+import { Mono, PageHeader, Panel, Pill } from '@lantern/ui';
 import { AccessForm, DataForm, LimitsForm, TiersForm } from '@/components/settings-forms';
 import { tenantAccess, users } from '@/db/schema';
 import { settingsOf } from '@/server/repo';
@@ -20,7 +20,7 @@ export default async function Settings({ params }: { params: Promise<{ tenantId:
         <AccessForm tenantId={t.id} people={people} self={c.viewer.id} canEdit={owner} />
         <DataForm tenantId={t.id} name={t.name} days={t.settings.retentionDays} canEdit={owner} demo={demo} />
       </div>
-      <Panel className="mt-4" title="Permissions Guardian asks for" note="All are read-only application permissions in Microsoft Graph, and all need admin consent." bodyClass="p-0"><div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Permissions"><table className="w-full text-left text-sm"><thead><tr className="border-b text-ink-2"><th className="px-4 py-2 font-medium">Permission</th><th className="px-3 py-2 font-medium">Tier</th><th className="px-3 py-2 font-medium">Used for</th></tr></thead><tbody>{permissionMatrix().map((p) => <tr key={p.permission} className="border-b align-top last:border-0"><td className="px-4 py-2"><Mono className="text-ink">{p.permission}</Mono></td><td className="px-3 py-2"><Pill tone={p.tier === 'core' ? 'low' : p.tier === 'risk' ? 'medium' : 'high'}>{TIERS[p.tier].label}</Pill></td><td className="px-3 py-2 text-ink-2">{p.datasets.join(', ')}</td></tr>)}</tbody></table></div></Panel>
+      <Panel className="mt-4" title="Permissions Lantern asks for" note="All are read-only application permissions in Microsoft Graph, and all need admin consent." bodyClass="p-0"><div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Permissions"><table className="w-full text-left text-sm"><thead><tr className="border-b text-ink-2"><th className="px-4 py-2 font-medium">Permission</th><th className="px-3 py-2 font-medium">Tier</th><th className="px-3 py-2 font-medium">Used for</th></tr></thead><tbody>{permissionMatrix().map((p) => <tr key={p.permission} className="border-b align-top last:border-0"><td className="px-4 py-2"><Mono className="text-ink">{p.permission}</Mono></td><td className="px-3 py-2"><Pill tone={p.tier === 'core' ? 'low' : p.tier === 'risk' ? 'medium' : 'high'}>{TIERS[p.tier].label}</Pill></td><td className="px-3 py-2 text-ink-2">{p.datasets.join(', ')}</td></tr>)}</tbody></table></div></Panel>
     </>
   );
 }

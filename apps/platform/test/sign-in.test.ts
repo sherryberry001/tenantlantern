@@ -14,19 +14,19 @@ let bodies: string[] = [], wids: string[] = [];
 const tokenEndpoint = (nonce: string | undefined) => vi.stubGlobal('fetch', vi.fn(async (url: unknown, init: RequestInit = {}) => {
   if (!String(url).includes('/oauth2/v2.0/token')) return new Response('{}', { status: 404, headers: { 'content-type': 'application/json' } });
   bodies.push(String(init.body));
-  const now = Math.floor(Date.now() / 1000), claims = { aud: CLIENT, iss: `https://login.microsoftonline.com/${HOME}/v2.0`, tid: HOME, oid: CLIENT, sub: 's', iat: now, nbf: now, exp: now + 3600, nonce, roles: ['Guardian.Owner'], wids, name: 'Test Person', preferred_username: 'person@home.example', ver: '2.0' };
+  const now = Math.floor(Date.now() / 1000), claims = { aud: CLIENT, iss: `https://login.microsoftonline.com/${HOME}/v2.0`, tid: HOME, oid: CLIENT, sub: 's', iat: now, nbf: now, exp: now + 3600, nonce, roles: ['Lantern.Owner'], wids, name: 'Test Person', preferred_username: 'person@home.example', ver: '2.0' };
   return new Response(JSON.stringify({ token_type: 'Bearer', scope: 'openid profile', expires_in: 3600, access_token: 'a', id_token: `${part({ alg: 'RS256', typ: 'JWT' })}.${part(claims)}.x`, client_info: part({ uid: 'o', utid: HOME }) }), { headers: { 'content-type': 'application/json' } });
 }));
 
 describe('code exchange with the Microsoft library', () => {
   beforeEach(() => {
     bodies = []; vi.resetModules();
-    for (const [k, v] of Object.entries({ GUARDIAN_BASE_URL: 'http://localhost:3200', ENTRA_HOME_TENANT_ID: HOME, ENTRA_SIGNIN_CLIENT_ID: CLIENT, ENTRA_SIGNIN_CLIENT_SECRET: 'not-a-real-secret' })) vi.stubEnv(k, v);
+    for (const [k, v] of Object.entries({ LANTERN_BASE_URL: 'http://localhost:3200', ENTRA_HOME_TENANT_ID: HOME, ENTRA_SIGNIN_CLIENT_ID: CLIENT, ENTRA_SIGNIN_CLIENT_SECRET: 'not-a-real-secret' })) vi.stubEnv(k, v);
   });
   afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
   it.each(['auth', 'connect'] as const)('accepts the nonce we sent: %s', async (kind) => {
     tokenEndpoint('expected'); const { redeem } = await import('@/server/entra');
-    expect(await redeem(kind, 'code', 'verifier', 'expected')).toMatchObject({ tid: HOME, nonce: 'expected', roles: ['Guardian.Owner'] });
+    expect(await redeem(kind, 'code', 'verifier', 'expected')).toMatchObject({ tid: HOME, nonce: 'expected', roles: ['Lantern.Owner'] });
     expect(bodies[0]).toContain('code_verifier=verifier');
   });
   it.each(['other', undefined])('refuses a token with nonce %s', async (nonce) => {
@@ -36,15 +36,15 @@ describe('code exchange with the Microsoft library', () => {
 });
 
 describe('from sign-in to a connected tenant', () => {
-  const g = globalThis as { __guardianDb?: Promise<{ close: () => Promise<void> }> };
+  const g = globalThis as { __lanternDb?: Promise<{ close: () => Promise<void> }> };
   const ADMIN = '62e90394-69f5-4237-9190-012177145e10', base = 'http://localhost:3200';
   beforeEach(async () => {
-    jar.clear(); bodies = []; wids = [ADMIN]; vi.resetModules(); await (await g.__guardianDb)?.close(); g.__guardianDb = undefined;
-    const { open } = await import('./helpers'); vi.stubEnv('TEST_DATABASE_URL', ''); g.__guardianDb = open();
-    for (const [k, v] of Object.entries({ GUARDIAN_MODE: 'live', DATABASE_URL: 'postgres://unused', SESSION_SECRET: 'x'.repeat(40), GUARDIAN_BASE_URL: base, ENTRA_HOME_TENANT_ID: HOME, ENTRA_SIGNIN_CLIENT_ID: CLIENT, ENTRA_SIGNIN_CLIENT_SECRET: 'not-a-real-secret', ENTRA_COLLECTOR_CLIENT_ID: '33333333-3333-4333-8333-333333333333', ENTRA_COLLECTOR_CERT_PATH: '/none', ENTRA_COLLECTOR_CERT_THUMBPRINT: 'AA' })) vi.stubEnv(k, v);
+    jar.clear(); bodies = []; wids = [ADMIN]; vi.resetModules(); await (await g.__lanternDb)?.close(); g.__lanternDb = undefined;
+    const { open } = await import('./helpers'); vi.stubEnv('TEST_DATABASE_URL', ''); g.__lanternDb = open();
+    for (const [k, v] of Object.entries({ LANTERN_MODE: 'live', DATABASE_URL: 'postgres://unused', SESSION_SECRET: 'x'.repeat(40), LANTERN_BASE_URL: base, ENTRA_HOME_TENANT_ID: HOME, ENTRA_SIGNIN_CLIENT_ID: CLIENT, ENTRA_SIGNIN_CLIENT_SECRET: 'not-a-real-secret', ENTRA_COLLECTOR_CLIENT_ID: '33333333-3333-4333-8333-333333333333', ENTRA_COLLECTOR_CERT_PATH: '/none', ENTRA_COLLECTOR_CERT_THUMBPRINT: 'AA' })) vi.stubEnv(k, v);
   });
   afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
-  afterAll(async () => { await (await g.__guardianDb)?.close(); g.__guardianDb = undefined; });
+  afterAll(async () => { await (await g.__lanternDb)?.close(); g.__lanternDb = undefined; });
   const at = (r: Response) => new URL(r.headers.get('location')!);
   /** What Microsoft does: comes back with a code, and a token with the nonce from the request. */
   const signIn = async () => {
@@ -60,7 +60,7 @@ describe('from sign-in to a connected tenant', () => {
 
   it('signs in, also on top of an earlier session', async () => {
     expect((await signIn()).pathname).toBe('/'); expect(await viewer()).toMatchObject({ name: 'Test Person', role: 'owner', tenants: [] });
-    const first = jar.get('guardian'); expect((await signIn()).pathname).toBe('/'); expect(jar.get('guardian')).not.toBe(first);
+    const first = jar.get('lantern'); expect((await signIn()).pathname).toBe('/'); expect(jar.get('lantern')).not.toBe(first);
   });
   it('signs out', async () => {
     await signIn(); await (await import('@/app/api/auth/signout/route')).POST(new Request(`${base}/api/auth/signout`, { method: 'POST', headers: { origin: base } }));

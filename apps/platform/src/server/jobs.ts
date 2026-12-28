@@ -36,22 +36,22 @@ export async function runNext(db: Db, now = new Date(), gather: typeof collect =
     const data = await gather(t, now, async (p) => { await db.update(jobs).set({ progress: p, heartbeatAt: new Date() }).where(eq(jobs.id, j.id)); });
     const assessmentId = await storeAssessment(db, scope, data, now, j.trigger);
     await db.update(jobs).set({ status: 'succeeded', progress: 100, assessmentId, finishedAt: new Date() }).where(eq(jobs.id, j.id));
-    await inTenant(db, scope, (tx) => audit(tx, { ...scope, actor: 'Guardian', action: 'assessment.completed', detail: `${j.trigger} run` }));
+    await inTenant(db, scope, (tx) => audit(tx, { ...scope, actor: 'Lantern', action: 'assessment.completed', detail: `${j.trigger} run` }));
   } catch (e) {
     const last = j.attempts >= j.maxAttempts;
     log.error({ job: j.id, attempt: j.attempts, reason: reason(e) }, 'assessment failed');
     await db.update(jobs).set({ status: last ? 'failed' : 'queued', error: reason(e), runAt: new Date(now.getTime() + backoff(j.attempts)), finishedAt: last ? new Date() : null }).where(eq(jobs.id, j.id));
     if (last) await inTenant(db, scope, async (tx) => {
-      await audit(tx, { ...scope, actor: 'Guardian', action: 'assessment.failed', detail: `After ${j.attempts} attempts` });
+      await audit(tx, { ...scope, actor: 'Lantern', action: 'assessment.failed', detail: `After ${j.attempts} attempts` });
       if (t.settings.notify?.failedJobs !== false) await notify(tx, { tenantId: t.id, kind: 'failure', title: 'Assessment failed', body: `Stopped after ${j.attempts} attempts.`, href: `/t/${t.id}/automation` });
     });
   }
   return true;
 }
-const g = globalThis as typeof globalThis & { __guardianWorker?: boolean };
+const g = globalThis as typeof globalThis & { __lanternWorker?: boolean };
 export function startWorker(getDb: () => Promise<Db>) {
-  if (g.__guardianWorker) return;
-  g.__guardianWorker = true;
+  if (g.__lanternWorker) return;
+  g.__lanternWorker = true;
   let lastSchedule = 0;
   const tick = async () => {
     try {

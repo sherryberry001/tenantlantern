@@ -9,19 +9,19 @@ Create both in your own tenant, called the home tenant here.
 1. Create an app registration. Choose **Accounts in any organizational directory**, since administrators sign in from the tenants they connect.
 2. Add two web redirect addresses: `<your address>/api/auth/callback` and `<your address>/api/connect/callback`.
 3. Create a client secret.
-4. Open **Manifest** and set `groupMembershipClaims` to `DirectoryRole`. The ID token then contains the `wids` claim with the person's directory roles. Guardian uses it to check that the person connecting a tenant is an administrator there.
+4. Open **Manifest** and set `groupMembershipClaims` to `DirectoryRole`. The ID token then contains the `wids` claim with the person's directory roles. Lantern uses it to check that the person connecting a tenant is an administrator there.
 5. Under **App roles**, create four roles for users, with exactly these values:
 
 | Value | Can do |
 |---|---|
-| `Guardian.Viewer` | Read results and reports |
-| `Guardian.Analyst` | Also run assessments, work on findings and set prices |
-| `Guardian.Admin` | Also approve changes, accept risk, connect tenants and change limits |
-| `Guardian.Owner` | Also give access, set retention, delete data and turn AI on or off |
+| `Lantern.Viewer` | Read results and reports |
+| `Lantern.Analyst` | Also run assessments, work on findings and set prices |
+| `Lantern.Admin` | Also approve changes, accept risk, connect tenants and change limits |
+| `Lantern.Owner` | Also give access, set retention, delete data and turn AI on or off |
 
 6. Under **Enterprise applications**, open the app, require assignment, and give people a role.
 
-Only accounts in the home tenant with one of these roles can sign in to Guardian.
+Only accounts in the home tenant with one of these roles can sign in to Lantern.
 
 ## 2. Collector
 
@@ -33,7 +33,7 @@ Only accounts in the home tenant with one of these roles can sign in to Guardian
 For a test you can create a certificate like this:
 
 ```bash
-openssl req -x509 -newkey rsa:3072 -nodes -days 365 -subj "/CN=guardian-collector" -keyout collector.pem -out collector.crt
+openssl req -x509 -newkey rsa:3072 -nodes -days 365 -subj "/CN=lantern-collector" -keyout collector.pem -out collector.crt
 openssl x509 -in collector.crt -noout -fingerprint -sha256 | cut -d= -f2 | tr -d :
 ```
 
@@ -43,7 +43,7 @@ Upload `collector.crt`. The second command prints the thumbprint. Keep `collecto
 
 | Variable | Value |
 |---|---|
-| `GUARDIAN_MODE` | `live` |
+| `LANTERN_MODE` | `live` |
 | `ENTRA_HOME_TENANT_ID` | Your tenant ID |
 | `ENTRA_SIGNIN_CLIENT_ID`, `ENTRA_SIGNIN_CLIENT_SECRET` | From the first registration |
 | `ENTRA_COLLECTOR_CLIENT_ID` | From the second registration |

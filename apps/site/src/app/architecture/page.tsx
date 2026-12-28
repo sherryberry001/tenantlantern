@@ -10,6 +10,6 @@ export default function Architecture() {
     <Row label="2. Collect"><Box t="Live: Microsoft Graph" d="GET requests with paging, throttling and timeouts." /><Box t="Demo: fictional tenants" d="The same format, made from a fixed seed." /></Row>
     <Row label="3. Evaluate"><Box t="Engine" d="Looks at the status of the data before any control runs." /><Box t="Controls" d="Pure functions that return a result with evidence." /></Row>
     <Row label="4. Store"><Box t="Results" d="Scores, work items and notifications in one transaction." /><Box t="Raw evidence" d="Kept for the two latest assessments." /></Row>
-    <Row label="5. Show"><Box t="Application" d="Pages, graph, reports and scripts from the same results." /><Box t="Guardian AI" d="Optional. Gets control IDs and counts, no names." /></Row></ol>
+    <Row label="5. Show"><Box t="Application" d="Pages, graph, reports and scripts from the same results." /><Box t="Lantern AI" d="Optional. Gets control IDs and counts, no names." /></Row></ol>
     <h2 className="mt-16 mb-5 text-2xl font-semibold">Built with</h2><p className="max-w-2xl text-ink-2">TypeScript, Next.js, React, Tailwind CSS, Drizzle and PostgreSQL. The demo uses PGlite, which is PostgreSQL inside Node.js, so the database rules are the same.</p><p className="mt-6"><Link href="/docs/architecture" className="font-medium text-accent hover:underline">Details and decisions</Link></p></Wrap></>;
 }

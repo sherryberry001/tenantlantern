@@ -79,7 +79,7 @@ export const DATASETS: Record<DatasetKey, DatasetMeta> = {
     key: 'siteUsage', label: 'SharePoint site usage report',
     endpoint: "GET /reports/getSharePointSiteUsageDetail(period='D180')",
     permissions: ['Reports.Read.All'], tier: 'core', docs: learn('reportroot-getsharepointsiteusagedetail'),
-    note: 'If the tenant hides names in usage reports, site names and owners are anonymised and this is reported as partial. Microsoft can also leave out the site addresses. Guardian then shows the start of the site ID and the owner.',
+    note: 'If the tenant hides names in usage reports, site names and owners are anonymised and this is reported as partial. Microsoft can also leave out the site addresses. Lantern then shows the start of the site ID and the owner.',
   },
   groups: {
     key: 'groups', label: 'Microsoft 365 groups', endpoint: 'GET /groups, /groups/{id}/members, /groups/{id}/owners',
@@ -90,7 +90,7 @@ export const DATASETS: Record<DatasetKey, DatasetMeta> = {
     endpoint: 'GET /groups/{id}/sites/root, /sites/{id}/drive/root/children',
     permissions: ['Sites.Read.All'], tier: 'content', docs: learn('driveitem-list-children'),
     note:
-      'Sites.Read.All also allows an app to read file content. Guardian only requests item names and sharing metadata, but the permission itself is broad, so this tier is off by default. Only the top level of the default library is scanned.',
+      'Sites.Read.All also allows an app to read file content. Lantern only requests item names and sharing metadata, but the permission itself is broad, so this tier is off by default. Only the top level of the default library is scanned.',
   },
   secureScore: {
     key: 'secureScore', label: 'Microsoft Secure Score', endpoint: 'GET /security/secureScores',

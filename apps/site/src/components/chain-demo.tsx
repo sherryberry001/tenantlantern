@@ -1,5 +1,5 @@
 'use client';
-import { cn, Mono } from '@guardian/ui';
+import { cn, Mono } from '@lantern/ui';
 import { useState } from 'react';
 import type { example } from '@/lib/example';
 

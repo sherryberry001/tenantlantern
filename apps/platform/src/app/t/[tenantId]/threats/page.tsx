@@ -1,5 +1,5 @@
-import { CONTROL_BY_ID, prioritise } from '@guardian/core';
-import { PageHeader, Panel } from '@guardian/ui';
+import { CONTROL_BY_ID, prioritise } from '@lantern/core';
+import { PageHeader, Panel } from '@lantern/ui';
 import { DataTable } from '@/components/data-table';
 import { DataGaps, day, FindingList } from '@/components/shared';
 import { loadTenant, NoAssessment } from '@/server/view';
@@ -18,7 +18,7 @@ export default async function Threats({ params }: { params: Promise<{ tenantId: 
         <section><h3 className="mb-2 text-sm font-semibold">Security alerts</h3>{d.alerts.data ? <DataTable name="alerts" sort={{ key: 'at', desc: true }} columns={[{ key: 'title', label: 'Alert', wide: true }, { key: 'sev', label: 'Severity', kind: 'severity', filter: true }, { key: 'state', label: 'State', filter: true }, { key: 'at', label: 'Created', kind: 'date' }]} rows={d.alerts.data.map((a) => ({ id: a.id, sub: a.source, cells: { title: a.title, sev: a.severity, state: { new: 'New', inProgress: 'In progress', resolved: 'Resolved' }[a.status] ?? a.status, at: day(a.createdDateTime) } }))} /> : <Panel>Alerts were not collected.</Panel>}</section>
         <section><h3 className="mb-2 text-sm font-semibold">Risky users</h3>{d.riskyUsers.data ? <DataTable name="risky-users" columns={[{ key: 'who', label: 'Account', wide: true }, { key: 'level', label: 'Risk', kind: 'pill', filter: true, tones: { high: 'critical', medium: 'medium' } }, { key: 'state', label: 'State', filter: true }, { key: 'at', label: 'Updated', kind: 'date' }]} rows={d.riskyUsers.data.map((r) => ({ id: r.id, cells: { who: r.userPrincipalName, level: r.riskLevel, state: r.riskState === 'atRisk' ? 'At risk' : r.riskState, at: day(r.riskLastUpdated) } }))} /> : <Panel>Risky users were not collected.</Panel>}</section>
       </div>
-      <h2 className="mt-7 mb-1 text-base font-semibold">Risky configuration</h2><p className="mb-3 text-sm text-ink-2">Weaknesses found by Guardian. They do not mean that anything has happened.</p>
+      <h2 className="mt-7 mb-1 text-base font-semibold">Risky configuration</h2><p className="mb-3 text-sm text-ink-2">Weaknesses found by Lantern. They do not mean that anything has happened.</p>
       <Panel><FindingList results={prioritise(v.latest.results.filter((r) => CONFIG.includes(r.controlId) && CONTROL_BY_ID.has(r.controlId)))} base={v.base} /></Panel>
     </>
   );

@@ -14,12 +14,12 @@ import { atLeast } from './roles';
 /** The cookie holds identifiers only. Role and access are read from the database on every request. */
 interface SessionData { userId?: string; workspaceId?: string; issuedAt?: number }
 const MAX_AGE = 8 * 60 * 60;
-const g = globalThis as typeof globalThis & { __guardianSecret?: string };
-const secret = () => config().SESSION_SECRET ?? (g.__guardianSecret ??= randomBytes(32).toString('hex')); // demo only; live mode requires one
+const g = globalThis as typeof globalThis & { __lanternSecret?: string };
+const secret = () => config().SESSION_SECRET ?? (g.__lanternSecret ??= randomBytes(32).toString('hex')); // demo only; live mode requires one
 
 export async function session() {
-  const secure = config().GUARDIAN_BASE_URL.startsWith('https://');
-  return getIronSession<SessionData>(await cookies(), { cookieName: secure ? '__Host-guardian' : 'guardian', password: secret(), ttl: MAX_AGE, cookieOptions: { httpOnly: true, sameSite: 'lax', secure, path: '/' } });
+  const secure = config().LANTERN_BASE_URL.startsWith('https://');
+  return getIronSession<SessionData>(await cookies(), { cookieName: secure ? '__Host-lantern' : 'lantern', password: secret(), ttl: MAX_AGE, cookieOptions: { httpOnly: true, sameSite: 'lax', secure, path: '/' } });
 }
 export interface Viewer { id: string; name: string; email: string; role: Role; workspaceId: string; workspaceName: string; aiEnabled: boolean; tenants: (typeof tenants.$inferSelect)[] }
 

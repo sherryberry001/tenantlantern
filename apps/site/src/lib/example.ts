@@ -1,5 +1,5 @@
-import { buildRiskGraph, CONTROL_BY_ID, DATASETS, DEFAULT_SETTINGS } from '@guardian/core';
-import { generateDatasets, PROFILES } from '@guardian/demo';
+import { buildRiskGraph, CONTROL_BY_ID, DATASETS, DEFAULT_SETTINGS } from '@lantern/core';
+import { generateDatasets, PROFILES } from '@lantern/demo';
 
 /** A combined risk from the demo, calculated by the real engine when the site is built. */
 export function example() {

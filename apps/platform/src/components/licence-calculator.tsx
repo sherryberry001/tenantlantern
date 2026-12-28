@@ -1,6 +1,6 @@
 'use client';
-import type { LicenceRow } from '@guardian/core/licensing';
-import { Button, cn, fieldClass, Panel, Stat, StatRow } from '@guardian/ui';
+import type { LicenceRow } from '@lantern/core/licensing';
+import { Button, cn, fieldClass, Panel, Stat, StatRow } from '@lantern/ui';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { savePrices } from '@/server/actions';

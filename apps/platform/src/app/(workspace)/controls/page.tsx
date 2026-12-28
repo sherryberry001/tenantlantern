@@ -1,5 +1,5 @@
-import { CATEGORY_LABELS, CONTROLS, hasScript } from '@guardian/core';
-import { PageHeader } from '@guardian/ui';
+import { CATEGORY_LABELS, CONTROLS, hasScript } from '@lantern/core';
+import { PageHeader } from '@lantern/ui';
 import { DataTable } from '@/components/data-table';
 
 export const metadata = { title: 'Control library' };

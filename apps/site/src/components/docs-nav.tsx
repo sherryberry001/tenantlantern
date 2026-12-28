@@ -1,5 +1,5 @@
 'use client';
-import { cn, fieldClass } from '@guardian/ui';
+import { cn, fieldClass } from '@lantern/ui';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';

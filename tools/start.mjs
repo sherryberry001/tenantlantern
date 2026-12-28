@@ -7,6 +7,6 @@ if (!existsSync(`${app}/server.js`)) { console.error('Run npm run build first.')
 cpSync(`${next}static`, `${app}/.next/static`, { recursive: true, force: true });
 process.env.PORT ??= '3200';
 // Demo mode has no sign-in, so it stays on this computer unless HOSTNAME says otherwise.
-process.env.HOSTNAME = process.env.GUARDIAN_HOST ?? 'localhost';
-process.env.GUARDIAN_DATA_DIR ??= fileURLToPath(new URL('../data/demo', import.meta.url));
+process.env.HOSTNAME = process.env.LANTERN_HOST ?? 'localhost';
+process.env.LANTERN_DATA_DIR ??= fileURLToPath(new URL('../data/demo', import.meta.url));
 await import(`${app}/server.js`);

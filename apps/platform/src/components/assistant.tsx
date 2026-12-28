@@ -1,6 +1,6 @@
 'use client';
-import type { AssistantAnswer } from '@guardian/core/assistant';
-import { Button, fieldClass, Pill } from '@guardian/ui';
+import type { AssistantAnswer } from '@lantern/core/assistant';
+import { Button, fieldClass, Pill } from '@lantern/ui';
 import { LoaderCircle, SendHorizontal } from 'lucide-react';
 import Link from 'next/link';
 import { Fragment, type ReactNode, useEffect, useRef, useState } from 'react';

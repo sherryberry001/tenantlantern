@@ -1,5 +1,5 @@
-import { CATEGORY_LABELS, CONTROL_BY_ID } from '@guardian/core';
-import { PageHeader } from '@guardian/ui';
+import { CATEGORY_LABELS, CONTROL_BY_ID } from '@lantern/core';
+import { PageHeader } from '@lantern/ui';
 import { DataTable } from '@/components/data-table';
 import { RunButton } from '@/components/run-button';
 import { when } from '@/components/shared';

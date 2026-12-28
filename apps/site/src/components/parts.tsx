@@ -1,4 +1,4 @@
-import { cn } from '@guardian/ui';
+import { cn } from '@lantern/ui';
 import Image from 'next/image';
 import type { ReactNode } from 'react';
 import { read, render } from '@/lib/docs';

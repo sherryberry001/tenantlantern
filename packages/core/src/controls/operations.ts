@@ -173,7 +173,7 @@ export const operationsControls = [
   define({
     id: 'MO-001', title: 'Secure Score is at or above comparable tenants', category: 'monitoring', severity: 'low',
     description: 'Compares the latest Microsoft Secure Score with the average Microsoft reports for comparable tenants.',
-    rationale: 'Secure Score covers more products than Guardian and is a useful second opinion.',
+    rationale: 'Secure Score covers more products than Lantern and is a useful second opinion.',
     datasets: ['secureScore'],
     remediation: {
       summary: 'Work through the improvement actions in Microsoft Defender.',

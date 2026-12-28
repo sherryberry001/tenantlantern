@@ -1,5 +1,5 @@
-import { CONTROL_BY_ID, generateScript, SCRIPT_TEMPLATES } from '@guardian/core';
-import { cn, Mono, Notice, PageHeader, Panel, Pill, StatusPill } from '@guardian/ui';
+import { CONTROL_BY_ID, generateScript, SCRIPT_TEMPLATES } from '@lantern/core';
+import { cn, Mono, Notice, PageHeader, Panel, Pill, StatusPill } from '@lantern/ui';
 import { ExternalLink } from 'lucide-react';
 import Link from 'next/link';
 import { codeToHtml } from 'shiki';
@@ -15,7 +15,7 @@ export default async function Scripts({ params, searchParams }: { params: Promis
   const html = await codeToHtml(s.code, { lang: 'powershell', themes: { light: 'github-light-high-contrast', dark: 'github-dark-default' }, defaultColor: 'light-dark()' });
   return (
     <>
-      <PageHeader title="PowerShell studio" lead="Scripts for you to review and run yourself. Guardian never runs them." />
+      <PageHeader title="PowerShell studio" lead="Scripts for you to review and run yourself. Lantern never runs them." />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[17rem_1fr]">
         <Panel title="Scripts" bodyClass="max-h-72 overflow-y-auto p-1.5 lg:max-h-none"><nav aria-label="Scripts">{SCRIPT_TEMPLATES.map((t) => <Link key={t.controlId} href={`${v.base}/scripts?control=${t.controlId}`} scroll={false} aria-current={t.controlId === id ? 'true' : undefined} className={cn('block rounded-md px-2.5 py-1.5 text-sm hover:bg-hover', t.controlId === id && 'bg-accent-soft font-medium')}>{t.title}<Mono className="ml-2 text-ink-3">{t.controlId}</Mono></Link>)}</nav></Panel>
         <div className="min-w-0 space-y-4">

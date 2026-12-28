@@ -1,5 +1,5 @@
 import 'server-only';
-import { PRODUCT, type ReportDocument } from '@guardian/core';
+import { PRODUCT, type ReportDocument } from '@lantern/core';
 import { Document, Font, Page, renderToBuffer, StyleSheet, Text, View } from '@react-pdf/renderer';
 import { Fragment } from 'react';
 

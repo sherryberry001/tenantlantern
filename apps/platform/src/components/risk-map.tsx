@@ -1,7 +1,7 @@
 'use client';
 import '@xyflow/react/dist/style.css';
-import type { GraphNode, NodeType, RiskGraph } from '@guardian/core/risk-graph';
-import { Button, cn, fieldClass, Meter, Mono, Panel, Pill } from '@guardian/ui';
+import type { GraphNode, NodeType, RiskGraph } from '@lantern/core/risk-graph';
+import { Button, cn, fieldClass, Meter, Mono, Panel, Pill } from '@lantern/ui';
 import { Background, Controls, type Edge, Handle, type Node, type NodeProps, Position, ReactFlow, ReactFlowProvider, useReactFlow } from '@xyflow/react';
 import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY, type SimulationNodeDatum } from 'd3-force';
 import { AppWindow, Crown, Globe, KeyRound, Search, User, UserRoundPlus, Users, FolderOpen } from 'lucide-react';
