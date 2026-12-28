@@ -1,18 +1,20 @@
 // Opens every page at three widths in both themes, saves screenshots, and reports console errors, failed requests,
 // sideways overflow and axe violations. Usage: node tools/review.mjs <output folder> [filter]
+// For the website: SITE=1 BASE=http://localhost:3210 node tools/review.mjs <output folder>
 import { mkdirSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { chromium } from '@playwright/test';
 
 const [out = 'review', filter = ''] = process.argv.slice(2), base = process.env.BASE ?? 'http://localhost:3200', T = '/t/7a1d0c52-3f64-4b0e-9a11-0d5e6c2b8f01';
-const pages = ['', '/findings', '/findings/PA-002', '/graph', '/remediation', '/identity', '/identity?view=guests', '/identity?view=privileged', '/identity?view=apps', '/sharepoint', '/copilot', '/licences', '/threats', '/compliance', '/assistant', '/scripts', '/reports', '/reports/executive', '/automation', '/history', '/audit', '/settings'].map((p) => T + p).concat(['/tenants', '/controls', '/controls/CA-001', '/settings', '/missing']);
+const site = ['/', '/product', '/features', '/security', '/architecture', '/community', '/roadmap', '/changelog', '/about', '/privacy', '/terms', '/licence', '/docs', '/docs/getting-started', '/docs/entra-setup', '/docs/permissions', '/docs/controls', '/docs/control-schema', '/docs/methodology', '/missing'];
+const pages = process.env.SITE ? site : ['', '/findings', '/findings/PA-002', '/graph', '/remediation', '/identity', '/identity?view=guests', '/identity?view=privileged', '/identity?view=apps', '/sharepoint', '/copilot', '/licences', '/threats', '/compliance', '/assistant', '/scripts', '/reports', '/reports/executive', '/automation', '/history', '/audit', '/settings'].map((p) => T + p).concat(['/tenants', '/controls', '/controls/CA-001', '/settings', '/missing']);
 const views = [['desktop', 1440, 900], ['tablet', 834, 1112], ['mobile', 390, 844]].flatMap((v) => ['dark', 'light'].map((t) => [...v, t]));
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch(), jobs = pages.filter((p) => p.includes(filter)).flatMap((p) => views.map((v) => ({ p, v }))), issues = new Map();
 const add = (k, w) => issues.set(k, [...(issues.get(k) ?? []), w]);
 await Promise.all(Array.from({ length: Number(process.env.WORKERS ?? 8) }, async () => {
   for (let j; (j = jobs.shift()); ) {
-    const [name, width, height, theme] = j.v, ctx = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' }), where = `${name}/${theme}`, short = j.p.replace(T, '') || '/dashboard';
+    const [name, width, height, theme] = j.v, ctx = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce', colorScheme: theme }), where = `${name}/${theme}`, short = j.p.replace(T, '') || '/dashboard', site = !!process.env.SITE;
     await ctx.addCookies([{ name: 'theme', value: theme, url: base }]);
     const page = await ctx.newPage();
     page.on('console', (m) => { if (m.type() === 'error' && !(short === '/missing' && m.text().includes('404'))) add(`${short} console: ${m.text().slice(0, 400)}`, where); });
@@ -24,7 +26,7 @@ await Promise.all(Array.from({ length: Number(process.env.WORKERS ?? 8) }, async
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       if (wide > 0) add(`${short} overflows by ${wide}px`, where);
       for (const x of (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze()).violations) add(`${short} axe ${x.id}: ${x.nodes.slice(0, 2).map((n) => n.html.slice(0, 160) + ' | ' + (n.any[0]?.message ?? '').slice(0, 140)).join(' || ')}`, where);
-      await page.screenshot({ path: `${out}/${short.replace(/^\//, '').replace(/[^\w]+/g, '_')}${j.p.startsWith(T) ? '' : '_ws'}-${name}-${theme}.png`, fullPage: true });
+      await page.screenshot({ path: `${out}/${short.replace(/^\//, '').replace(/[^\w]+/g, '_') || 'home'}${site || j.p.startsWith(T) ? '' : '_ws'}-${name}-${theme}.png`, fullPage: true });
     } catch (e) { add(`${short} ${String(e.message).slice(0, 200)}`, where); }
     await ctx.close();
   }

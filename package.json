@@ -17,11 +17,13 @@
     "build": "npm run build -w @guardian/platform",
     "build:site": "npm run build -w @guardian/site",
     "start": "npm run start -w @guardian/platform",
-    "typecheck": "tsc -p packages/core --noEmit && tsc -p packages/demo --noEmit && tsc -p packages/ui --noEmit && tsc -p apps/platform --noEmit",
+    "typecheck": "next typegen apps/platform >/dev/null && next typegen apps/site >/dev/null && for p in packages/core packages/demo packages/ui apps/platform apps/site; do tsc -p $p --noEmit || exit 1; done",
     "lint": "eslint .",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "check": "npm run typecheck && npm run lint && npm run test"
+    "check": "npm run typecheck && npm run lint && npm run test",
+    "docs:generate": "tsx tools/generate-docs.ts",
+    "start:site": "node tools/serve-site.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
