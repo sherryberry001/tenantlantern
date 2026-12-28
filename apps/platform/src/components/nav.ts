@@ -1,0 +1,15 @@
+import { type LucideIcon, Bot, Building2, ClipboardCheck, FileText, Gauge, History, KeyRound, LibraryBig, ListChecks, Radar, Receipt, ScrollText, Settings, Share2, ShieldAlert, Sparkles, TerminalSquare, Timer, Waypoints } from 'lucide-react';
+
+export const NAV: { group: string; items: { path: string; label: string; icon: LucideIcon }[] }[] = [
+  { group: 'Overview', items: [
+    { path: '', label: 'Dashboard', icon: Gauge }, { path: '/findings', label: 'Security scanner', icon: Radar }, { path: '/graph', label: 'Intelligence graph', icon: Waypoints }, { path: '/remediation', label: 'Remediation', icon: ListChecks },
+  ] },
+  { group: 'Areas', items: [
+    { path: '/identity', label: 'Identity', icon: KeyRound }, { path: '/sharepoint', label: 'SharePoint', icon: Share2 }, { path: '/copilot', label: 'Copilot readiness', icon: Sparkles }, { path: '/licences', label: 'Licences', icon: Receipt }, { path: '/threats', label: 'Threat signals', icon: ShieldAlert }, { path: '/compliance', label: 'Compliance', icon: ClipboardCheck },
+  ] },
+  { group: 'Tools', items: [
+    { path: '/assistant', label: 'Guardian AI', icon: Bot }, { path: '/scripts', label: 'PowerShell studio', icon: TerminalSquare }, { path: '/reports', label: 'Reports', icon: FileText }, { path: '/automation', label: 'Automation', icon: Timer }, { path: '/history', label: 'Assessment history', icon: History },
+  ] },
+  { group: 'Administration', items: [{ path: '/audit', label: 'Audit log', icon: ScrollText }, { path: '/settings', label: 'Tenant settings', icon: Settings }] },
+];
+export const GLOBAL_NAV = [{ href: '/tenants', label: 'All tenants', icon: Building2 }, { href: '/controls', label: 'Control library', icon: LibraryBig }, { href: '/settings', label: 'Workspace settings', icon: Settings }] as const;

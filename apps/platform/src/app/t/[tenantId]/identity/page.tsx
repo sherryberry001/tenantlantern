@@ -1,0 +1,44 @@
+import { daysUntil, HIGH_RISK_APP_PERMISSIONS, isInactive, isPrivileged } from '@guardian/core';
+import { PageHeader } from '@guardian/ui';
+import { type Column, DataTable, type Row } from '@/components/data-table';
+import { DataGaps, day, Tabs } from '@/components/shared';
+import { loadTenant, NoAssessment } from '@/server/view';
+import type { DatasetKey } from '@guardian/core';
+
+const MAX = 5000;
+const yes = (b: boolean) => (b ? 'Yes' : 'No');
+const YN = { Yes: 'good', No: 'high' } as const;
+export const metadata = { title: 'Identity' };
+export default async function Identity({ params, searchParams }: { params: Promise<{ tenantId: string }>; searchParams: Promise<{ view?: string; q?: string }> }) {
+  const v = await loadTenant(params), sp = await searchParams, d = v.datasets;
+  if (!v.latest || !d) return <NoAssessment c={v.c} jobId={v.jobId} />;
+  const users = d.users.data ?? [], mfa = new Map((d.mfaRegistration.data ?? []).map((m) => [m.id, m])), roles = d.roleAssignments.data ?? [], sps = (d.servicePrincipals.data ?? []).filter((s) => !s.microsoftFirstParty), regs = d.applications.data ?? [];
+  const held = new Map<string, string[]>(); for (const r of roles) held.set(r.principalId, [...(held.get(r.principalId) ?? []), r.roleName]);
+  const idle = (u: (typeof users)[number]) => isInactive(u, v.now, v.settings.inactiveUserDays);
+  const state = (u: (typeof users)[number]) => (!u.accountEnabled ? 'Disabled' : u.externalUserState === 'PendingAcceptance' ? 'Invited' : idle(u) ? 'Inactive' : 'Active');
+  const reg = (id: string) => (mfa.has(id) ? yes(mfa.get(id)!.isMfaRegistered) : null);
+  const person: Column[] = [{ key: 'name', label: 'Name' }, { key: 'state', label: 'State', kind: 'pill', filter: true, tones: { Active: 'good', Inactive: 'medium', Invited: 'low' } }, { key: 'mfa', label: 'MFA registered', kind: 'pill', filter: true, tones: YN }, { key: 'last', label: 'Last sign-in', kind: 'date' }, { key: 'roles', label: 'Roles', kind: 'tags', hideOnMobile: true }];
+  const people = (list: typeof users): Row[] => list.map((u) => ({ id: u.id, sub: u.userPrincipalName, cells: { name: u.displayName, state: state(u), mfa: reg(u.id), last: u.lastSignIn === undefined ? 'Not readable' : day(u.lastSignIn), roles: held.get(u.id) ?? [] } }));
+  const priv = users.filter((u) => roles.some((r) => r.principalId === u.id && isPrivileged(r.roleId)));
+  const views: Record<string, { label: string; keys: DatasetKey[]; columns: Column[]; rows: Row[] }> = {
+    users: { label: 'Users', keys: ['users', 'mfaRegistration'], columns: person, rows: people(users.filter((u) => u.userType === 'Member')) },
+    guests: { label: 'Guests', keys: ['users'], columns: person.filter((c) => c.key !== 'mfa'), rows: people(users.filter((u) => u.userType === 'Guest')) },
+    inactive: { label: 'Inactive', keys: ['users'], columns: [...person.slice(0, 1), { key: 'type', label: 'Type', filter: true }, { key: 'last', label: 'Last sign-in', kind: 'date' }, { key: 'licences', label: 'Licences', kind: 'number' }], rows: users.filter((u) => u.accountEnabled && u.externalUserState !== 'PendingAcceptance' && idle(u)).map((u) => ({ id: u.id, sub: u.userPrincipalName, cells: { name: u.displayName, type: u.userType, last: day(u.lastSignIn), licences: u.assignedSkuIds.length } })) },
+    privileged: { label: 'Privileged', keys: ['roleAssignments', 'users', 'mfaRegistration'], columns: [{ key: 'name', label: 'Name' }, { key: 'roles', label: 'Roles', kind: 'tags', filter: true }, { key: 'mfa', label: 'MFA registered', kind: 'pill', filter: true, tones: YN }, { key: 'strong', label: 'Passwordless', kind: 'pill', filter: true, tones: YN }, { key: 'source', label: 'Source', filter: true }, { key: 'last', label: 'Last sign-in', kind: 'date' }], rows: priv.map((u) => ({ id: u.id, sub: u.userPrincipalName, cells: { name: u.displayName, roles: held.get(u.id)!, mfa: reg(u.id), strong: mfa.has(u.id) ? yes(mfa.get(u.id)!.isPasswordlessCapable) : null, source: u.onPremisesSyncEnabled ? 'On-premises' : 'Cloud', last: day(u.lastSignIn) } })) },
+    roles: { label: 'Roles', keys: ['roleAssignments'], columns: [{ key: 'role', label: 'Role' }, { key: 'level', label: 'Level', kind: 'pill', filter: true, tones: { Privileged: 'high' } }, { key: 'count', label: 'Assignments', kind: 'number' }, { key: 'who', label: 'Held by', kind: 'tags' }], rows: [...new Set(roles.map((r) => r.roleId))].map((id) => { const x = roles.filter((r) => r.roleId === id); return { id, cells: { role: x[0]!.roleName, level: isPrivileged(id) ? 'Privileged' : 'Standard', count: x.length, who: x.map((r) => r.principalName) } }; }) },
+    access: { label: 'Conditional Access', keys: ['caPolicies'], columns: [{ key: 'name', label: 'Policy', wide: true }, { key: 'state', label: 'State', kind: 'pill', filter: true, tones: { On: 'good', 'Report-only': 'medium' } }, { key: 'who', label: 'Applies to' }, { key: 'apps', label: 'Resources', hideOnMobile: true }, { key: 'grant', label: 'Requires', kind: 'tags' }, { key: 'excluded', label: 'Exclusions', kind: 'number' }], rows: (d.caPolicies.data ?? []).map((p) => ({ id: p.id, cells: { name: p.displayName, state: p.state === 'enabled' ? 'On' : p.state === 'disabled' ? 'Off' : 'Report-only', who: p.includeUsers.includes('All') ? 'All users' : [p.includeRoles.length && `${p.includeRoles.length} roles`, p.includeGroups.length && `${p.includeGroups.length} groups`, p.includeUsers.length && `${p.includeUsers.length} users`].filter(Boolean).join(', '), apps: p.includeApps.includes('All') ? 'All resources' : p.includeApps.join(', '), grant: [...p.grantControls, ...(p.authenticationStrength ? [p.authenticationStrength] : [])], excluded: p.excludeUsers.length + p.excludeGroups.length } })) },
+    apps: { label: 'Applications', keys: ['servicePrincipals'], columns: [{ key: 'name', label: 'Application' }, { key: 'publisher', label: 'Publisher', hideOnMobile: true }, { key: 'impact', label: 'Impact', kind: 'pill', filter: true, tones: { High: 'high' } }, { key: 'app', label: 'Application permissions', kind: 'tags' }, { key: 'scopes', label: 'Tenant-wide scopes', kind: 'tags', hideOnMobile: true }], rows: sps.map((s) => ({ id: s.id, cells: { name: s.displayName, publisher: s.publisher, impact: s.applicationPermissions.some((p) => HIGH_RISK_APP_PERMISSIONS.has(p)) ? 'High' : 'Normal', app: s.applicationPermissions, scopes: s.tenantWideScopes } })) },
+    credentials: { label: 'Credentials', keys: ['applications'], columns: [{ key: 'name', label: 'Application' }, { key: 'type', label: 'Type', filter: true }, { key: 'state', label: 'State', kind: 'pill', filter: true, tones: { Expired: 'critical', 'Expires soon': 'high', Valid: 'good' } }, { key: 'expires', label: 'Expires', kind: 'date' }, { key: 'days', label: 'Days left', kind: 'number' }, { key: 'owners', label: 'Owners', kind: 'number' }], rows: regs.flatMap((a) => a.credentials.map((c) => { const n = daysUntil(c.endDateTime, v.now); return { id: c.keyId, cells: { name: a.displayName, type: c.type, state: n < 0 ? 'Expired' : n <= v.settings.credentialWarningDays ? 'Expires soon' : 'Valid', expires: day(c.endDateTime), days: n, owners: a.ownerCount } }; })) },
+    risky: { label: 'Risky users', keys: ['riskyUsers'], columns: [{ key: 'name', label: 'Account' }, { key: 'level', label: 'Risk', kind: 'pill', filter: true, tones: { high: 'critical', medium: 'medium' } }, { key: 'state', label: 'State', filter: true }, { key: 'at', label: 'Updated', kind: 'date' }], rows: (d.riskyUsers.data ?? []).map((r) => ({ id: r.id, cells: { name: r.userPrincipalName, level: r.riskLevel, state: r.riskState, at: day(r.riskLastUpdated) } })) },
+  };
+  const key = sp.view && Object.hasOwn(views, sp.view) ? sp.view : 'users', view = views[key]!;
+  return (
+    <>
+      <PageHeader title="Identity" lead="Accounts, roles, sign-in protection and applications, as collected in the latest assessment." />
+      <Tabs base={`${v.base}/identity`} current={key} items={Object.entries(views).map(([k, x]) => ({ key: k, label: x.label, count: x.rows.length }))} />
+      <DataGaps a={v.latest.assessment} keys={view.keys} />
+      {view.rows.length > MAX && <p className="mb-2 text-sm text-ink-2">Showing the first {MAX.toLocaleString('en-US')} of {view.rows.length.toLocaleString('en-US')}.</p>}
+      <DataTable key={key + (sp.q ?? '')} name={`identity-${key}`} columns={view.columns} rows={view.rows.slice(0, MAX)} initialQuery={sp.q ?? ''} />
+    </>
+  );
+}

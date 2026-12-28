@@ -1,0 +1,7 @@
+@import 'tailwindcss';
+@import '@guardian/ui/tokens.css';
+@source '../../../../packages/ui/src';
+
+.react-flow__attribution { background: transparent !important; }
+.react-flow__attribution a { color: var(--ink-3) !important; }
+.react-flow__controls-button { background: var(--surface) !important; border-color: var(--line) !important; color: var(--ink) !important; fill: currentColor !important; }

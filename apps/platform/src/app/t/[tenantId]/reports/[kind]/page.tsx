@@ -1,0 +1,28 @@
+import { PRODUCT, REPORT_KINDS, type ReportKind } from '@guardian/core';
+import { buttonClass, Notice, Severity, StatusPill } from '@guardian/ui';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { PrintButton } from '@/components/print-button';
+import { when } from '@/components/shared';
+import { loadReport } from '@/server/report';
+import { requireTenant } from '@/server/session';
+
+const STATES = new Set(['PASS', 'FAIL', 'WARNING', 'UNKNOWN', 'ERROR', 'NOT_APPLICABLE']), SEV = new Set(['critical', 'high', 'medium', 'low']);
+export default async function Report({ params }: { params: Promise<{ tenantId: string; kind: string }> }) {
+  const p = await params, c = await requireTenant(p.tenantId);
+  if (!Object.hasOwn(REPORT_KINDS, p.kind)) notFound();
+  const r = await loadReport(c, p.kind as ReportKind);
+  if (!r) notFound();
+  return (
+    <article className="mx-auto max-w-5xl">
+      <div className="no-print mb-5 flex flex-wrap justify-between gap-2"><Link href={`/t/${c.tenant.id}/reports`} className={buttonClass('ghost')}>All reports</Link><div className="flex gap-2"><PrintButton /><a href={`/api/t/${c.tenant.id}/reports/${p.kind}.pdf`} className={buttonClass('primary')}>Download PDF</a></div></div>
+      <p className="text-sm font-semibold text-accent">{PRODUCT.name}</p><h1 className="mt-1 text-3xl font-semibold">{r.title}</h1><p className="mt-1 mb-4 text-ink-2">{r.tenant}. Assessed {when(r.assessedAt)}.</p>
+      {r.demo && <Notice tone="accent">Demo data. The organisation, people and findings are fictional.</Notice>}
+      {r.blocks.map((b, i) => b.type === 'heading' ? <h2 key={i} className="mt-8 mb-2 text-base font-semibold">{b.text}</h2> : b.type === 'text' ? <p key={i} className="my-3 text-ink-2">{b.text}</p>
+        : b.type === 'facts' ? <dl key={i} className="my-4 grid gap-px overflow-hidden rounded-lg border bg-line [grid-template-columns:repeat(auto-fit,minmax(150px,1fr))]">{b.items.map(([k, v]) => <div key={k} className="bg-surface p-3"><dt className="text-sm text-ink-2 first-letter:uppercase">{k}</dt><dd className="text-lg font-semibold">{v}</dd></div>)}</dl>
+        : <div key={i} className="overflow-x-auto rounded-lg border bg-surface" tabIndex={0} role="region" aria-label={`Table ${i + 1}`}><table className="w-full text-left text-sm"><thead><tr className="border-b text-ink-2">{b.columns.map((x) => <th key={x} className="px-3 py-2 font-medium">{x}</th>)}</tr></thead><tbody>{b.rows.slice(0, 1000).map((row, j) => <tr key={j} className="break-inside-avoid border-b align-top last:border-0">{row.map((x, k) => <td key={k} className="px-3 py-2">{STATES.has(x) ? <StatusPill status={x} /> : SEV.has(x) && b.columns[k] === 'Severity' ? <Severity level={x} /> : x}</td>)}</tr>)}</tbody></table>{!b.rows.length && <p className="p-3 text-sm text-ink-3">Nothing to list.</p>}{b.rows.length > 1000 && <p className="border-t p-3 text-sm text-ink-3">Showing 1,000 of {b.rows.length} rows. The CSV has all of them.</p>}</div>)}
+      <h2 className="mt-8 mb-2 text-base font-semibold">Methodology</h2><ul className="list-disc space-y-1 pl-5 text-ink-2">{r.methodology.map((x) => <li key={x}>{x}</li>)}</ul>
+      <h2 className="mt-6 mb-2 text-base font-semibold">Limitations</h2><ul className="list-disc space-y-1 pl-5 text-ink-2">{r.limitations.map((x) => <li key={x}>{x}</li>)}</ul>
+    </article>
+  );
+}
