@@ -1,0 +1,33 @@
+# Getting started
+
+The quickest way to see Guardian is demo mode. It needs no Microsoft tenant, no database and no account. Everything in it is made up.
+
+## Run the demo
+
+You need Node.js 22.12 or later.
+
+```bash
+npm install
+npm run build
+npm start
+```
+
+Open <http://localhost:3200>. The first start takes a few seconds, because Guardian creates three fictional tenants with six months of history.
+
+Prefer containers? See [Docker](docker.md).
+
+## Take the tour
+
+1. **Dashboard.** Alder & Finch Logistics scores 35 of 100. Open "How this is calculated" to see why.
+2. **Intelligence graph.** Pick a combined risk on the left. You see the objects involved, the evidence, and which single fix breaks the chain.
+3. **A finding.** Open "All administrators are registered for MFA". Choose "Simulate the fix", then "Reassess". The finding is resolved because the new assessment passes, not because someone ticked a box.
+4. **Another role.** Open the account menu and view the demo as Ravi, who is a viewer. The buttons that change things are gone, and so is one of the tenants.
+5. **Reports.** Open the executive report, or download it as PDF, CSV or JSON.
+
+To start over, choose "Reset demo" under Workspace settings.
+
+## Use it with a real tenant
+
+Live mode needs PostgreSQL and two app registrations. Start with [App registrations](entra-setup.md).
+
+> Live mode is tested against a simulated Microsoft Graph. It has not yet been verified against a real tenant. Try it in a test tenant first.
