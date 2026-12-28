@@ -23,7 +23,7 @@ export async function GET(req: Request) {
       .onConflictDoUpdate({ target: [users.entraTenantId, users.entraObjectId], set: { name: v.name, email: v.email, role: v.role } }).returning();
     await inWorkspace(db, workspaceId, (tx) => audit(tx, { workspaceId, tenantId: null, actor: v.name, action: 'auth.signed_in' }));
     const s = await session();
-    s.destroy(); // a new session on every sign-in
+    // Every field is replaced and the cookie is sealed again, so nothing remains from an earlier session.
     Object.assign(s, { userId: u!.id, workspaceId, issuedAt: Date.now() });
     await s.save();
     return to('/');

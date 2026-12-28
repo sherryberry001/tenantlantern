@@ -24,5 +24,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 ### Fixed
 
 - Sign-in with Entra failed because the nonce was not passed to the Microsoft library
+- Sign-in failed when the session was saved
+- Values from a failed database query are no longer written to the log
 
 Version 0.5.0 is a rebuild from the ground up. It shares no code with earlier prototypes.

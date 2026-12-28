@@ -86,3 +86,11 @@ describe('source rules', () => {
   it('has unique control IDs', () => expect(new Set(CONTROLS.map((x) => x.id)).size).toBe(CONTROLS.length));
 });
 it('the rate limit counts per key and resets', () => { expect([1, 2, 3].map(() => allow('k', 2, 1000, 0))).toEqual([true, true, false]); expect(allow('other', 2, 1000, 0)).toBe(true); expect(allow('k', 2, 1000, 1001)).toBe(true); });
+
+describe('log messages', () => {
+  it('leaves out the values of a failed query', async () => {
+    const { reason } = await import('@/server/log');
+    expect(reason(new Error('Failed query: insert into users\nparams: Anna Test', { cause: new Error('duplicate key') }))).toBe('Database: duplicate key');
+    expect(reason(new TypeError('x'))).toBe('TypeError: x'); expect(reason('x')).toBe('Unknown error');
+  });
+});
