@@ -70,7 +70,7 @@ describe('AI adapter', () => {
 });
 describe('reports', () => {
   it.each(Object.keys(REPORT_KINDS) as ReportKind[])('renders the %s report as a PDF', async (kind) => {
-    const pdf = await renderPdf(buildReport(kind, { tenant: 'Åkermark & Søn', demo: true, assessedAt: NOW.toISOString(), generatedAt: NOW.toISOString(), currency: 'USD', results, chains, datasetStatus: {}, licences: null, remediation: [] }));
+    const pdf = await renderPdf(buildReport(kind, { tenant: 'Åkermark & Søn', demo: true, assessedAt: NOW.toISOString(), generatedAt: NOW.toISOString(), currency: 'USD', results, chains, datasetStatus: {}, licences: null, remediation: [], history: [{ date: '2026-11-01T00:00:00.000Z', security: 20, copilot: null, coverage: 90 }, { date: '2026-12-01T00:00:00.000Z', security: 30, copilot: 25, coverage: 100 }] }));
     expect(pdf.subarray(0, 5).toString()).toBe('%PDF-'); expect(pdf.length).toBeGreaterThan(3000);
   });
 });
@@ -110,4 +110,13 @@ describe('collector token', () => {
     await expect(prepareCollector('t', async () => 'opaque')).resolves.toBeUndefined();
     await expect(prepareCollector('t', async () => { throw new Error('AADSTS'); })).rejects.toThrow('AADSTS');
   });
+});
+
+describe('long PDF reports', () => {
+  it('handles thousands of rows', async () => {
+    const { renderPdf } = await import('@/server/pdf');
+    const rows = Array.from({ length: 3000 }, (_, i) => ['ID-001', 'user', `Person ${i}`, `person${i}@test.example`]);
+    const pdf = await renderPdf({ kind: 'technical', title: 'Long', tenant: 'T', demo: true, assessedAt: NOW.toISOString(), generatedAt: NOW.toISOString(), headline: { label: 'Security score', value: null }, summary: [], blocks: [{ type: 'table', columns: ['Control', 'Type', 'Name', 'Detail'], rows }], methodology: [], limitations: [] });
+    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-'); expect(Number(/\/Count (\d+)/.exec(pdf.toString('latin1'))![1])).toBeGreaterThan(60);
+  }, 180_000);
 });

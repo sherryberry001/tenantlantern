@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 - Remediation with approval, risk acceptance and verification by a new assessment
 - PowerShell studio with 18 script templates
 - Seven reports as PDF, CSV, JSON and print
+- Report design with score, summary in plain words, charts, and symbols that work in black and white
 - Schedules, job history, notifications and audit log
 - Several tenants, with isolation in the application and in PostgreSQL
 - Lantern AI with local rules, Azure OpenAI and OpenAI-compatible endpoints

@@ -46,7 +46,7 @@ Run from a clean clone.
 |---|---|
 | Types | No errors |
 | ESLint | 0 errors, 1 warning |
-| Unit and integration tests | 499 of 499 |
+| Unit and integration tests | 502 of 502 |
 | Isolation and security tests on PostgreSQL 16 | 50 of 50 |
 | End-to-end tests in Chromium | 14 of 14 |
 | Platform in the browser, 3 widths, 2 themes, axe | 162 views, 0 issues |
@@ -77,6 +77,7 @@ The full review uses Chromium. Nine main pages were also opened in Firefox. Safa
 - Sharing links: 200 group sites, top level of the default library. The result is always marked partial.
 - Groups are capped at 1,000, and tables on screen at 5,000 rows.
 - PDF reports support Western European characters only.
+- Very long PDF reports are slow. A 3,000-row table took 24 seconds on the development Mac.
 - Rate limits are per process.
 - Some "Page not found" pages answer with HTTP 200, because the page has started to stream. Access that is denied to a tenant answers 404.
 

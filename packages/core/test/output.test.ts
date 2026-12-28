@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { generateDatasets, PROFILES } from '@lantern/demo';
 import { describe, expect, it } from 'vitest';
-import { analyseLicences, buildReport, buildRiskGraph, CONTROL_BY_ID, generateScript, localAnswer, providerContext, redact, REPORT_KINDS, reportToCsv, runAssessment, SCRIPT_TEMPLATES, toCsv, validateAnswer, type ReportKind } from '../src/index';
+import { analyseLicences, buildReport, buildRiskGraph, CONTROL_BY_ID, generateScript, localAnswer, providerContext, redact, REPORT_KINDS, reportToCsv, runAssessment, SCRIPT_TEMPLATES, summarise, toCsv, validateAnswer, type ReportKind } from '../src/index';
 
 const now = new Date('2026-12-28T09:00:00Z'), p = PROFILES[0]!, d = generateDatasets(p, now), results = runAssessment(d, now), chains = buildRiskGraph(d, now).chains;
 const ctx = { results, chains, assessedAt: now.toISOString() };
@@ -59,12 +59,21 @@ describe('licences', () => {
 });
 
 describe('reports', () => {
-  const input = { tenant: p.name, demo: true, assessedAt: now.toISOString(), generatedAt: now.toISOString(), currency: 'USD', results, chains, datasetStatus: { users: 'partial' as const }, licences: analyseLicences(d.users.data!, d.skus.data!, p.prices, now, 90), remediation: [] };
+  const input = { tenant: p.name, demo: true, assessedAt: now.toISOString(), generatedAt: now.toISOString(), currency: 'USD', results, chains, datasetStatus: { users: 'partial' as const }, licences: analyseLicences(d.users.data!, d.skus.data!, p.prices, now, 90), remediation: [], history: [{ date: '2026-11-01T00:00:00.000Z', security: 20, copilot: null, coverage: 90 }, { date: '2026-12-01T00:00:00.000Z', security: 30, copilot: 25, coverage: 100 }] };
   it.each(Object.keys(REPORT_KINDS) as ReportKind[])('%s is complete and labelled', (k) => {
     const r = buildReport(k, input);
     expect(r.blocks.length).toBeGreaterThan(1); expect(r.limitations.join(' ')).toMatch(/synthetic demo data/); expect(r.limitations.join(' ')).toMatch(/partial/);
     for (const b of r.blocks) if (b.type === 'table') for (const row of b.rows) expect(row).toHaveLength(b.columns.length);
     expect(reportToCsv(r)).toContain(p.name);
+  });
+  it('says the main points in plain sentences', () => {
+    const r = buildReport('executive', input), text = r.summary.join(' ');
+    expect(r.headline).toEqual({ label: 'Security score', value: summarise(results).overall }); expect(text).toContain(chains[0]!.title); expect(text).toMatch(/Start here: .+ \([A-Z]+-\d+\)/);
+    expect(r.blocks.some((b) => b.type === 'trend')).toBe(true); expect(buildReport('executive', { ...input, history: [] }).blocks.some((b) => b.type === 'trend')).toBe(false);
+  });
+  it('does not call a tenant without data secure', () => {
+    const blind = results.map((r) => ({ ...r, status: 'UNKNOWN' as const, affected: [] })), r = buildReport('executive', { ...input, results: blind, chains: [] });
+    expect(r.headline!.value).toBeNull(); expect(r.summary.join(' ')).toMatch(/could not be calculated.*could not be assessed/);
   });
   it('technical report lists every control', () => {
     const t = JSON.stringify(buildReport('technical', input)); for (const r of results) expect(t).toContain(r.controlId);
