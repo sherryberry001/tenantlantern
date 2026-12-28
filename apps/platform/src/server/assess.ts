@@ -1,0 +1,58 @@
+import 'server-only';
+import { compareResults, CONTROL_BY_ID, ENGINE_VERSION, runAssessment, summarise, type Datasets } from '@guardian/core';
+import { and, eq, inArray, lt } from 'drizzle-orm';
+import { inTenant, type Db } from '@/db/client';
+import { assessments, remediation, remediationEvents, results, tenants } from '@/db/schema';
+import { latest, notify, settingsOf } from './repo';
+
+export interface Scope { workspaceId: string; tenantId: string }
+
+/** Evaluates evidence and stores everything derived from it in one transaction. */
+export async function storeAssessment(db: Db, scope: Scope, datasets: Datasets, now: Date, trigger: 'manual' | 'scheduled' | 'seed'): Promise<string> {
+  return inTenant(db, scope, async (tx) => {
+    const { tenantId } = scope;
+    const [t] = await tx.select().from(tenants).where(eq(tenants.id, tenantId));
+    if (!t) throw new Error('The tenant no longer exists.');
+    const prev = await latest(tx);
+    const list = runAssessment(datasets, now, settingsOf(t.settings));
+    const [a] = await tx.insert(assessments).values({
+      tenantId, trigger, engineVersion: ENGINE_VERSION, scores: summarise(list), datasets, assessedAt: now,
+      datasetStatus: Object.fromEntries(Object.values(datasets).map((d) => [d.key, { status: d.status, detail: d.detail, collectedAt: d.collectedAt }])) as typeof assessments.$inferInsert.datasetStatus,
+    }).returning({ id: assessments.id });
+    await tx.insert(results).values(list.map((r) => ({ tenantId, assessmentId: a!.id, controlId: r.controlId, status: r.status, summary: r.summary, evidence: r.evidence, affected: r.affected })));
+
+    /* Raw evidence contains names. Keep it for the current and previous run only; results stay for trends. */
+    const keep = [a!.id, ...(prev ? [prev.assessment.id] : [])];
+    const all = await tx.select({ id: assessments.id }).from(assessments);
+    const old = all.map((x) => x.id).filter((id) => !keep.includes(id));
+    if (old.length) await tx.update(assessments).set({ datasets: null }).where(inArray(assessments.id, old));
+    if (t.settings.retentionDays) await tx.delete(assessments).where(lt(assessments.assessedAt, new Date(now.getTime() - t.settings.retentionDays * 86_400_000)));
+
+    /* Work items follow the evidence */
+    const status = new Map(list.map((r) => [r.controlId, r.status]));
+    const today = now.toISOString().slice(0, 10);
+    for (const w of await tx.select().from(remediation)) {
+      const s = status.get(w.controlId);
+      let next: typeof w.status | null = null, body = '';
+      if (s === 'PASS' && w.status !== 'resolved' && w.status !== 'open') { next = 'resolved'; body = 'The control passes in the latest assessment.'; }
+      else if (s === 'PASS' && w.status === 'open') { next = 'resolved'; body = 'The control passes in the latest assessment.'; }
+      else if ((s === 'FAIL' || s === 'WARNING') && w.status === 'resolved') { next = 'open'; body = 'The problem is back in the latest assessment.'; }
+      else if (w.status === 'risk_accepted' && w.acceptedUntil && w.acceptedUntil <= today) { next = 'open'; body = 'The risk acceptance has expired.'; }
+      if (!next) continue;
+      await tx.update(remediation).set({ status: next, updatedAt: now, requestedBy: null, acceptedUntil: null }).where(and(eq(remediation.id, w.id)));
+      await tx.insert(remediationEvents).values({ tenantId, controlId: w.controlId, actor: 'Guardian', kind: 'status', body, createdAt: now });
+    }
+
+    if (trigger !== 'seed' && prev) {
+      const base = `/t/${tenantId}`, on = t.settings.notify ?? {};
+      const changes = compareResults(prev.results, list);
+      const fresh = changes.filter((c) => c.kind === 'new' || c.kind === 'worse'), fixed = changes.filter((c) => c.kind === 'resolved');
+      const names = (xs: typeof changes) => xs.slice(0, 3).map((c) => CONTROL_BY_ID.get(c.controlId)!.title).join(', ') + (xs.length > 3 ? ` and ${xs.length - 3} more` : '');
+      if (fresh.length && on.newFindings !== false) await notify(tx, { tenantId, kind: 'finding', title: `${fresh.length} new or worse ${fresh.length === 1 ? 'finding' : 'findings'}`, body: names(fresh), href: `${base}/history` });
+      if (fixed.length) await notify(tx, { tenantId, kind: 'resolved', title: `${fixed.length} ${fixed.length === 1 ? 'finding' : 'findings'} resolved`, body: names(fixed), href: `${base}/history` });
+      const cred = list.find((r) => r.controlId === 'APP-003' && r.status === 'FAIL');
+      if (cred && on.expiringCredentials !== false) await notify(tx, { tenantId, kind: 'credential', title: 'Application credentials expire soon', body: cred.affected.map((x) => x.name).slice(0, 4).join(', '), href: `${base}/findings/APP-003` });
+    }
+    return a!.id;
+  });
+}

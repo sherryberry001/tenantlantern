@@ -1,0 +1,221 @@
+'use server';
+import { CONTROL_BY_ID, TIERS, type PermissionTier } from '@guardian/core';
+import { and, eq, isNull, lt, sql } from 'drizzle-orm';
+import { revalidatePath } from 'next/cache';
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { z } from 'zod';
+import { inWorkspace, type Tx } from '@/db/client';
+import { assessments, jobs, notifications, remediation, remediationEvents, schedules, tenantAccess, tenants, users, workspaces, type TenantSettings, type WorkStatus } from '@/db/schema';
+import { config, isDemo } from './config';
+import { getDb } from './db';
+import { nextRun } from './jobs';
+import { log, reason } from './log';
+import { allow } from './rate-limit';
+import { activeJob, audit, latest, saveSettings } from './repo';
+import { checkTransition, WORK_LABEL } from './roles';
+import { need, Refused, requireTenant, requireViewer, session, type TenantContext } from './session';
+import type { Role } from '@/db/schema';
+
+export interface Result { ok?: true; error?: string }
+const isControl = (id: string) => CONTROL_BY_ID.has(id);
+const today = () => new Date().toISOString().slice(0, 10);
+const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+/** Role check, rate limit, one transaction, refresh. Expected refusals become messages; the rest is logged. */
+async function act(tenantId: string, min: Role, fn: (tx: Tx, c: TenantContext) => Promise<void>): Promise<Result> {
+  const c = await requireTenant(tenantId);
+  try {
+    need(c.viewer, min);
+    if (!allow(`act:${c.viewer.id}`, 60)) throw new Refused('Too many changes at once. Wait a minute.');
+    await c.run((tx) => fn(tx, c));
+    revalidatePath(`/t/${c.tenant.id}`, 'layout');
+    return { ok: true };
+  } catch (e) {
+    if (e instanceof Refused) return { error: e.message };
+    if (e instanceof z.ZodError) return { error: e.issues[0]?.message ?? 'Check the values and try again.' };
+    log.error({ reason: reason(e) }, 'action failed');
+    return { error: 'Something went wrong. Nothing was changed.' };
+  }
+}
+const entry = (c: TenantContext, action: string, detail = '') => ({ workspaceId: c.viewer.workspaceId, tenantId: c.tenant.id, actor: c.viewer.name, action, detail });
+
+export async function setTheme(theme: 'light' | 'dark') {
+  (await cookies()).set('theme', theme === 'light' ? 'light' : 'dark', { path: '/', maxAge: 31_536_000, sameSite: 'lax' });
+}
+export async function switchPersona(id: string) {
+  if (!isDemo()) return;
+  const { DEMO } = await import('./demo');
+  if (!DEMO.people.some((p) => p.id === id)) return;
+  const s = await session();
+  Object.assign(s, { userId: id, workspaceId: DEMO.workspaceId, issuedAt: Date.now() });
+  await s.save();
+}
+
+export async function startAssessment(tenantId: string): Promise<Result> {
+  return act(tenantId, 'analyst', async (tx, c) => {
+    if (await activeJob(tx)) throw new Refused('An assessment is already running.');
+    if (!allow(`run:${c.tenant.id}`, 10, 10 * 60_000)) throw new Refused('Ten assessments in ten minutes is the limit.');
+    await tx.insert(jobs).values({ tenantId: c.tenant.id, trigger: 'manual' });
+    await audit(tx, entry(c, 'assessment.started'));
+  });
+}
+export async function markNotificationsRead(tenantId: string) {
+  return act(tenantId, 'viewer', async (tx) => { await tx.update(notifications).set({ readAt: new Date() }).where(isNull(notifications.readAt)); });
+}
+
+/* ---------- Remediation ---------- */
+async function item(tx: Tx, tenantId: string, controlId: string) {
+  if (!isControl(controlId)) throw new Refused('Unknown control.');
+  await tx.insert(remediation).values({ tenantId, controlId }).onConflictDoNothing();
+  return (await tx.select().from(remediation).where(eq(remediation.controlId, controlId)).for('update'))[0]!;
+}
+const event = (tx: Tx, c: TenantContext, controlId: string, kind: string, body: string) => tx.insert(remediationEvents).values({ tenantId: c.tenant.id, controlId, actor: c.viewer.name, kind, body });
+
+export async function changeStatus(tenantId: string, controlId: string, to: WorkStatus, input: { reason?: string; until?: string }): Promise<Result> {
+  return act(tenantId, 'analyst', async (tx, c) => {
+    const why = z.string().max(1000).optional().parse(input.reason), until = Day.optional().parse(input.until || undefined);
+    const w = await item(tx, c.tenant.id, controlId);
+    const r = checkTransition({ from: w.status, to, role: c.viewer.role, userId: c.viewer.id, requestedBy: w.requestedBy, reason: why, until, today: today() });
+    if (!r.ok) throw new Refused(r.error);
+    await tx.update(remediation).set({ status: to, updatedAt: new Date(), requestedBy: to === 'awaiting_approval' ? c.viewer.id : to === 'approved' ? w.requestedBy : null, acceptedUntil: to === 'risk_accepted' ? until! : null }).where(eq(remediation.id, w.id));
+    await event(tx, c, controlId, 'status', `${WORK_LABEL[to]}${until && to === 'risk_accepted' ? ` until ${until}` : ''}.${why ? ` ${why.trim()}` : ''}`);
+    await audit(tx, entry(c, `remediation.${to}`, controlId));
+  });
+}
+export async function planWork(tenantId: string, controlId: string, input: { assigneeId: string; dueDate: string }): Promise<Result> {
+  return act(tenantId, 'analyst', async (tx, c) => {
+    const due = input.dueDate ? Day.parse(input.dueDate) : null;
+    let name = 'nobody', assigneeId: string | null = null;
+    if (input.assigneeId) {
+      const [u] = await tx.select({ id: users.id, name: users.name }).from(users).innerJoin(tenantAccess, and(eq(tenantAccess.userId, users.id), eq(tenantAccess.tenantId, c.tenant.id))).where(eq(users.id, z.uuid().parse(input.assigneeId)));
+      if (!u) throw new Refused('That person has no access to this tenant.');
+      name = u.name; assigneeId = u.id;
+    }
+    const w = await item(tx, c.tenant.id, controlId);
+    await tx.update(remediation).set({ assigneeId, dueDate: due, updatedAt: new Date() }).where(eq(remediation.id, w.id));
+    await event(tx, c, controlId, 'plan', `Assigned to ${name}${due ? `, due ${due}` : ''}.`);
+    await audit(tx, entry(c, 'remediation.planned', controlId));
+  });
+}
+export async function addNote(tenantId: string, controlId: string, body: string): Promise<Result> {
+  return act(tenantId, 'analyst', async (tx, c) => {
+    const text = z.string().trim().min(1, 'Write something first.').max(2000, 'Keep the note under 2000 characters.').parse(body);
+    await item(tx, c.tenant.id, controlId);
+    await event(tx, c, controlId, 'note', text);
+  });
+}
+/** Demo only: changes the simulated tenant so that a reassessment can show the effect of a fix. */
+export async function simulateFix(tenantId: string, controlId: string, fixed: boolean): Promise<Result> {
+  return act(tenantId, 'analyst', async (tx, c) => {
+    if (!isDemo() || c.tenant.mode !== 'demo') throw new Refused('This is only possible in the demo.');
+    if (!isControl(controlId)) throw new Refused('Unknown control.');
+    const [t] = await tx.select().from(tenants).where(eq(tenants.id, c.tenant.id)).for('update');
+    const set = new Set(t!.settings.demoFixes ?? []);
+    if (fixed) set.add(controlId); else set.delete(controlId);
+    await saveSettings(tx, c.tenant.id, { ...t!.settings, demoFixes: [...set] });
+    await event(tx, c, controlId, 'simulation', fixed ? 'Applied the fix in the simulated tenant. Run an assessment to verify it.' : 'Removed the simulated fix.');
+    await audit(tx, entry(c, fixed ? 'demo.fix_simulated' : 'demo.fix_removed', controlId));
+  });
+}
+
+/* ---------- Settings ---------- */
+const Num = (min: number, max: number, label: string) => z.coerce.number({ error: `${label} must be a number.` }).int().min(min, `${label} must be at least ${min}.`).max(max, `${label} can be at most ${max}.`);
+const patch = async (tx: Tx, c: TenantContext, fn: (s: TenantSettings) => TenantSettings, detail: string) => {
+  const [t] = await tx.select().from(tenants).where(eq(tenants.id, c.tenant.id)).for('update');
+  await saveSettings(tx, c.tenant.id, fn(t!.settings));
+  await audit(tx, entry(c, 'settings.changed', detail));
+};
+export async function saveAssessmentSettings(tenantId: string, f: Record<string, string>): Promise<Result> {
+  return act(tenantId, 'admin', async (tx, c) => {
+    const v = z.object({ inactiveUserDays: Num(14, 730, 'Inactive accounts'), inactiveSiteDays: Num(30, 1095, 'Inactive sites'), credentialWarningDays: Num(1, 365, 'Credential warning'), maxGlobalAdmins: Num(2, 50, 'Global Administrators') }).parse(f);
+    await patch(tx, c, (s) => ({ ...s, assessment: v }), 'Assessment limits');
+  });
+}
+export async function savePrices(tenantId: string, currency: string, prices: Record<string, string>): Promise<Result> {
+  return act(tenantId, 'analyst', async (tx, c) => {
+    const cur = z.string().regex(/^[A-Z]{3}$/, 'Use a three-letter currency code, such as USD.').parse(currency.toUpperCase());
+    const list = z.record(z.string().regex(/^[\w-]{1,64}$/), z.coerce.number().min(0, 'A price cannot be negative.').max(100_000)).parse(Object.fromEntries(Object.entries(prices).filter(([, v]) => v.trim() !== '')));
+    await patch(tx, c, (s) => ({ ...s, currency: cur, prices: list }), 'Licence prices');
+  });
+}
+export async function saveNotifications(tenantId: string, v: { newFindings: boolean; expiringCredentials: boolean; failedJobs: boolean }): Promise<Result> {
+  return act(tenantId, 'admin', async (tx, c) => { const n = z.object({ newFindings: z.boolean(), expiringCredentials: z.boolean(), failedJobs: z.boolean() }).parse(v); await patch(tx, c, (s) => ({ ...s, notify: n }), 'Notifications'); });
+}
+export async function saveTiers(tenantId: string, tiers: string[]): Promise<Result> {
+  return act(tenantId, 'admin', async (tx, c) => {
+    if (c.tenant.mode === 'demo') throw new Refused('Permission tiers only apply to connected tenants.');
+    const v = z.array(z.enum(Object.keys(TIERS) as [PermissionTier, ...PermissionTier[]])).parse(tiers);
+    await patch(tx, c, (s) => ({ ...s, tiers: [...new Set<PermissionTier>(['core', ...v])] }), `Data collection: ${v.join(', ')}`);
+  });
+}
+export async function saveRetention(tenantId: string, days: string): Promise<Result> {
+  return act(tenantId, 'owner', async (tx, c) => {
+    const v = days === '' ? undefined : Num(30, 3650, 'Retention').parse(days);
+    await patch(tx, c, (s) => ({ ...s, retentionDays: v }), v ? `Retention ${v} days` : 'Retention without limit');
+    if (v) { const last = await latest(tx); await tx.delete(assessments).where(and(lt(assessments.assessedAt, new Date(Date.now() - v * 86_400_000)), last ? sql`${assessments.id} <> ${last.assessment.id}` : undefined)); }
+  });
+}
+export async function saveSchedule(tenantId: string, cadence: string, enabled: boolean): Promise<Result> {
+  return act(tenantId, 'admin', async (tx, c) => {
+    const v = z.enum(['daily', 'weekly', 'monthly']).parse(cadence), nextRunAt = nextRun(v, new Date());
+    await tx.insert(schedules).values({ tenantId: c.tenant.id, cadence: v, enabled, nextRunAt }).onConflictDoUpdate({ target: schedules.tenantId, set: { cadence: v, enabled, nextRunAt } });
+    await audit(tx, entry(c, 'schedule.changed', enabled ? v : 'Off'));
+  });
+}
+export async function retryJob(tenantId: string, id: string): Promise<Result> {
+  return act(tenantId, 'analyst', async (tx, c) => {
+    if (await activeJob(tx)) throw new Refused('An assessment is already running.');
+    const [j] = await tx.update(jobs).set({ status: 'queued', attempts: 0, error: null, progress: 0, runAt: new Date(), finishedAt: null }).where(and(eq(jobs.id, z.uuid().parse(id)), eq(jobs.status, 'failed'))).returning();
+    if (!j) throw new Refused('Only failed jobs can be retried.');
+    await audit(tx, entry(c, 'assessment.retried'));
+  });
+}
+/** Removes stored assessments, or the whole tenant from Guardian. Nothing changes in Microsoft 365. */
+export async function deleteData(tenantId: string, scope: 'assessments' | 'tenant', confirm: string): Promise<Result> {
+  let gone = false;
+  const r = await act(tenantId, 'owner', async (tx, c) => {
+    if (confirm !== c.tenant.name) throw new Refused('Type the tenant name exactly to confirm.');
+    if (isDemo() && scope === 'tenant') throw new Refused('Demo tenants cannot be removed. Reset the demo instead.');
+    if (await activeJob(tx)) throw new Refused('Wait until the running assessment is done.');
+    if (scope === 'assessments') { await tx.delete(assessments); await tx.delete(notifications); await audit(tx, entry(c, 'data.assessments_deleted')); }
+    else gone = true;
+  });
+  if (!gone) return r;
+  const c = await requireTenant(tenantId);
+  // The entry is written at workspace level so that it survives the tenant.
+  await inWorkspace(await getDb(), c.viewer.workspaceId, async (tx) => { await tx.delete(tenants).where(eq(tenants.id, c.tenant.id)); await audit(tx, { workspaceId: c.viewer.workspaceId, tenantId: null, actor: c.viewer.name, action: 'tenant.removed', detail: c.tenant.name }); });
+  redirect('/tenants');
+}
+
+/* ---------- Workspace ---------- */
+export async function saveWorkspace(name: string, aiEnabled: boolean): Promise<Result> {
+  const v = await requireViewer();
+  try {
+    need(v, 'owner');
+    const n = z.string().trim().min(2, 'The name is too short.').max(80).parse(name);
+    await inWorkspace(await getDb(), v.workspaceId, async (tx) => { const [w] = await tx.select().from(workspaces); await tx.update(workspaces).set({ name: n, settings: { ...w!.settings, aiEnabled } }).where(eq(workspaces.id, v.workspaceId)); await audit(tx, { workspaceId: v.workspaceId, tenantId: null, actor: v.name, action: 'workspace.changed', detail: `AI ${aiEnabled ? 'on' : 'off'}` }); });
+    revalidatePath('/', 'layout');
+    return { ok: true };
+  } catch (e) { return { error: e instanceof Refused ? e.message : e instanceof z.ZodError ? e.issues[0]!.message : 'Something went wrong.' }; }
+}
+export async function setAccess(tenantId: string, userId: string, on: boolean): Promise<Result> {
+  return act(tenantId, 'owner', async (tx, c) => {
+    if (userId === c.viewer.id && !on) throw new Refused('You cannot remove your own access.');
+    const [u] = await tx.select().from(users).where(eq(users.id, z.uuid().parse(userId)));
+    if (!u) throw new Refused('Unknown user.');
+    if (on) await tx.insert(tenantAccess).values({ workspaceId: c.viewer.workspaceId, tenantId: c.tenant.id, userId: u.id }).onConflictDoNothing();
+    else await tx.delete(tenantAccess).where(and(eq(tenantAccess.tenantId, c.tenant.id), eq(tenantAccess.userId, u.id)));
+    await audit(tx, entry(c, on ? 'access.granted' : 'access.removed', u.name));
+  });
+}
+export async function resetDemo(): Promise<Result> {
+  const v = await requireViewer();
+  if (!isDemo() || config().DATABASE_URL) return { error: 'Reset is only available in the local demo.' };
+  try { need(v, 'owner'); } catch { return { error: 'This needs the owner role.' }; }
+  const db = await getDb(), { DEMO, seedDemo } = await import('./demo');
+  await db.delete(workspaces).where(eq(workspaces.id, DEMO.workspaceId));
+  await seedDemo(db);
+  revalidatePath('/', 'layout');
+  return { ok: true };
+}

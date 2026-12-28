@@ -1,0 +1,39 @@
+import 'server-only';
+import type { ControlResult, Datasets } from '@guardian/core';
+import { DEFAULT_SETTINGS } from '@guardian/core';
+import { and, count, desc, eq, isNull, sql } from 'drizzle-orm';
+import type { Tx } from '@/db/client';
+import { assessments, auditLog, jobs, notifications, remediation, remediationEvents, results, schedules, tenants, type TenantSettings } from '@/db/schema';
+
+/* Every function takes a transaction from requireTenant().run or inTenant, so row level security applies. */
+export type AssessmentMeta = Omit<typeof assessments.$inferSelect, 'datasets'>;
+const meta = { id: assessments.id, tenantId: assessments.tenantId, trigger: assessments.trigger, engineVersion: assessments.engineVersion, scores: assessments.scores, datasetStatus: assessments.datasetStatus, assessedAt: assessments.assessedAt };
+
+export const settingsOf = (s: TenantSettings) => ({ ...DEFAULT_SETTINGS, ...s.assessment });
+export const history = (tx: Tx, limit = 60): Promise<AssessmentMeta[]> => tx.select(meta).from(assessments).orderBy(desc(assessments.assessedAt)).limit(limit);
+export async function assessment(tx: Tx, id?: string): Promise<AssessmentMeta | null> {
+  return (await tx.select(meta).from(assessments).where(id ? eq(assessments.id, id) : undefined).orderBy(desc(assessments.assessedAt)).limit(1))[0] ?? null;
+}
+export async function resultsOf(tx: Tx, a: AssessmentMeta): Promise<ControlResult[]> {
+  const rows = await tx.select().from(results).where(eq(results.assessmentId, a.id)).orderBy(results.controlId);
+  return rows.map((r) => ({ controlId: r.controlId, status: r.status, summary: r.summary, evidence: r.evidence, affected: r.affected, assessedAt: a.assessedAt.toISOString() }));
+}
+export async function datasetsOf(tx: Tx, id: string): Promise<Datasets | null> {
+  return (await tx.select({ d: assessments.datasets }).from(assessments).where(eq(assessments.id, id)))[0]?.d ?? null;
+}
+export async function latest(tx: Tx) {
+  const a = await assessment(tx);
+  return a ? { assessment: a, results: await resultsOf(tx, a) } : null;
+}
+export const workItems = (tx: Tx) => tx.select().from(remediation);
+export const events = (tx: Tx, controlId: string) => tx.select().from(remediationEvents).where(eq(remediationEvents.controlId, controlId)).orderBy(desc(remediationEvents.id)).limit(100);
+export const recentNotifications = (tx: Tx) => tx.select().from(notifications).orderBy(desc(notifications.id)).limit(20);
+export const unreadCount = async (tx: Tx) => (await tx.select({ n: count() }).from(notifications).where(isNull(notifications.readAt)))[0]!.n;
+export const jobHistory = (tx: Tx) => tx.select().from(jobs).orderBy(desc(jobs.createdAt)).limit(30);
+export const job = async (tx: Tx, id: string) => (await tx.select().from(jobs).where(eq(jobs.id, id)))[0] ?? null;
+export const activeJob = async (tx: Tx) => (await tx.select().from(jobs).where(sql`${jobs.status} in ('queued', 'running')`).limit(1))[0] ?? null;
+export const schedule = async (tx: Tx) => (await tx.select().from(schedules))[0] ?? null;
+export const auditEntries = (tx: Tx, limit = 500) => tx.select().from(auditLog).orderBy(desc(auditLog.id)).limit(limit);
+export const audit = (tx: Tx, e: { workspaceId: string; tenantId: string | null; actor: string; action: string; detail?: string }) => tx.insert(auditLog).values({ ...e, detail: (e.detail ?? '').slice(0, 500) });
+export const notify = (tx: Tx, e: { tenantId: string; kind: string; title: string; body: string; href: string }) => tx.insert(notifications).values(e);
+export const saveSettings = (tx: Tx, tenantId: string, settings: TenantSettings) => tx.update(tenants).set({ settings }).where(and(eq(tenants.id, tenantId)));

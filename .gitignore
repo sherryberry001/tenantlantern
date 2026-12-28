@@ -14,3 +14,4 @@ playwright-report/
 *.pfx
 *.key
 .DS_Store
+next-env.d.ts

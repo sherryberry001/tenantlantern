@@ -1,0 +1,34 @@
+import type { AssessmentScores, AssessmentSettings, ControlResult, DatasetKey, Datasets, DatasetStatus, PermissionTier, PriceList } from '@guardian/core';
+import { bigint, boolean, date, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+
+const ts = (n: string) => timestamp(n, { withTimezone: true, mode: 'date' });
+const serial = () => bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity();
+
+export type Role = 'owner' | 'admin' | 'analyst' | 'viewer';
+export type WorkStatus = 'open' | 'in_progress' | 'awaiting_approval' | 'approved' | 'resolved' | 'risk_accepted' | 'false_positive';
+export type Cadence = 'daily' | 'weekly' | 'monthly';
+export interface TenantSettings {
+  assessment?: Partial<AssessmentSettings>;
+  prices?: PriceList;
+  currency?: string;
+  tiers?: PermissionTier[];
+  retentionDays?: number;
+  notify?: { newFindings?: boolean; expiringCredentials?: boolean; failedJobs?: boolean };
+  /** Demo tenants only: controls the visitor has fixed in the simulated environment. */
+  demoFixes?: string[];
+}
+export interface WorkspaceSettings { aiEnabled?: boolean }
+
+export const workspaces = pgTable('workspaces', { id: uuid('id').primaryKey().defaultRandom(), name: text('name').notNull(), settings: jsonb('settings').$type<WorkspaceSettings>().notNull().default({}), createdAt: ts('created_at').notNull().defaultNow() });
+export const users = pgTable('users', { id: uuid('id').primaryKey().defaultRandom(), workspaceId: uuid('workspace_id').notNull(), entraTenantId: uuid('entra_tenant_id'), entraObjectId: uuid('entra_object_id'), name: text('name').notNull(), email: text('email').notNull(), role: text('role').$type<Role>().notNull(), createdAt: ts('created_at').notNull().defaultNow() });
+export const tenants = pgTable('tenants', { id: uuid('id').primaryKey().defaultRandom(), workspaceId: uuid('workspace_id').notNull(), name: text('name').notNull(), domain: text('domain').notNull(), entraTenantId: uuid('entra_tenant_id'), mode: text('mode').$type<'demo' | 'live'>().notNull(), settings: jsonb('settings').$type<TenantSettings>().notNull().default({}), createdAt: ts('created_at').notNull().defaultNow() });
+export const tenantAccess = pgTable('tenant_access', { workspaceId: uuid('workspace_id').notNull(), tenantId: uuid('tenant_id').notNull(), userId: uuid('user_id').notNull() }, (t) => [primaryKey({ columns: [t.tenantId, t.userId] })]);
+export const assessments = pgTable('assessments', { id: uuid('id').primaryKey().defaultRandom(), tenantId: uuid('tenant_id').notNull(), trigger: text('trigger').$type<'manual' | 'scheduled' | 'seed'>().notNull(), engineVersion: text('engine_version').notNull(), scores: jsonb('scores').$type<AssessmentScores>().notNull(), datasetStatus: jsonb('dataset_status').$type<Record<DatasetKey, { status: DatasetStatus; detail?: string; collectedAt: string }>>().notNull(), datasets: jsonb('datasets').$type<Datasets>(), assessedAt: ts('assessed_at').notNull() });
+export const results = pgTable('results', { tenantId: uuid('tenant_id').notNull(), assessmentId: uuid('assessment_id').notNull(), controlId: text('control_id').notNull(), status: text('status').$type<ControlResult['status']>().notNull(), summary: text('summary').notNull(), evidence: jsonb('evidence').$type<ControlResult['evidence']>().notNull(), affected: jsonb('affected').$type<ControlResult['affected']>().notNull() }, (t) => [primaryKey({ columns: [t.assessmentId, t.controlId] })]);
+export const remediation = pgTable('remediation', { id: uuid('id').primaryKey().defaultRandom(), tenantId: uuid('tenant_id').notNull(), controlId: text('control_id').notNull(), status: text('status').$type<WorkStatus>().notNull().default('open'), assigneeId: uuid('assignee_id'), dueDate: date('due_date'), requestedBy: uuid('requested_by'), acceptedUntil: date('accepted_until'), updatedAt: ts('updated_at').notNull().defaultNow() });
+export const remediationEvents = pgTable('remediation_events', { id: serial(), tenantId: uuid('tenant_id').notNull(), controlId: text('control_id').notNull(), actor: text('actor').notNull(), kind: text('kind').notNull(), body: text('body').notNull(), createdAt: ts('created_at').notNull().defaultNow() });
+export const notifications = pgTable('notifications', { id: serial(), tenantId: uuid('tenant_id').notNull(), kind: text('kind').notNull(), title: text('title').notNull(), body: text('body').notNull(), href: text('href').notNull(), readAt: ts('read_at'), createdAt: ts('created_at').notNull().defaultNow() });
+export const schedules = pgTable('schedules', { tenantId: uuid('tenant_id').primaryKey(), cadence: text('cadence').$type<Cadence>().notNull(), enabled: boolean('enabled').notNull().default(true), nextRunAt: ts('next_run_at').notNull(), lastRunAt: ts('last_run_at') });
+export const jobs = pgTable('jobs', { id: uuid('id').primaryKey().defaultRandom(), tenantId: uuid('tenant_id').notNull(), trigger: text('trigger').$type<'manual' | 'scheduled'>().notNull(), status: text('status').$type<'queued' | 'running' | 'succeeded' | 'failed'>().notNull().default('queued'), progress: integer('progress').notNull().default(0), attempts: integer('attempts').notNull().default(0), maxAttempts: integer('max_attempts').notNull().default(3), error: text('error'), assessmentId: uuid('assessment_id'), runAt: ts('run_at').notNull().defaultNow(), createdAt: ts('created_at').notNull().defaultNow(), heartbeatAt: ts('heartbeat_at'), finishedAt: ts('finished_at') });
+export const auditLog = pgTable('audit_log', { id: serial(), workspaceId: uuid('workspace_id').notNull(), tenantId: uuid('tenant_id'), actor: text('actor').notNull(), action: text('action').notNull(), detail: text('detail').notNull().default(''), createdAt: ts('created_at').notNull().defaultNow() });
+export const loginStates = pgTable('login_states', { stateHash: text('state_hash').primaryKey(), payload: jsonb('payload').$type<Record<string, string>>().notNull(), expiresAt: ts('expires_at').notNull() });
