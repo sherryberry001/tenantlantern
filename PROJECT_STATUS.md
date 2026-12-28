@@ -24,7 +24,7 @@ One tenant with 59 users, approved by its administrator.
 - All 14 data sources in the core tier
 - Counts of users, MFA registration, dormant administrators, groups, apps without owner, licences and Conditional Access policies were compared with a separate read of the tenant, and matched
 
-The test found five faults that the simulation had missed. They are fixed and have tests. See the changelog.
+The test found five faults that the simulation had missed. They are fixed. Four have tests, and the fifth, hidden text that showed in Firefox, was checked by eye. See the changelog.
 
 ## Built, but not verified against the real service
 
