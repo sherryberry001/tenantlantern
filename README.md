@@ -2,6 +2,8 @@
 
 See how Microsoft 365 risks connect, and what to fix first.
 
+**[tenantlantern.com](https://tenantlantern.com)** · [Documentation](https://tenantlantern.com/docs) · [Latest release](https://github.com/sherryberry001/tenantlantern/releases)
+
 Lantern reads the configuration of a Microsoft 365 tenant, checks it against 48 documented controls, and shows where separate weaknesses meet. It covers identity, privileged access, Conditional Access, applications, SharePoint sharing, licences and Copilot readiness.
 
 ![The intelligence graph with a fictional tenant](apps/site/public/screens/graph-dark.webp)
