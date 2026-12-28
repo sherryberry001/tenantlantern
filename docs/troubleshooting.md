@@ -20,4 +20,6 @@
 
 **An assessment stays queued.** The worker is off, or cannot reach the database. Check `GUARDIAN_WORKER` and the log.
 
+**"permission denied for table" after a restore.** A PostgreSQL backup does not include roles, so the grants are lost if the role is missing. Create it on the new server before you restore: `create role guardian_app nologin; grant guardian_app to <the user Guardian connects as>;`. Guardian stops instead of reading without tenant isolation.
+
 Logs never contain tokens, but they can contain tenant IDs. Look through them before you share them.
