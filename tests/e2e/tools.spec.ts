@@ -1,0 +1,55 @@
+import { readFileSync } from 'node:fs';
+import { expect, test } from '@playwright/test';
+import { BRIGHTWATER, open, toast } from './helpers';
+
+test('tables filter, sort, page and export', async ({ page }) => {
+  await open(page, `${BRIGHTWATER}/identity`);
+  const rows = page.locator('tbody tr'); await expect(rows).toHaveCount(25);
+  const first = await rows.first().textContent(); await page.getByRole('button', { name: 'Next page' }).click(); await expect(rows.first()).not.toHaveText(first!);
+  await page.getByRole('button', { name: 'Name' }).click(); const names = await rows.locator('td:first-child > span:first-child').allTextContents(); expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
+  await page.getByLabel('Filter by state').selectOption('Inactive'); const n = await rows.count(); expect(n).toBeGreaterThan(0);
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'CSV' }).click()]); const csv = readFileSync(await file.path(), 'utf8').trim().split('\r\n'); expect(csv[0]).toContain('"Name"'); expect(csv.length - 1).toBeGreaterThanOrEqual(n);
+  await page.getByRole('searchbox').fill('zzzz'); await expect(page.getByText('Nothing matches these filters.')).toBeVisible(); await page.getByRole('button', { name: 'Clear' }).click(); await expect(rows).toHaveCount(25);
+});
+test('the command palette finds pages, controls and people, and switches tenant', async ({ page }) => {
+  await open(page, BRIGHTWATER); await page.keyboard.press('ControlOrMeta+k'); const input = page.getByPlaceholder(/Search pages/);
+  await input.fill('legacy authentication'); await page.getByRole('option', { name: /CA-002/ }).click(); await expect(page).toHaveURL(/findings\/CA-002/);
+  await page.keyboard.press('ControlOrMeta+k'); await input.fill('brightwater.example'); await expect(page.getByRole('group', { name: 'In this tenant' }).getByRole('option').first()).toBeVisible();
+  await input.fill('tenant alder'); await page.getByRole('option', { name: 'Alder & Finch Logistics' }).click(); await expect(page.getByRole('heading', { level: 1 })).toHaveText('Alder & Finch Logistics');
+  await page.getByRole('button', { name: /^Switch tenant/ }).click(); await page.getByRole('menuitem', { name: /Brightwater/ }).click(); await expect(page.getByRole('heading', { level: 1 })).toHaveText('Brightwater Clinics');
+});
+test('the graph filters, searches and explains', async ({ page }) => {
+  await open(page, `${BRIGHTWATER}/graph`); const nodes = page.getByTestId('risk-map').locator('.react-flow__node'); const all = await nodes.count(); expect(all).toBeGreaterThan(10);
+  await page.getByRole('button', { name: 'User', exact: true }).click(); await expect.poll(() => nodes.count()).toBeLessThan(all); await page.getByRole('button', { name: 'User', exact: true }).click(); await expect(nodes).toHaveCount(all);
+  await page.locator('section').filter({ hasText: 'Combined risks' }).getByRole('button').nth(1).click(); await expect(page.getByRole('heading', { name: 'Break the chain' })).toBeVisible(); expect(await nodes.count()).toBeLessThan(all);
+  await nodes.first().click(); await expect(page.getByText(/^Source: /).first()).toBeVisible();
+  const zoom = () => page.locator('.react-flow__viewport').getAttribute('style'); const before = await zoom(); await page.getByRole('button', { name: 'Zoom Out' }).click(); await expect.poll(zoom).not.toBe(before);
+});
+test('the licence calculator updates and saves prices', async ({ page }) => {
+  await open(page, `${BRIGHTWATER}/licences`); const price = page.getByLabel(/^Price for/).first(), row = page.locator('tbody tr').first();
+  await price.fill('100'); const cells = (await row.getByRole('cell').allTextContents()).map(Number); await expect(row.getByRole('cell').last()).toHaveText(`$${((cells[3]! + cells[4]! + cells[5]!) * 100).toLocaleString('en-US')}`);
+  await page.getByRole('button', { name: 'Save prices' }).click(); await toast(page, 'Prices saved.'); await page.reload(); await expect(price).toHaveValue('100');
+  await price.fill('-5'); await page.getByRole('button', { name: 'Save prices' }).click(); await toast(page, 'A price cannot be negative.');
+});
+test('scripts can be copied and downloaded', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']); await open(page, `${BRIGHTWATER}/scripts?control=CA-002`); await page.getByRole('button', { name: 'Copy' }).click(); await toast(page, 'Copied.');
+  const text = await page.evaluate(() => navigator.clipboard.readText()); expect(text).toContain('SupportsShouldProcess');
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download' }).click()]); expect(file.suggestedFilename()).toMatch(/^CA-002.*\.ps1$/); expect(readFileSync(await file.path(), 'utf8')).toBe(text);
+});
+test('the assistant answers with working citations and can be turned off', async ({ page }) => {
+  await open(page, `${BRIGHTWATER}/assistant`); await page.getByRole('button', { name: 'What should I fix first?' }).click(); await expect(page.getByText('Local rules', { exact: true })).toBeVisible();
+  const cite = page.getByRole('main').getByRole('link', { name: /^[A-Z]{2,3}-\d{3}$/ }).first(), id = await cite.textContent(); await cite.click(); await expect(page).toHaveURL(new RegExp(`findings/${id}$`));
+  await open(page, '/settings'); await page.getByLabel(/^Guardian AI/).uncheck(); await page.getByRole('button', { name: 'Save workspace' }).click(); await toast(page, 'Saved.'); await open(page, `${BRIGHTWATER}/assistant`); await expect(page.getByText('Guardian AI is off')).toBeVisible();
+  await open(page, '/settings'); await page.getByLabel(/^Guardian AI/).check(); await page.getByRole('button', { name: 'Save workspace' }).click(); await toast(page, 'Saved.');
+});
+test('schedule, limits and access are saved and checked', async ({ page }) => {
+  await open(page, `${BRIGHTWATER}/automation`); await page.getByLabel('How often').selectOption('monthly'); await page.getByRole('button', { name: 'Save schedule' }).click(); await toast(page, 'Saved.'); await page.reload(); await expect(page.getByLabel('How often')).toHaveValue('monthly');
+  await open(page, `${BRIGHTWATER}/settings`); const limit = page.getByLabel(/Most Global Administrators/); await limit.fill('1'); await page.getByRole('button', { name: 'Save limits' }).click(); await toast(page, /must be at least 2/);
+  await limit.fill('6'); await page.getByRole('button', { name: 'Save limits' }).click(); await toast(page, 'Saved.'); await page.reload(); await expect(limit).toHaveValue('6'); await expect(page.getByLabel(/^Mira Sandoval/)).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Delete assessments' })).toBeDisabled();
+});
+test('theme, sidebar and mobile menu work', async ({ page }) => {
+  await open(page, BRIGHTWATER); const html = page.locator('html'); await page.getByRole('button', { name: 'Use light theme' }).click(); await expect(html).toHaveAttribute('data-theme', 'light'); await page.reload(); await expect(html).toHaveAttribute('data-theme', 'light');
+  await page.getByRole('button', { name: 'Collapse sidebar' }).click(); await page.reload(); await expect(page.getByRole('button', { name: 'Expand sidebar' })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 800 }); await page.getByRole('button', { name: 'Open menu' }).click(); await page.getByRole('dialog', { name: 'Menu' }).getByRole('link', { name: 'Reports' }).click(); await expect(page).toHaveURL(/\/reports$/); await expect(page.getByRole('dialog', { name: 'Menu' })).toHaveCount(0);
+});
