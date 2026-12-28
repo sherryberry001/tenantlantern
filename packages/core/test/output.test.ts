@@ -1,0 +1,73 @@
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { generateDatasets, PROFILES } from '@guardian/demo';
+import { describe, expect, it } from 'vitest';
+import { analyseLicences, buildReport, buildRiskGraph, CONTROL_BY_ID, generateScript, localAnswer, providerContext, redact, REPORT_KINDS, reportToCsv, runAssessment, SCRIPT_TEMPLATES, toCsv, validateAnswer, type ReportKind } from '../src/index';
+
+const now = new Date('2026-12-28T09:00:00Z'), p = PROFILES[0]!, d = generateDatasets(p, now), results = runAssessment(d, now), chains = buildRiskGraph(d, now).chains;
+const ctx = { results, chains, assessedAt: now.toISOString() };
+
+describe('scripts', () => {
+  it('every template belongs to a control and is documented', () => {
+    for (const t of SCRIPT_TEMPLATES) { expect(CONTROL_BY_ID.has(t.controlId)).toBe(true); expect(t.rollback && t.impact).toBeTruthy(); }
+  });
+  it('change scripts support -WhatIf and new policies start as report-only', () => {
+    for (const t of SCRIPT_TEMPLATES.filter((x) => x.kind === 'change')) { const c = generateScript(t.controlId)!.code; expect(c).toContain('SupportsShouldProcess'); expect(c).toContain('$PSCmdlet.ShouldProcess'); }
+    for (const id of ['CA-001', 'CA-002', 'CA-003', 'CA-005', 'CA-007']) expect(generateScript(id)!.code).toContain("'enabledForReportingButNotEnforced'");
+  });
+  it('leaves names and malformed IDs out of the code', () => {
+    const c = generateScript('SP-007', [{ type: 'group', id: "x'; Remove-Item /", name: "'; evil" }, { type: 'group', id: '11111111-1111-4111-a111-111111111111', name: '$(evil)' }])!.code;
+    expect(c).not.toMatch(/evil|Remove-Item/); expect(c).toContain('11111111-1111-4111-a111-111111111111');
+  });
+  it.skipIf(spawnSync('pwsh', ['-v']).status !== 0)('parses as PowerShell', { timeout: 60_000 }, () => {
+    const dir = mkdtempSync(join(tmpdir(), 'guardian-ps-'));
+    for (const t of SCRIPT_TEMPLATES) writeFileSync(join(dir, `${t.controlId}.ps1`), generateScript(t.controlId, results.find((r) => r.controlId === t.controlId)?.affected)!.code);
+    const out = execFileSync('pwsh', ['-NoProfile', '-Command', `Get-ChildItem '${dir}' | ForEach-Object { $e = $null; [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$null, [ref]$e); $e | ForEach-Object { "$($_.Extent.File): $($_.Message)" } }; 'done'`]).toString().trim();
+    expect(out).toBe('done');
+  });
+});
+
+describe('assistant', () => {
+  it.each(['Give me a summary', 'What should I fix first?', 'Are we ready for Copilot?', 'Which risks connect?', 'Explain PA-002', 'guest accounts', 'What could not be assessed?'])('answers "%s" with valid citations', (q) => {
+    const a = localAnswer(q, ctx); expect(a.engine).toBe('local'); expect(a.text.length).toBeGreaterThan(40);
+    for (const c of a.citations) expect(CONTROL_BY_ID.has(c)).toBe(true);
+  });
+  it('admits when it has no answer', () => expect(localAnswer('zzz qqq', ctx).text).toContain('nothing in it matches'));
+  it('sends no names, accounts or IDs to a provider', () => {
+    const marked = structuredClone(d); marked.caPolicies.data!.forEach((c) => { c.displayName = `SECRETNAME ${c.displayName}`; });
+    const s = JSON.stringify(providerContext({ results: runAssessment(marked, now), chains: buildRiskGraph(marked, now).chains, assessedAt: ctx.assessedAt }));
+    for (const u of d.users.data!) { expect(s).not.toContain(u.userPrincipalName); expect(s).not.toContain(u.displayName); }
+    for (const g of d.groups.data!.filter((x) => x.displayName.includes(' '))) expect(s).not.toContain(g.displayName);
+    expect(s).not.toContain('SECRETNAME');
+    expect(s).not.toMatch(/@|[0-9a-f]{8}-[0-9a-f]{4}/);
+  });
+  it('redacts free text', () => expect(redact('ann@x.example 11111111-1111-4111-a111-111111111111 eyJhbGciOi.eyJzdWIi.sig')).toBe('[account] [id] [token]'));
+  it('rejects invented controls and answers without evidence', () => {
+    expect(validateAnswer('Fix [ZZ-999].', ctx).ok).toBe(false); expect(validateAnswer('All is well.', ctx).ok).toBe(false); expect(validateAnswer('MFA is missing [PA-002].', ctx).ok).toBe(true);
+  });
+});
+
+describe('licences', () => {
+  it('counts each reclaimable licence once', () => {
+    const a = analyseLicences(d.users.data!, d.skus.data!, p.prices, now, 90);
+    for (const r of a.rows) expect(r.monthlySaving).toBeCloseTo((r.unassigned + r.unused + r.overlapping) * r.price!);
+    expect(a.annual).toBeCloseTo(a.monthly * 12); expect(a.unpriced).toEqual([]);
+  });
+  it('does not guess a price', () => { const a = analyseLicences(d.users.data!, d.skus.data!, {}, now, 90); expect(a.monthly).toBe(0); expect(a.unpriced.length).toBe(a.rows.length); });
+});
+
+describe('reports', () => {
+  const input = { tenant: p.name, demo: true, assessedAt: now.toISOString(), generatedAt: now.toISOString(), currency: 'USD', results, chains, datasetStatus: { users: 'partial' as const }, licences: analyseLicences(d.users.data!, d.skus.data!, p.prices, now, 90), remediation: [] };
+  it.each(Object.keys(REPORT_KINDS) as ReportKind[])('%s is complete and labelled', (k) => {
+    const r = buildReport(k, input);
+    expect(r.blocks.length).toBeGreaterThan(1); expect(r.limitations.join(' ')).toMatch(/synthetic demo data/); expect(r.limitations.join(' ')).toMatch(/partial/);
+    for (const b of r.blocks) if (b.type === 'table') for (const row of b.rows) expect(row).toHaveLength(b.columns.length);
+    expect(reportToCsv(r)).toContain(p.name);
+  });
+  it('technical report lists every control', () => {
+    const t = JSON.stringify(buildReport('technical', input)); for (const r of results) expect(t).toContain(r.controlId);
+  });
+  it('neutralises spreadsheet formulas', () => expect(toCsv([['=HYPERLINK("x")', '+1', '-1', '@a', 'ok', -5]])).toBe('\uFEFF"\'=HYPERLINK(""x"")","\'+1","\'-1","\'@a","ok","-5"\r\n'));
+});

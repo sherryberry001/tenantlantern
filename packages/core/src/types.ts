@@ -1,0 +1,301 @@
+/** Result states. Only PASS, WARNING and FAIL count as "assessed". */
+export type ResultStatus = 'PASS' | 'FAIL' | 'WARNING' | 'NOT_APPLICABLE' | 'UNKNOWN' | 'ERROR';
+export type Severity = 'critical' | 'high' | 'medium' | 'low';
+export const SEVERITIES: Severity[] = ['critical', 'high', 'medium', 'low'];
+
+export type Category =
+  | 'identity'
+  | 'privileged-access'
+  | 'conditional-access'
+  | 'applications'
+  | 'sharepoint'
+  | 'data-governance'
+  | 'licensing'
+  | 'monitoring';
+
+export const CATEGORY_LABELS: Record<Category, string> = {
+  identity: 'Identity',
+  'privileged-access': 'Privileged access',
+  'conditional-access': 'Conditional Access',
+  applications: 'Applications',
+  sharepoint: 'SharePoint and sharing',
+  'data-governance': 'Data governance',
+  licensing: 'Licensing',
+  monitoring: 'Monitoring',
+};
+
+/* ---------- Normalised evidence, independent of where it was collected ---------- */
+
+export interface DirectoryUser {
+  id: string;
+  displayName: string;
+  userPrincipalName: string;
+  userType: 'Member' | 'Guest';
+  accountEnabled: boolean;
+  createdDateTime: string;
+  onPremisesSyncEnabled: boolean;
+  externalUserState: 'PendingAcceptance' | 'Accepted' | null;
+  assignedSkuIds: string[];
+  /** Latest recorded sign-in. null means none is recorded, undefined means activity could not be read. */
+  lastSignIn: string | null | undefined;
+}
+export interface MfaRegistration {
+  id: string;
+  userPrincipalName: string;
+  isAdmin: boolean;
+  isMfaRegistered: boolean;
+  isMfaCapable: boolean;
+  isPasswordlessCapable: boolean;
+  methods: string[];
+}
+export interface RoleAssignment {
+  id: string;
+  principalId: string;
+  principalName: string;
+  principalType: 'user' | 'group' | 'servicePrincipal';
+  roleId: string;
+  roleName: string;
+  scope: string;
+}
+export interface CaPolicy {
+  id: string;
+  displayName: string;
+  state: 'enabled' | 'disabled' | 'enabledForReportingButNotEnforced';
+  includeUsers: string[];
+  excludeUsers: string[];
+  includeGroups: string[];
+  excludeGroups: string[];
+  includeRoles: string[];
+  includeApps: string[];
+  excludeApps: string[];
+  clientAppTypes: string[];
+  signInRiskLevels: string[];
+  userRiskLevels: string[];
+  transferMethods: string[];
+  grantControls: string[];
+  /** AND requires every grant control, OR only one of them. */
+  grantOperator: 'AND' | 'OR' | null;
+  authenticationStrength: string | null;
+  /** True when a location, platform or device condition narrows where the policy applies. */
+  narrowed: boolean;
+}
+export interface AuthorizationPolicy {
+  allowInvitesFrom: string;
+  guestUserRoleId: string;
+  allowedToCreateApps: boolean;
+  permissionGrantPolicies: string[];
+}
+export interface AppCredential {
+  keyId: string;
+  type: 'secret' | 'certificate';
+  startDateTime: string | null;
+  endDateTime: string;
+}
+export interface Application {
+  id: string;
+  appId: string;
+  displayName: string;
+  createdDateTime: string;
+  ownerCount: number;
+  credentials: AppCredential[];
+}
+export interface ServicePrincipal {
+  id: string;
+  appId: string;
+  displayName: string;
+  publisher: string | null;
+  verifiedPublisher: boolean;
+  microsoftFirstParty: boolean;
+  accountEnabled: boolean;
+  /** Application permissions, e.g. "Mail.ReadWrite". */
+  applicationPermissions: string[];
+  /** Delegated scopes consented for every user. */
+  tenantWideScopes: string[];
+}
+export interface RiskyUser {
+  id: string;
+  userPrincipalName: string;
+  riskLevel: 'low' | 'medium' | 'high' | 'hidden' | 'none';
+  riskState: string;
+  riskLastUpdated: string;
+}
+export interface Sku {
+  skuId: string;
+  skuPartNumber: string;
+  enabled: number;
+  consumed: number;
+  servicePlans: string[];
+}
+export interface SharePointSettings {
+  sharingCapability:
+    | 'disabled'
+    | 'existingExternalUserSharingOnly'
+    | 'externalUserSharingOnly'
+    | 'externalUserAndGuestSharing';
+  isResharingByExternalUsersEnabled: boolean;
+  sharingDomainRestrictionMode: 'none' | 'allowList' | 'blockList';
+  isLegacyAuthProtocolsEnabled: boolean;
+  idleSignOutEnabled: boolean;
+}
+export interface SiteUsage {
+  id: string;
+  name: string;
+  url: string;
+  owner: string | null;
+  lastActivity: string | null;
+  fileCount: number;
+  storageBytes: number;
+  template: string;
+}
+export interface M365Group {
+  id: string;
+  displayName: string;
+  visibility: 'Public' | 'Private' | 'HiddenMembership';
+  ownerCount: number;
+  memberCount: number;
+  guestIds: string[];
+  sensitivityLabel: string | null;
+  isTeam: boolean;
+}
+export interface SiteSharing {
+  siteId: string;
+  siteName: string;
+  siteUrl: string;
+  groupId: string | null;
+  anonymousItems: number;
+  organisationItems: number;
+  itemsScanned: number;
+}
+export interface SecureScore {
+  date: string;
+  currentScore: number;
+  maxScore: number;
+  comparativeAverage: number | null;
+}
+export interface SecurityAlert {
+  id: string;
+  title: string;
+  severity: 'informational' | 'low' | 'medium' | 'high';
+  status: string;
+  category: string;
+  source: string;
+  createdDateTime: string;
+  url: string | null;
+}
+export interface Organisation {
+  id: string;
+  displayName: string;
+  domains: string[];
+}
+
+export interface DatasetMap {
+  organisation: Organisation;
+  users: DirectoryUser[];
+  mfaRegistration: MfaRegistration[];
+  roleAssignments: RoleAssignment[];
+  caPolicies: CaPolicy[];
+  securityDefaults: { isEnabled: boolean };
+  authorizationPolicy: AuthorizationPolicy;
+  applications: Application[];
+  servicePrincipals: ServicePrincipal[];
+  riskyUsers: RiskyUser[];
+  skus: Sku[];
+  sharepointSettings: SharePointSettings;
+  siteUsage: SiteUsage[];
+  groups: M365Group[];
+  siteSharing: SiteSharing[];
+  secureScore: SecureScore[];
+  alerts: SecurityAlert[];
+}
+export type DatasetKey = keyof DatasetMap;
+
+/**
+ * ok           complete data
+ * partial      some records missing or a scan limit was reached
+ * forbidden    permission not granted
+ * unlicensed   the tenant lacks the licence the API needs
+ * error        the call failed
+ * not_collected the collector is switched off for this tenant
+ */
+export type DatasetStatus = 'ok' | 'partial' | 'forbidden' | 'unlicensed' | 'error' | 'not_collected';
+
+export interface Dataset<K extends DatasetKey = DatasetKey> {
+  key: K;
+  status: DatasetStatus;
+  data: DatasetMap[K] | null;
+  collectedAt: string;
+  detail?: string;
+}
+export type Datasets = { [K in DatasetKey]: Dataset<K> };
+
+/* ---------- Controls ---------- */
+
+export type EntityType = 'user' | 'guest' | 'group' | 'role' | 'app' | 'site' | 'policy' | 'sku' | 'tenant' | 'alert';
+export interface EntityRef {
+  type: EntityType;
+  id: string;
+  name: string;
+  detail?: string;
+}
+export interface Evidence {
+  dataset: DatasetKey;
+  label: string;
+  value: string | number | boolean;
+}
+export interface Outcome {
+  status: 'PASS' | 'FAIL' | 'WARNING' | 'NOT_APPLICABLE';
+  summary: string;
+  evidence: Evidence[];
+  affected?: EntityRef[];
+}
+export interface FrameworkRef {
+  framework: 'NIST-CSF-2.0' | 'ISO-27001-2022' | 'GDPR';
+  ref: string;
+}
+export type CopilotPillar = 'identity' | 'oversharing' | 'external' | 'protection' | 'licensing' | 'governance';
+
+export interface ControlMeta {
+  id: string;
+  title: string;
+  description: string;
+  rationale: string;
+  category: Category;
+  severity: Severity;
+  /** Licence needed for the control itself, beyond what its datasets need. */
+  licence?: string;
+  remediation: { summary: string; steps: string[]; impact: string; effort: 'low' | 'medium' | 'high' };
+  references: { title: string; url: string }[];
+  frameworks: FrameworkRef[];
+  copilot?: CopilotPillar;
+}
+export interface EvalContext<K extends DatasetKey = DatasetKey> {
+  now: Date;
+  data: { [P in K]: DatasetMap[P] };
+  settings: AssessmentSettings;
+}
+export interface Control<K extends DatasetKey = DatasetKey> extends ControlMeta {
+  datasets: K[];
+  evaluate(ctx: EvalContext<K>): Outcome;
+}
+
+export interface AssessmentSettings {
+  inactiveUserDays: number;
+  inactiveSiteDays: number;
+  credentialWarningDays: number;
+  maxGlobalAdmins: number;
+}
+export const DEFAULT_SETTINGS: AssessmentSettings = {
+  inactiveUserDays: 90,
+  inactiveSiteDays: 180,
+  credentialWarningDays: 30,
+  maxGlobalAdmins: 4,
+};
+
+export interface ControlResult {
+  controlId: string;
+  status: ResultStatus;
+  summary: string;
+  evidence: Evidence[];
+  affected: EntityRef[];
+  assessedAt: string;
+}

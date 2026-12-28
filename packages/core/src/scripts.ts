@@ -1,0 +1,208 @@
+import type { EntityRef } from './types';
+
+export interface ScriptTemplate {
+  controlId: string;
+  title: string;
+  kind: 'change' | 'report';
+  modules: string[];
+  permissions: string[];
+  impact: string;
+  rollback: string;
+  docs: { title: string; url: string }[];
+  body: (affected: EntityRef[]) => string;
+}
+export interface GeneratedScript extends Omit<ScriptTemplate, 'body'> { code: string; filename: string }
+
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/**
+ * Only GUIDs from tenant data ever reach a script. Display names and other free text are left out,
+ * because a user could name an object so that it breaks out of a string.
+ */
+const ids = (refs: EntityRef[], types: EntityRef['type'][]) =>
+  refs.filter((r) => types.includes(r.type) && GUID.test(r.id)).slice(0, 500).map((r) => `    '${r.id}'`).join(",\n");
+const list = (name: string, refs: EntityRef[], types: EntityRef['type'][]) => `$${name} = @(\n${ids(refs, types)}\n)`;
+
+const ps = 'https://learn.microsoft.com/en-us/powershell/module/';
+const g = (m: string, c: string) => ({ title: c, url: `${ps}microsoft.graph.${m}/${c.toLowerCase()}` });
+const spo = (c: string) => ({ title: c, url: `${ps}microsoft.online.sharepoint.powershell/${c.toLowerCase()}` });
+const param = `[CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')]\nparam()\n$ErrorActionPreference = 'Stop'\n`;
+const connect = (scopes: string[]) => `Connect-MgGraph -Scopes ${scopes.map((s) => `'${s}'`).join(', ')} -NoWelcome\nWrite-Host "Connected to tenant $((Get-MgContext).TenantId)"\n`;
+
+const caScopes = ['Policy.Read.All', 'Policy.ReadWrite.ConditionalAccess', 'Application.Read.All'];
+function caPolicy(controlId: string, title: string, name: string, conditions: string, grant: string, extra = ''): ScriptTemplate {
+  return {
+    controlId, title, kind: 'change', modules: ['Microsoft.Graph.Identity.SignIns'], permissions: caScopes,
+    impact: 'Creates the policy in report-only mode. Nobody is blocked until you turn it on yourself.',
+    rollback: 'Delete the policy in the Entra admin center, or run Remove-MgIdentityConditionalAccessPolicy with the ID the script prints.',
+    docs: [g('identity.signins', 'New-MgIdentityConditionalAccessPolicy')],
+    body: () => `[CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')]
+param(
+    # Object IDs of your emergency access accounts. They must not be locked out.
+    [Parameter(Mandatory)] [ValidateNotNullOrEmpty()] [guid[]] $EmergencyAccessUserId
+)
+$ErrorActionPreference = 'Stop'
+${connect(caScopes)}
+$policy = @{
+    displayName   = '${name}'
+    state         = 'enabledForReportingButNotEnforced'
+    conditions    = @{
+${conditions}
+    }
+${grant}${extra}
+}
+if ($PSCmdlet.ShouldProcess($policy.displayName, 'Create Conditional Access policy in report-only mode')) {
+    $created = New-MgIdentityConditionalAccessPolicy -BodyParameter $policy
+    Write-Host "Created policy $($created.Id)"
+}`,
+  };
+}
+const everyone = `        users          = @{ includeUsers = @('All'); excludeUsers = @($EmergencyAccessUserId | ForEach-Object { "$_" }) }
+        applications   = @{ includeApplications = @('All') }`;
+const mfaGrant = `    grantControls = @{ operator = 'OR'; builtInControls = @('mfa') }`;
+const blockGrant = `    grantControls = @{ operator = 'OR'; builtInControls = @('block') }`;
+
+function authz(controlId: string, title: string, setting: string, args: string, impact: string, before = ''): ScriptTemplate {
+  const scopes = ['Policy.Read.All', 'Policy.ReadWrite.Authorization'];
+  return {
+    controlId, title, kind: 'change', modules: ['Microsoft.Graph.Identity.SignIns'], permissions: scopes, impact,
+    rollback: 'The script prints the current value before the change. Set it back with the same cmdlet.',
+    docs: [g('identity.signins', 'Update-MgPolicyAuthorizationPolicy')],
+    body: () => `${param}${connect(scopes)}
+$current = Get-MgPolicyAuthorizationPolicy
+Write-Host 'Current value. Save this for rollback:'
+$current | Select-Object ${setting} | ConvertTo-Json -Depth 5
+${before}
+if ($PSCmdlet.ShouldProcess('Authorization policy', 'Update ${setting}')) {
+    Update-MgPolicyAuthorizationPolicy ${args}
+    Write-Host 'Updated.'
+}`,
+  };
+}
+function spoTenant(controlId: string, title: string, setting: string, value: string, impact: string): ScriptTemplate {
+  return {
+    controlId, title, kind: 'change', modules: ['Microsoft.Online.SharePoint.PowerShell'], permissions: ['SharePoint Administrator role'], impact,
+    rollback: 'The script prints the current value before the change. Set it back with Set-SPOTenant.', docs: [spo('Set-SPOTenant')],
+    body: () => `[CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')]
+param(
+    # For example https://contoso-admin.sharepoint.com
+    [Parameter(Mandatory)] [ValidatePattern('^https://[a-z0-9-]+-admin\\.sharepoint\\.com/?$')] [string] $AdminUrl
+)
+$ErrorActionPreference = 'Stop'
+Connect-SPOService -Url $AdminUrl
+$current = (Get-SPOTenant).${setting}
+Write-Host "Current value of ${setting}: $current"
+if ($PSCmdlet.ShouldProcess($AdminUrl, 'Set ${setting} to ${value.replace('$', '')}')) {
+    Set-SPOTenant -${setting} ${value}
+    Write-Host 'Updated. It can take a while before the change applies everywhere.'
+}`,
+  };
+}
+function disableUsers(controlId: string, title: string, type: 'user' | 'guest'): ScriptTemplate {
+  const scopes = ['User.Read.All', 'User.EnableDisableAccount.All', 'User.RevokeSessions.All'];
+  return {
+    controlId, title, kind: 'change', modules: ['Microsoft.Graph.Users', 'Microsoft.Graph.Users.Actions'], permissions: scopes,
+    impact: 'Listed accounts can no longer sign in. Check the list for service accounts, shared mailboxes and emergency access accounts before you run it.',
+    rollback: 'Run Update-MgUser -UserId <id> -AccountEnabled:$true for the account.',
+    docs: [g('users', 'Update-MgUser'), g('users.actions', 'Revoke-MgUserSignInSession')],
+    body: (a) => `${param}${connect(scopes)}
+# Review this list and delete the lines you do not want to change.
+${list('userIds', a, [type])}
+foreach ($id in $userIds) {
+    $user = Get-MgUser -UserId $id -Property Id, DisplayName, UserPrincipalName, AccountEnabled
+    if (-not $user.AccountEnabled) { continue }
+    if ($PSCmdlet.ShouldProcess($user.UserPrincipalName, 'Disable account and revoke sessions')) {
+        Update-MgUser -UserId $id -AccountEnabled:$false
+        Revoke-MgUserSignInSession -UserId $id | Out-Null
+        Write-Host "Disabled $($user.UserPrincipalName)"
+    }
+}`,
+  };
+}
+
+export const SCRIPT_TEMPLATES: ScriptTemplate[] = [
+  caPolicy('CA-001', 'Require MFA for all users', 'Guardian - Require MFA for all users', `${everyone}\n        clientAppTypes = @('all')`, mfaGrant),
+  caPolicy('CA-002', 'Block legacy authentication', 'Guardian - Block legacy authentication', `${everyone}\n        clientAppTypes = @('exchangeActiveSync', 'other')`, blockGrant),
+  caPolicy('CA-003', 'Require MFA for administrators', 'Guardian - Require MFA for administrators',
+    `        users          = @{\n            includeRoles = @('62e90394-69f5-4237-9190-012177145e10', 'e8611ab8-c189-46e8-94e1-60213ab1f814', '194ae4cb-b126-40b2-bd5b-6091b380977d')\n            excludeUsers = @($EmergencyAccessUserId | ForEach-Object { "$_" })\n        }\n        applications   = @{ includeApplications = @('All') }\n        clientAppTypes = @('all')`, mfaGrant),
+  caPolicy('CA-005', 'Block device code flow', 'Guardian - Block device code flow', `${everyone}\n        clientAppTypes = @('all')\n        authenticationFlows = @{ transferMethods = 'deviceCodeFlow' }`, blockGrant),
+  caPolicy('CA-007', 'Require MFA for risky sign-ins', 'Guardian - Require MFA for risky sign-ins', `${everyone}\n        clientAppTypes = @('all')\n        signInRiskLevels = @('high', 'medium')`, mfaGrant,
+    `\n    sessionControls = @{ signInFrequency = @{ isEnabled = $true; authenticationType = 'primaryAndSecondaryAuthentication'; frequencyInterval = 'everyTime' } }`),
+  authz('ID-006', 'Restrict guest invitations', 'AllowInvitesFrom', "-AllowInvitesFrom 'adminsAndGuestInviters'", 'Members can no longer invite guests. Existing guests keep their access.'),
+  authz('ID-007', 'Restrict guest directory access', 'GuestUserRoleId', "-GuestUserRoleId '2af84b1e-32c8-42b7-82bc-daa82404023b'", 'Guests can only read their own directory object. Test applications used by guests.'),
+  authz('APP-001', 'Limit user consent', 'DefaultUserRolePermissions', '-DefaultUserRolePermissions @{ permissionGrantPoliciesAssigned = $assigned }', 'Users can only consent to low-impact permissions for verified publishers. Classify which permissions are low impact first.',
+    `# Keep every assignment that is not about users consenting for themselves.
+$keep = @($current.DefaultUserRolePermissions.PermissionGrantPoliciesAssigned | Where-Object { $_ -notlike 'ManagePermissionGrantsForSelf.*' })
+$assigned = $keep + 'ManagePermissionGrantsForSelf.microsoft-user-default-low'`),
+  authz('APP-002', 'Stop users from registering applications', 'DefaultUserRolePermissions', '-DefaultUserRolePermissions @{ allowedToCreateApps = $false }', 'Users need the Application Developer role to register applications.'),
+  disableUsers('ID-002', 'Disable inactive members', 'user'),
+  disableUsers('ID-003', 'Disable inactive guests', 'guest'),
+  {
+    controlId: 'ID-008', title: 'Delete old guest invitations', kind: 'change', modules: ['Microsoft.Graph.Users'], permissions: ['User.ReadWrite.All'],
+    impact: 'Deletes guests who never accepted. Accounts accepted since the assessment are skipped.',
+    rollback: 'Restore the user from Deleted users within 30 days, or send a new invitation.', docs: [g('users', 'Remove-MgUser')],
+    body: (a) => `${param}${connect(['User.ReadWrite.All'])}
+${list('userIds', a, ['guest'])}
+foreach ($id in $userIds) {
+    $user = Get-MgUser -UserId $id -Property Id, Mail, UserType, ExternalUserState
+    if ($user.UserType -ne 'Guest' -or $user.ExternalUserState -ne 'PendingAcceptance') { continue }
+    if ($PSCmdlet.ShouldProcess($user.Mail, 'Delete guest with pending invitation')) {
+        Remove-MgUser -UserId $id
+    }
+}`,
+  },
+  {
+    controlId: 'APP-003', title: 'Report expiring application credentials', kind: 'report', modules: ['Microsoft.Graph.Applications'], permissions: ['Application.Read.All'],
+    impact: 'Read-only. Writes a CSV file to the current folder.', rollback: 'Not needed.', docs: [g('applications', 'Get-MgApplication')],
+    body: () => `${connect(['Application.Read.All'])}
+$limit = (Get-Date).AddDays(60)
+Get-MgApplication -All -Property Id, AppId, DisplayName, PasswordCredentials, KeyCredentials | ForEach-Object {
+    $app = $_
+    @($app.PasswordCredentials) + @($app.KeyCredentials) | Where-Object { $_ -and $_.EndDateTime -lt $limit } | ForEach-Object {
+        [pscustomobject]@{ Application = $app.DisplayName; AppId = $app.AppId; KeyId = $_.KeyId; Expires = $_.EndDateTime }
+    }
+} | Sort-Object Expires | Export-Csv -Path ./expiring-credentials.csv -NoTypeInformation -Encoding utf8
+Write-Host 'Saved expiring-credentials.csv'`,
+  },
+  {
+    controlId: 'SP-007', title: 'Make public groups private', kind: 'change', modules: ['Microsoft.Graph.Groups'], permissions: ['Group.ReadWrite.All'],
+    impact: 'People who are not members lose access. Confirm with each owner and remove groups that should stay public from the list.',
+    rollback: "Run Update-MgGroup -GroupId <id> -Visibility 'Public'.", docs: [g('groups', 'Update-MgGroup')],
+    body: (a) => `${param}${connect(['Group.ReadWrite.All'])}
+# Review this list and delete the lines you do not want to change.
+${list('groupIds', a, ['group'])}
+foreach ($id in $groupIds) {
+    $group = Get-MgGroup -GroupId $id -Property Id, DisplayName, Visibility
+    if ($group.Visibility -ne 'Public') { continue }
+    if ($PSCmdlet.ShouldProcess($group.DisplayName, 'Change visibility to Private')) {
+        Update-MgGroup -GroupId $id -Visibility 'Private'
+    }
+}`,
+  },
+  spoTenant('SP-001', 'Turn off anyone links', 'SharingCapability', 'ExternalUserSharingOnly', 'Existing anyone links stop working in SharePoint and OneDrive.'),
+  spoTenant('SP-002', 'Stop guests from resharing', 'PreventExternalUsersFromResharing', '$true', 'Guests must ask an owner to share further.'),
+  spoTenant('SP-004', 'Block legacy authentication in SharePoint', 'LegacyAuthProtocolsEnabled', '$false', 'Old Office versions and scripts lose access.'),
+  spoTenant('SP-010', 'Default to links for specific people', 'DefaultSharingLinkType', 'Direct', 'Changes the default for new links. Existing links are not changed.'),
+];
+const BY_CONTROL = new Map(SCRIPT_TEMPLATES.map((t) => [t.controlId, t]));
+export const hasScript = (controlId: string) => BY_CONTROL.has(controlId);
+
+export function generateScript(controlId: string, affected: EntityRef[] = []): GeneratedScript | null {
+  const t = BY_CONTROL.get(controlId);
+  if (!t) return null;
+  const { body, ...meta } = t;
+  const header = `<#
+.SYNOPSIS
+    ${t.title} (${t.controlId})
+.DESCRIPTION
+    ${t.impact}
+    Rollback: ${t.rollback}
+.NOTES
+    Modules:     ${t.modules.join(', ')}
+    Permissions: ${t.permissions.join(', ')}
+    Review before use.${t.kind === 'change' ? ' Run with -WhatIf first.' : ''} Guardian never runs scripts.
+#>
+#Requires -Version 7.2
+#Requires -Modules ${t.modules.filter((m) => m !== 'Microsoft.Online.SharePoint.PowerShell').join(', ') || 'Microsoft.PowerShell.Utility'}
+`.replace('#Requires -Version 7.2\n#Requires -Modules Microsoft.PowerShell.Utility\n', '#Requires -Modules Microsoft.Online.SharePoint.PowerShell\n');
+  return { ...meta, code: `${header}${body(affected)}\n`, filename: `${t.controlId}-${t.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.ps1` };
+}
