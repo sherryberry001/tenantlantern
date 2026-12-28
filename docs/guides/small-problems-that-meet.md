@@ -24,4 +24,4 @@ Check your emergency access accounts by hand. They should be unused, so they wil
 
 ## Go further
 
-The same thing happens outside identity. A site shared with everyone is one problem. A site shared with everyone, without an owner, in a company that has just turned on Copilot is a bigger one. Choose "Tender 2027 is shared more widely than intended" in the graph to see an example.
+The same thing happens outside identity. A site shared with everyone is one problem. A site shared with everyone, without an owner, in a company that has just turned on Copilot is a bigger one. Choose "Board Papers is shared more widely than intended" in the graph to see an example.
