@@ -119,4 +119,14 @@ describe('long PDF reports', () => {
     const pdf = await renderPdf({ kind: 'technical', title: 'Long', tenant: 'T', demo: true, assessedAt: NOW.toISOString(), generatedAt: NOW.toISOString(), headline: { label: 'Security score', value: null }, summary: [], blocks: [{ type: 'table', columns: ['Control', 'Type', 'Name', 'Detail'], rows }], methodology: [], limitations: [] });
     expect(pdf.subarray(0, 5).toString()).toBe('%PDF-'); expect(Number(/\/Count (\d+)/.exec(pdf.toString('latin1'))![1])).toBeGreaterThan(60);
   }, 180_000);
+  it('splits long tables without losing or repeating a row', async () => {
+    const { sections } = await import('@/server/pdf');
+    const table = (n: number) => ({ type: 'table' as const, columns: ['Name'], rows: Array.from({ length: n }, (_, i) => [`${n}-${i}`]) });
+    for (const sizes of [[0], [300], [320], [321], [3000], [290, 25, 700]]) {
+      const parts = sections(sizes.map(table)), rows = parts.flat().flatMap((b) => (b.type === 'table' ? b.rows : []));
+      expect(rows).toEqual(sizes.flatMap((n) => table(n).rows));
+      expect(Math.max(...parts.map((p) => p.reduce((n, b) => n + (b.type === 'table' ? b.rows.length : 0), 0)))).toBeLessThanOrEqual(340);
+    }
+    expect(sections([table(100), table(150)])).toHaveLength(1);
+  });
 });

@@ -4,6 +4,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- Two guides: small problems that meet, and unknown is not a pass
+
+### Fixed
+
+- Long PDF reports took much longer than they should
+- Getting started did not say how to download the code
+- The graph said "1 weaknesses"
+
 ## [0.5.0] - 2026-12-28
 
 First public preview.

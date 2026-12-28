@@ -4,9 +4,11 @@ The quickest way to see Lantern is demo mode. It needs no Microsoft tenant, no d
 
 ## Run the demo
 
-You need Node.js 22.12 or later.
+You need Git and Node.js 22.12 or later.
 
 ```bash
+git clone https://github.com/sherryberry001/tenantlantern.git
+cd tenantlantern
 npm install
 npm run build
 npm start

@@ -60,13 +60,35 @@ function widths(cols: string[], rows: string[][]) {
   return w.map((x) => `${(x / sum) * 100}%`);
 }
 const Row = ({ cells, columns, w }: { cells: string[]; columns: string[]; w: string[] }) => <View style={s.tr} wrap={false}>{cells.map((c, k) => MARK[c] && MARKED.has(columns[k]!) ? <View key={k} style={[s.chip, { width: w[k] }]}><Mark of={c} /><Text style={{ color: MARK[c][0], fontFamily: BOLD }}>{LABEL[c]}</Text></View> : <Text key={k} style={[s.td, { width: w[k] }, k === 0 ? { fontFamily: BOLD } : {}]}>{safe(LABEL[c] ?? c)}</Text>)}</View>;
-function Table({ columns, rows }: Extract<Block, { type: 'table' }>) {
-  const w = widths(columns, rows);
+type TablePart = Extract<Block, { type: 'table' }> & { w?: string[] };
+/**
+ * The renderer lays out everything that is left again for every page it adds, so the time grows with the square of the length.
+ * Long tables therefore continue in a new section, which starts on a new page. Short reports stay in one section.
+ */
+const SECTION = 300;
+export function sections(blocks: Block[]): (Block | TablePart)[][] {
+  const out: (Block | TablePart)[][] = [[]];
+  let used = 0;
+  for (const b of blocks) {
+    if (b.type !== 'table') { out.at(-1)!.push(b); continue; }
+    const w = widths(b.columns, b.rows);
+    let from = 0;
+    for (;;) {
+      const room = Math.max(20, SECTION - used), left = b.rows.length - from, n = left > room + 20 ? room : left;
+      out.at(-1)!.push({ ...b, rows: b.rows.slice(from, from + n), w });
+      from += n; used += n;
+      if (from >= b.rows.length) break;
+      out.push([]); used = 0;
+    }
+  }
+  return out;
+}
+function Table({ columns, rows, w = widths(columns, rows) }: TablePart) {
   if (!rows.length) return <Text style={{ paddingVertical: 5, color: C.ink3 }}>Nothing to list.</Text>;
   // A fixed row is drawn again on every page the table reaches.
   return <View><View style={[s.tr, s.head]} fixed>{columns.map((c, k) => <Text key={k} style={[s.td, s.th, { width: w[k] }]}>{c}</Text>)}</View>{rows.map((r, i) => <Row key={i} cells={r} columns={columns} w={w} />)}</View>;
 }
-function Content({ b }: { b: Block }) {
+function Content({ b }: { b: Block | TablePart }) {
   switch (b.type) {
     case 'heading': return <Text style={s.h} minPresenceAhead={70}>{safe(b.text)}</Text>;
     case 'text': return <Text style={{ marginVertical: 8, color: C.ink2 }}>{safe(b.text)}</Text>;
@@ -77,11 +99,13 @@ function Content({ b }: { b: Block }) {
   }
 }
 export async function renderPdf(r: ReportDocument): Promise<Buffer> {
+  const parts = sections(r.blocks), last = parts.length - 1;
+  const foot = <View style={s.foot} fixed><Text>{safe(`${r.title}, ${r.tenant}`)}</Text><Text render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`} /></View>;
   const at = (d: string) => `${d.slice(0, 16).replace('T', ' ')} UTC`;
   return renderToBuffer(
     <Document title={`${r.title}, ${r.tenant}`} author={PRODUCT.name} language="en">
-      <Page size="A4" style={s.page}>
-        <View style={s.hero}>
+      {parts.map((blocks, part) => <Page key={part} size="A4" style={s.page}>
+        {part === 0 && <><View style={s.hero}>
           <View style={{ flexGrow: 1, flexBasis: 0, paddingRight: 20 }}>
             <View style={s.brand}><Logo /><Text style={{ fontSize: 11, fontFamily: BOLD }}>{PRODUCT.name}</Text></View>
             <Text style={s.title}>{r.title}</Text><Text style={s.tenant}>{safe(r.tenant)}</Text><Text style={s.dates}>Assessed {at(r.assessedAt)}</Text><Text style={s.dates}>Generated {at(r.generatedAt)}</Text>
@@ -89,12 +113,12 @@ export async function renderPdf(r: ReportDocument): Promise<Buffer> {
           {r.headline && <Ring {...r.headline} />}
         </View>
         {r.demo && <Text style={s.demo}>Demo data. The organisation, people and findings are fictional.</Text>}
-        {r.summary.length > 0 ? <View style={s.lead}><Text style={s.leadT}>In short</Text>{r.summary.map((x) => <Text key={x} style={s.leadLi}>{safe(x)}</Text>)}</View> : <View style={{ height: 16 }} />}
-        {r.blocks.map((b, i) => <Content key={i} b={b} />)}
-        <Text style={s.h} minPresenceAhead={60}>Methodology</Text>{r.methodology.map((x) => <Text key={x} style={s.li}>{safe(x)}</Text>)}
-        <Text style={s.h} minPresenceAhead={60}>Limitations</Text>{r.limitations.map((x) => <Text key={x} style={s.li}>{safe(x)}</Text>)}
-        <View style={s.foot} fixed><Text>{safe(`${r.title}, ${r.tenant}`)}</Text><Text render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`} /></View>
-      </Page>
+        {r.summary.length > 0 ? <View style={s.lead}><Text style={s.leadT}>In short</Text>{r.summary.map((x) => <Text key={x} style={s.leadLi}>{safe(x)}</Text>)}</View> : <View style={{ height: 16 }} />}</>}
+        {blocks.map((b, i) => <Content key={i} b={b} />)}
+        {part === last && <><Text style={s.h} minPresenceAhead={60}>Methodology</Text>{r.methodology.map((x) => <Text key={x} style={s.li}>{safe(x)}</Text>)}
+        <Text style={s.h} minPresenceAhead={60}>Limitations</Text>{r.limitations.map((x) => <Text key={x} style={s.li}>{safe(x)}</Text>)}</>}
+        {foot}
+      </Page>)}
     </Document>,
   );
 }

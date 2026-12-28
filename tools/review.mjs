@@ -6,7 +6,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { chromium } from '@playwright/test';
 
 const [out = 'review', filter = ''] = process.argv.slice(2), base = process.env.BASE ?? 'http://localhost:3200', T = '/t/7a1d0c52-3f64-4b0e-9a11-0d5e6c2b8f01';
-const site = ['/', '/product', '/features', '/security', '/architecture', '/community', '/roadmap', '/changelog', '/about', '/privacy', '/terms', '/licence', '/docs', '/docs/getting-started', '/docs/entra-setup', '/docs/permissions', '/docs/controls', '/docs/control-schema', '/docs/methodology', '/missing'];
+const site = ['/', '/product', '/features', '/security', '/architecture', '/community', '/roadmap', '/changelog', '/about', '/privacy', '/terms', '/licence', '/docs', '/docs/getting-started', '/docs/entra-setup', '/docs/permissions', '/docs/controls', '/docs/control-schema', '/docs/methodology', '/docs/small-problems-that-meet', '/docs/unknown-is-not-a-pass', '/missing'];
 const pages = process.env.SITE ? site : ['', '/findings', '/findings/PA-002', '/graph', '/remediation', '/identity', '/identity?view=guests', '/identity?view=privileged', '/identity?view=apps', '/sharepoint', '/copilot', '/licences', '/threats', '/compliance', '/assistant', '/scripts', '/reports', '/reports/executive', '/automation', '/history', '/audit', '/settings'].map((p) => T + p).concat(['/tenants', '/controls', '/controls/CA-001', '/settings', '/missing']);
 const views = [['desktop', 1440, 900], ['tablet', 834, 1112], ['mobile', 390, 844]].flatMap((v) => ['dark', 'light'].map((t) => [...v, t]));
 mkdirSync(out, { recursive: true });
