@@ -1,6 +1,6 @@
 # Project status
 
-Last updated 28 December 2026. Version 0.5.0, not released.
+Last updated 28 December 2026. Version 0.5.0. The repository is public, and there is no tagged release yet.
 
 ## Implemented and tested
 

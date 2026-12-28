@@ -15,6 +15,8 @@ Licensed under the [Apache License 2.0](LICENSE).
 You need Node.js 22.12 or later. No tenant and no database.
 
 ```bash
+git clone https://github.com/sherryberry001/tenantlantern.git
+cd tenantlantern
 npm install
 npm run build
 npm start

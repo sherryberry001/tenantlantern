@@ -4,8 +4,6 @@
 
 Do not open a public issue. Use **Report a vulnerability** under the Security tab of the repository.
 
-> The project is not published yet. Private reporting will be turned on before the repository becomes public.
-
 Please include what you found, how to repeat it, and what an attacker could gain. Do not test against tenants or installations that are not yours.
 
 This is a small project without a paid team. The aim is to answer within five working days, and to publish a fix and an advisory together. You are credited if you want to be.
