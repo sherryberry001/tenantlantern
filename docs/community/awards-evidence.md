@@ -1,0 +1,25 @@
+# Awards and community evidence
+
+Only things that have happened and can be checked belong here. Every entry needs a date and a link.
+
+## Awards
+
+The ESPC Inspire Awards 2026 had categories that could fit: Open-Source Contributor, Best Community Contributor and Rising Star. A panel picked finalists and the public voted. People could nominate themselves, and nominations closed on 9 September 2026.
+
+Nothing is published about 2027 yet. Check [the awards page](https://espc.tech/espc-inspire-awards/) and [the 2026 article](https://espc.tech/learning-hub/blog/the-espc-inspire-awards-2026-microsoft-community-awards/) before planning. This project has not been nominated.
+
+## Evidence
+
+| Date | What happened | Link |
+|---|---|---|
+| | No public activity yet | |
+
+## What to record
+
+- Releases, with notes
+- Issues and pull requests from other people
+- Talks, articles and videos, with the organiser's page
+- Feedback that a person has agreed to have quoted
+- Downloads and stars as shown by GitHub, with the date
+
+Do not record private messages, customer names, estimates or activity we arranged ourselves.
