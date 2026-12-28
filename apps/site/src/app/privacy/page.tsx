@@ -5,7 +5,7 @@ const TEXT = `# Privacy
 
 ## This website
 
-The website has no analytics, no cookies and no third-party scripts. If you change the theme, the choice is saved in your browser. The company that hosts the site may keep ordinary server logs.
+The website has no analytics, no cookies and no third-party scripts. If you change the theme, the choice is saved in your browser. The site is hosted on GitHub Pages. GitHub logs the IP addresses of visitors for security, as described in the [GitHub privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
 ## The software
 

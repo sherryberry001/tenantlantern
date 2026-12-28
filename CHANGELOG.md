@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-28
+
+First public preview.
+
 ### Added
 
 - Assessment engine with 48 controls, transparent scoring and coverage

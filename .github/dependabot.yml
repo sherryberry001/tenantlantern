@@ -4,9 +4,16 @@ updates:
     directory: /
     schedule: { interval: weekly }
     groups: { minor: { update-types: [minor, patch] } }
+    # Held back until eslint-config-next supports them. The Node types follow the Node version we run.
+    ignore:
+      - { dependency-name: typescript, update-types: ["version-update:semver-major"] }
+      - { dependency-name: eslint, update-types: ["version-update:semver-major"] }
+      - { dependency-name: "@types/node", update-types: ["version-update:semver-major"] }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
   - package-ecosystem: docker
     directory: /
     schedule: { interval: monthly }
+    ignore:
+      - { dependency-name: node, update-types: ["version-update:semver-major"] }
