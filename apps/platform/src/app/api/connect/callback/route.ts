@@ -21,7 +21,7 @@ export async function GET(req: Request) {
   if (!st || st.userId !== v.id || !atLeast(v.role, 'admin')) return to('/tenants?error=state');
   try {
     if (st.kind === 'connect' && q.get('code')) {
-      const c = checkTenantAdmin(await redeem('connect', q.get('code')!, st.verifier!), st.nonce!);
+      const c = checkTenantAdmin(await redeem('connect', q.get('code')!, st.verifier!, st.nonce!), st.nonce!);
       if (!c.ok) return to(`/tenants?error=${c.error}`);
       return Response.redirect(adminConsentUrl(c.value.tid, await createState(db, { kind: 'consent', userId: v.id, ...c.value }, b!)), 303);
     }

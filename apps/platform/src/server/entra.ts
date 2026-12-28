@@ -54,8 +54,8 @@ export async function startSignIn(db: Db, kind: 'auth' | 'connect', binding: str
   const state = await createState(db, { kind, verifier, nonce, ...extra }, binding);
   return signInApp(kind === 'auth' ? config().ENTRA_HOME_TENANT_ID! : 'organizations').getAuthCodeUrl({ scopes: ['openid', 'profile'], redirectUri: redirectUri(kind), state, nonce, codeChallenge: challenge, codeChallengeMethod: 'S256', prompt: kind === 'connect' ? 'select_account' : undefined });
 }
-export async function redeem(kind: 'auth' | 'connect', code: string, verifier: string): Promise<Claims> {
-  const r = await signInApp(kind === 'auth' ? config().ENTRA_HOME_TENANT_ID! : 'organizations').acquireTokenByCode({ code, codeVerifier: verifier, scopes: ['openid', 'profile'], redirectUri: redirectUri(kind) });
+export async function redeem(kind: 'auth' | 'connect', code: string, verifier: string, nonce: string): Promise<Claims> {
+  const r = await signInApp(kind === 'auth' ? config().ENTRA_HOME_TENANT_ID! : 'organizations').acquireTokenByCode({ code, codeVerifier: verifier, nonce, scopes: ['openid', 'profile'], redirectUri: redirectUri(kind) });
   return r.idTokenClaims as Claims;
 }
 

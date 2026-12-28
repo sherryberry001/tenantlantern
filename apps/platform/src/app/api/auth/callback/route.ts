@@ -14,7 +14,7 @@ export async function GET(req: Request) {
   const st = await consumeState(db, q.get('state'), await binding());
   if (!st || st.kind !== 'auth' || !q.get('code')) return to('/sign-in?error=state');
   try {
-    const c = checkSignIn(await redeem('auth', q.get('code')!, st.verifier!), { nonce: st.nonce!, homeTenantId: config().ENTRA_HOME_TENANT_ID! });
+    const c = checkSignIn(await redeem('auth', q.get('code')!, st.verifier!, st.nonce!), { nonce: st.nonce!, homeTenantId: config().ENTRA_HOME_TENANT_ID! });
     if (!c.ok) { log.warn({ error: c.error }, 'sign-in refused'); return to(`/sign-in?error=${c.error}`); }
     const v = c.value;
     const [w] = await db.select().from(workspaces).limit(1);
