@@ -94,3 +94,20 @@ describe('log messages', () => {
     expect(reason(new TypeError('x'))).toBe('TypeError: x'); expect(reason('x')).toBe('Unknown error');
   });
 });
+
+describe('collector token', () => {
+  const token = (claims: object) => `h.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.s`;
+  it('asks for a new token before every assessment', async () => {
+    const { prepareCollector } = await import('@/server/entra'), issue = vi.fn(async () => token({ roles: ['User.Read.All'] }));
+    await prepareCollector('t', issue); expect(issue).toHaveBeenCalledWith('t', true);
+  });
+  it.each([{}, { roles: [] }])('stops when consent has not taken effect: %o', async (claims) => {
+    const { prepareCollector } = await import('@/server/entra');
+    await expect(prepareCollector('t', async () => token(claims))).rejects.toThrow('not activated');
+  });
+  it('lets Graph decide when the token cannot be read, and passes on a refused token', async () => {
+    const { prepareCollector } = await import('@/server/entra');
+    await expect(prepareCollector('t', async () => 'opaque')).resolves.toBeUndefined();
+    await expect(prepareCollector('t', async () => { throw new Error('AADSTS'); })).rejects.toThrow('AADSTS');
+  });
+});

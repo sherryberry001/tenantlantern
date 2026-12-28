@@ -6,7 +6,7 @@ Guardian reads the configuration of a Microsoft 365 tenant, checks it against 48
 
 ![The intelligence graph with a fictional tenant](apps/site/public/screens/graph-dark.webp)
 
-> **Status: preview, version 0.5.** Demo mode is complete. Live mode is built and tested against a simulated Microsoft Graph, but has not been verified against a real tenant.
+> **Status: preview, version 0.5.** Demo mode is complete. Live mode has been verified in one small tenant with the core permissions. Try it in a test tenant first.
 >
 Licensed under the [Apache License 2.0](LICENSE).
 

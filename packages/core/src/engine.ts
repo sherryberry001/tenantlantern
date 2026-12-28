@@ -55,7 +55,7 @@ export function evaluateControl(
     if (partial.length && (out.status === 'PASS' || out.status === 'NOT_APPLICABLE')) {
       return {
         ...base, status: 'UNKNOWN', affected: [], evidence,
-        summary: `No issue found, but ${partial.map((d) => DATASETS[d.key].label.toLowerCase()).join(' and ')} is incomplete.`,
+        summary: `No issue found, but ${partial.map((d) => DATASETS[d.key].label).join(' and ')} is incomplete.`,
       };
     }
     return { ...base, status: out.status, summary: out.summary, evidence, affected: out.affected ?? [] };

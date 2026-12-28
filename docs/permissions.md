@@ -58,5 +58,5 @@ Leave a permission out and the controls that need it show as Unknown. They never
 - **Authentication method registration.** Microsoft does not report disabled users here.
 - **Directory role assignments.** Active assignments only. PIM-eligible assignments are not included.
 - **App registrations.** Credential metadata only. Secret values are never returned by Microsoft Graph.
-- **SharePoint site usage report.** If the tenant hides names in usage reports, site names and owners are anonymised and this is reported as partial.
+- **SharePoint site usage report.** If the tenant hides names in usage reports, site names and owners are anonymised and this is reported as partial. Microsoft can also leave out the site addresses. Guardian then shows the start of the site ID and the owner.
 - **Sharing links in document libraries.** Sites.Read.All also allows an app to read file content. Guardian only requests item names and sharing metadata, but the permission itself is broad, so this tier is off by default. Only the top level of the default library is scanned.

@@ -79,7 +79,7 @@ export const DATASETS: Record<DatasetKey, DatasetMeta> = {
     key: 'siteUsage', label: 'SharePoint site usage report',
     endpoint: "GET /reports/getSharePointSiteUsageDetail(period='D180')",
     permissions: ['Reports.Read.All'], tier: 'core', docs: learn('reportroot-getsharepointsiteusagedetail'),
-    note: 'If the tenant hides names in usage reports, site names and owners are anonymised and this is reported as partial.',
+    note: 'If the tenant hides names in usage reports, site names and owners are anonymised and this is reported as partial. Microsoft can also leave out the site addresses. Guardian then shows the start of the site ID and the owner.',
   },
   groups: {
     key: 'groups', label: 'Microsoft 365 groups', endpoint: 'GET /groups, /groups/{id}/members, /groups/{id}/owners',

@@ -30,4 +30,4 @@ To start over, choose "Reset demo" under Workspace settings.
 
 Live mode needs PostgreSQL and two app registrations. Start with [App registrations](entra-setup.md).
 
-> Live mode is tested against a simulated Microsoft Graph. It has not yet been verified against a real tenant. Try it in a test tenant first.
+> Live mode has been verified in one small tenant with the core permissions. Try it in a test tenant first.

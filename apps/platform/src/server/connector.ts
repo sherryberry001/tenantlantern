@@ -12,7 +12,8 @@ export async function collect(t: Tenant, now: Date, onProgress: (percent: number
   const mode = config().GUARDIAN_MODE;
   if (t.mode !== mode) throw new Error(`A ${t.mode} tenant cannot be assessed in ${mode} mode.`);
   if (mode === 'demo') return (await import('./demo')).collectDemo(t, now, onProgress);
-  const [{ collectLive, GraphClient, TIERS }, { collectorToken }] = await Promise.all([import('@guardian/core'), import('./entra')]);
+  const [{ collectLive, GraphClient, TIERS }, { collectorToken, prepareCollector }] = await Promise.all([import('@guardian/core'), import('./entra')]);
   const tiers = t.settings.tiers ?? (Object.keys(TIERS) as (keyof typeof TIERS)[]).filter((k) => TIERS[k].defaultOn);
+  await prepareCollector(t.entraTenantId!);
   return collectLive(new GraphClient({ getToken: () => collectorToken(t.entraTenantId!) }), tiers, (d, n) => onProgress(Math.round((d / n) * 90)));
 }

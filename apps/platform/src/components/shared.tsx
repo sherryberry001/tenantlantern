@@ -14,7 +14,13 @@ export function ago(d: Date | string, now = Date.now()) {
 export function DataGaps({ a, keys }: { a: AssessmentMeta; keys: DatasetKey[] }) {
   const gaps = keys.filter((k) => a.datasetStatus[k]?.status !== 'ok');
   if (!gaps.length) return null;
-  return <div className="mb-4"><Notice tone="medium" title="Some data is missing">{gaps.map((k) => <span key={k} className="block">{DATASETS[k].label}: {a.datasetStatus[k]?.status.replace('_', ' ') ?? 'not collected'}{a.datasetStatus[k]?.detail ? `. ${a.datasetStatus[k].detail}` : ''}.</span>)}</Notice></div>;
+  const by = (...status: string[]) => gaps.filter((k) => status.includes(a.datasetStatus[k]?.status ?? 'not_collected')), names = (ks: DatasetKey[]) => ks.map((k) => DATASETS[k].label).join(', ');
+  const refused = by('forbidden'), off = by('not_collected');
+  return <div className="mb-4"><Notice tone="medium" title="Some data is missing">
+    {refused.length > 0 && <span className="block">Microsoft refused access to: {names(refused)}. Check the permissions of the collector and the consent, then run a new assessment.</span>}
+    {by('partial', 'unlicensed', 'error').map((k) => <span key={k} className="block">{DATASETS[k].label}: {a.datasetStatus[k]!.status}{a.datasetStatus[k]!.detail ? `. ${a.datasetStatus[k]!.detail}` : ''}.</span>)}
+    {off.length > 0 && <span className="block">Turned off in tenant settings: {names(off)}.</span>}
+  </Notice></div>;
 }
 export function FindingList({ results, base, limit }: { results: ControlResult[]; base: string; limit?: number }) {
   if (!results.length) return <p className="py-6 text-center text-sm text-ink-3">Nothing needs attention here.</p>;

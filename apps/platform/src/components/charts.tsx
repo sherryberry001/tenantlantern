@@ -18,7 +18,7 @@ export function Trend({ points }: { points: TrendPoint[] }) {
         <Tooltip cursor={{ stroke: 'var(--line-strong)' }} content={({ active, payload, label }) => active && payload?.length ? <div className="rounded-md border bg-raised px-3 py-2 text-xs shadow-pop"><p className="mb-1 text-ink-3">{day(String(label))}</p>{SERIES.map((s) => <p key={s.key} className="flex items-center gap-2"><span className="h-0.5 w-3" style={{ background: s.color }} /><strong>{(payload[0]!.payload as TrendPoint)[s.key] ?? 'n/a'}</strong><span className="text-ink-2">{s.label}</span></p>)}<p className="mt-1 text-ink-3">Coverage {(payload[0]!.payload as TrendPoint).coverage}%</p></div> : null} />
         {SERIES.map((s) => <Line key={s.key} type="linear" dataKey={s.key} stroke={s.color} strokeWidth={2} dot={{ r: 3, fill: s.color, stroke: 'var(--surface)', strokeWidth: 2 }} activeDot={{ r: 5, stroke: 'var(--surface)', strokeWidth: 2 }} isAnimationActive={false} />)}
       </LineChart></ResponsiveContainer>}</div>
-      <table className="sr-only"><caption>Scores over time</caption><thead><tr><th>Date</th><th>Security</th><th>Copilot readiness</th></tr></thead><tbody>{points.map((p) => <tr key={p.date}><td>{day(p.date)}</td><td>{p.security ?? 'n/a'}</td><td>{p.copilot ?? 'n/a'}</td></tr>)}</tbody></table>
+      <div className="sr-only"><table><caption>Scores over time</caption><thead><tr><th>Date</th><th>Security</th><th>Copilot readiness</th></tr></thead><tbody>{points.map((p) => <tr key={p.date}><td>{day(p.date)}</td><td>{p.security ?? 'n/a'}</td><td>{p.copilot ?? 'n/a'}</td></tr>)}</tbody></table></div>
     </figure>
   );
 }

@@ -130,10 +130,12 @@ export const liveCollectors: Collectors = {
   },
   async siteUsage(g) {
     const rows = parseCsv(await g.report("/reports/getSharePointSiteUsageDetail(period='D180')")).filter((r) => r['Is Deleted'] !== 'True');
-    const hidden = rows.length > 0 && rows.every((r) => !r['Site URL']);
-    return { partial: hidden ? 'The report has no site addresses, so names are hidden' : undefined, data: rows.map((r): SiteUsage => {
+    // Microsoft can leave out addresses while everything else is readable. Hidden names replace owners with a hash.
+    const owner = (r: Record<string, string>) => r['Owner Display Name'] || r['Owner Principal Name'] || '';
+    const hidden = rows.some((r) => /^[0-9A-F]{32}$/i.test(owner(r))) || (rows.length > 0 && rows.every((r) => !r['Site URL'] && !owner(r)));
+    return { partial: hidden ? 'The tenant hides names in usage reports' : undefined, data: rows.map((r): SiteUsage => {
       const url = r['Site URL'] ?? '', id = r['Site Id'] ?? url;
-      return { id, name: decodeURIComponent(url.split('/').filter(Boolean).at(-1) ?? '') || `Site ${id.slice(0, 8)}`, url, owner: r['Owner Display Name'] || r['Owner Principal Name'] || null, lastActivity: r['Last Activity Date'] || null, fileCount: Number(r['File Count']) || 0, storageBytes: Number(r['Storage Used (Byte)']) || 0, template: r['Root Web Template'] ?? '' };
+      return { id, name: decodeURIComponent(url.split('/').filter(Boolean).at(-1) ?? '') || `Site ${id.slice(0, 8)}${owner(r) && !hidden ? `, owner ${owner(r)}` : ''}`, url, owner: owner(r) || null, lastActivity: r['Last Activity Date'] || null, fileCount: Number(r['File Count']) || 0, storageBytes: Number(r['Storage Used (Byte)']) || 0, template: r['Root Web Template'] ?? '' };
     }) };
   },
   async groups(g) {

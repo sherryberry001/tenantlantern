@@ -42,7 +42,7 @@ describe('worker', () => {
     expect((await c.db.select().from(jobs).where(eq(jobs.tenantId, tenantId)))[0]).toMatchObject({ status: 'queued', attempts: 1, runAt: later(backoff(1)) });
     expect(await runNext(c.db, later(1000), broken)).toBe(false);
     await runNext(c.db, later(60_000), broken); await runNext(c.db, later(600_000), broken);
-    expect((await c.db.select().from(jobs).where(eq(jobs.tenantId, tenantId)))[0]).toMatchObject({ status: 'failed', attempts: 3, error: 'Error: Graph is down', assessmentId: null });
+    expect((await c.db.select().from(jobs).where(eq(jobs.tenantId, tenantId)))[0]).toMatchObject({ status: 'failed', attempts: 3, error: 'Graph is down', assessmentId: null });
     expect((await inTenant(c.db, w.scope(0), (tx) => tx.select().from(notifications))).map((n) => n.title)).toEqual(['Assessment failed']);
     expect(await inTenant(c.db, w.scope(0), (tx) => tx.select().from(assessments))).toEqual([]);
   });
@@ -62,7 +62,7 @@ describe('worker', () => {
     await c.db.update(tenants).set({ mode: 'live', entraTenantId: '11111111-1111-4111-8111-111111111111' }).where(eq(tenants.id, tenantId));
     await c.db.insert(jobs).values({ tenantId, trigger: 'manual', runAt: NOW, maxAttempts: 1 });
     await runNext(c.db, NOW);
-    expect((await c.db.select().from(jobs).where(eq(jobs.tenantId, tenantId)))[0]).toMatchObject({ status: 'failed', error: 'Error: A live tenant cannot be assessed in demo mode.' });
+    expect((await c.db.select().from(jobs).where(eq(jobs.tenantId, tenantId)))[0]).toMatchObject({ status: 'failed', error: 'A live tenant cannot be assessed in demo mode.' });
   });
 });
 describe('work items follow the evidence', () => {

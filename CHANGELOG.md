@@ -15,7 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 - Schedules, job history, notifications and audit log
 - Several tenants, with isolation in the application and in PostgreSQL
 - Guardian AI with local rules, Azure OpenAI and OpenAI-compatible endpoints
-- Live mode with Entra sign-in and read-only collectors. Not yet verified against a real tenant
+- Live mode with Entra sign-in and read-only collectors. Verified in one small tenant with the core permissions
 - Demo mode with three fictional tenants
 - Container image, Compose file and Azure template
 - Website and documentation
@@ -25,6 +25,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 - Sign-in with Entra failed because the nonce was not passed to the Microsoft library
 - Sign-in failed when the session was saved
+- An assessment right after consent ran without permissions. It now starts with a new token, and waits if consent has not taken effect
+- Site usage was reported as hidden when Microsoft had only left out the addresses
+- Hidden chart text was visible in Firefox
 - Values from a failed database query are no longer written to the log
 
 Version 0.5.0 is a rebuild from the ground up. It shares no code with earlier prototypes.

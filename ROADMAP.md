@@ -4,7 +4,7 @@ This is a direction, not a promise. There are no dates, because this is not anyo
 
 ## Now
 
-- Verify live mode in a test tenant, and correct what differs from the simulated Graph
+- Verify the optional permissions, and live mode in larger tenants
 - Decide the final product name
 
 ## Next

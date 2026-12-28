@@ -12,11 +12,15 @@
 
 **"Sign in with a Global Administrator..." although you did.** The `wids` claim is missing from the ID token. See step 4 in [App registrations](entra-setup.md).
 
+**"Microsoft has not activated the approved permissions yet."** Consent can take a few minutes to take effect. Guardian tries three times. If it still fails, wait a little and run the assessment again.
+
 **Many controls are Unknown.** Open the dashboard and look at Data freshness. It says which data source was refused and why. The usual reason is a permission without admin consent.
 
 **Nobody is shown as inactive.** Sign-in activity needs Entra ID P1 in the tenant.
 
 **Site names look like random letters.** The tenant hides names in usage reports. It is a setting under Reports in the Microsoft 365 admin center.
+
+**Sites are called "Site 1a2b3c4d".** Microsoft left the address out of the usage report. Look up the site ID in the SharePoint admin center.
 
 **An assessment stays queued.** The worker is off, or cannot reach the database. Check `GUARDIAN_WORKER` and the log.
 

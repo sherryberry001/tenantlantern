@@ -84,3 +84,14 @@ describe('collectLive', () => {
   });
 });
 it('parses quoted CSV', () => expect(parseCsv('\uFEFFa,b\r\n"x, ""y""",2\r\n')).toEqual([{ a: 'x, "y"', b: '2' }]));
+
+describe('site usage report', () => {
+  const read = async (owner: string, url = '') => {
+    const csv = `Site Id,Site URL,Owner Display Name,Is Deleted,Last Activity Date,File Count,Storage Used (Byte),Root Web Template\n1a2b3c4d-0000,${url},${owner},False,2026-12-01,5,10,Group`;
+    const t = setup((u) => (u.includes('getSharePointSiteUsageDetail') ? new Response(csv) : json({ error: { code: 'x', message: 'x' } }, 403)));
+    return (await collectLive(t.client, ['core'])).siteUsage!;
+  };
+  it('is complete when only the address is missing', async () => { expect(await read('Test Owner')).toMatchObject({ status: 'ok', data: [{ name: 'Site 1a2b3c4d, owner Test Owner', owner: 'Test Owner' }] }); });
+  it('uses the address as the name', async () => { expect(await read('Test Owner', 'https://x.example/sites/Project')).toMatchObject({ status: 'ok', data: [{ name: 'Project' }] }); });
+  it.each(['0123456789ABCDEF0123456789ABCDEF', ''])('is partial when names are hidden: "%s"', async (o) => { expect(await read(o)).toMatchObject({ status: 'partial' }); });
+});

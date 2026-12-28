@@ -35,7 +35,7 @@ Guardian holds a map of the weak spots in one or more tenants. That makes it a v
 - Rate limits are per process.
 - There is no automatic alert for unusual use of Guardian itself.
 - No external security review has been done.
-- Live mode has not been tested against a real tenant.
+- Live mode has only been tested in one small tenant.
 
 ## For operators
 

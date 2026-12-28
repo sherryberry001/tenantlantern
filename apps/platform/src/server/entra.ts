@@ -63,14 +63,24 @@ export async function redeem(kind: 'auth' | 'connect', code: string, verifier: s
 export const adminConsentUrl = (tid: string, state: string) => `${LOGIN}/${encodeURIComponent(tid)}/v2.0/adminconsent?${new URLSearchParams({ client_id: config().ENTRA_COLLECTOR_CLIENT_ID!, scope: 'https://graph.microsoft.com/.default', redirect_uri: redirectUri('connect'), state })}`;
 const collectors = new Map<string, ConfidentialClientApplication>();
 /** App-only token from the tenant's own authority. MSAL keeps it in memory; it is never stored or logged. */
-export async function collectorToken(tid: string): Promise<string> {
+export async function collectorToken(tid: string, fresh = false): Promise<string> {
   let app = collectors.get(tid);
   if (!app) {
     const pem = readFileSync(config().ENTRA_COLLECTOR_CERT_PATH!, 'utf8');
     app = new ConfidentialClientApplication({ auth: { clientId: config().ENTRA_COLLECTOR_CLIENT_ID!, authority: `${LOGIN}/${tid}`, clientCertificate: { thumbprintSha256: config().ENTRA_COLLECTOR_CERT_THUMBPRINT!, privateKey: pem } } });
     collectors.set(tid, app);
   }
-  const r = await app.acquireTokenByClientCredential({ scopes: ['https://graph.microsoft.com/.default'] });
+  const r = await app.acquireTokenByClientCredential({ scopes: ['https://graph.microsoft.com/.default'], skipCache: fresh });
   if (!r) throw new Error('No token was issued.');
   return r.accessToken;
+}
+/**
+ * Permissions are fixed when a token is issued, and new consent takes a moment to reach Microsoft's token service.
+ * Every assessment starts with a new token, so it never runs on permissions from before a change.
+ */
+export async function prepareCollector(tid: string, issue: typeof collectorToken = collectorToken): Promise<void> {
+  let roles: unknown;
+  try { roles = JSON.parse(Buffer.from((await issue(tid, true)).split('.')[1] ?? '', 'base64url').toString()).roles; }
+  catch (e) { if (e instanceof SyntaxError) return; throw e; } // the token format is not guaranteed; Graph then gives the answer
+  if (!Array.isArray(roles) || !roles.length) throw new Error('Microsoft has not activated the approved permissions yet. This can take a few minutes after consent.');
 }

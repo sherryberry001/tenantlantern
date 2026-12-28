@@ -15,11 +15,22 @@ Last updated 28 December 2026. Version 0.5.0, not released.
 ## Demo only
 
 - "Simulate the fix" and "Reset demo". They do not exist in live mode.
-- All tenant data seen so far. The three companies are fictional.
+
+## Verified against Microsoft 365, 28 December 2026
+
+One tenant with 59 users, approved by its administrator.
+
+- Entra sign-in, connecting a tenant and consent
+- All 14 data sources in the core tier
+- Counts of users, MFA registration, dormant administrators, groups, apps without owner, licences and Conditional Access policies were compared with a separate read of the tenant, and matched
+
+The test found five faults that the simulation had missed. They are fixed and have tests. See the changelog.
 
 ## Built, but not verified against the real service
 
-- Entra sign-in, the consent flow and the Graph collectors. They are tested against a simulated server.
+- Risky users, security alerts and sharing links. These permissions were not approved in the test.
+- Large tenants, where paging, throttling and the caps matter.
+- The average for Secure Score. The unit is unclear, so Guardian shows it as not available.
 - Azure OpenAI and compatible AI providers. They are tested against a simulated provider.
 - The Azure template. It compiles, but has never been deployed.
 - The GitHub workflow. It has never run on GitHub. Its commands have been run locally.
@@ -36,7 +47,7 @@ Run from a clean clone.
 |---|---|
 | Types | No errors |
 | ESLint | 0 errors, 1 warning |
-| Unit and integration tests | 480 of 480 |
+| Unit and integration tests | 499 of 499 |
 | Isolation and security tests on PostgreSQL 16 | 45 of 45 |
 | End-to-end tests in Chromium | 14 of 14 |
 | Platform in the browser, 3 widths, 2 themes, axe | 162 views, 0 issues |
@@ -45,7 +56,7 @@ Run from a clean clone.
 | Secret patterns in the Git history | None found |
 | Builds, container image, Compose start | Passed |
 
-Only Chromium has been tested. Automated accessibility checks do not find everything, and nobody has tested with a screen reader yet.
+The full review uses Chromium. Nine main pages were also opened in Firefox. Safari has not been tested. Automated accessibility checks do not find everything, and nobody has tested with a screen reader yet.
 
 ## Decisions
 
@@ -77,14 +88,13 @@ Microsoft Graph and Entra ID in live mode. PostgreSQL 16 outside the demo. An AI
 1. Confirmation, before publishing, that no employer has a claim to the code
 2. Product name. Other GitHub projects have similar names, and Microsoft has rules for its trademarks
 3. A remote repository, private at first
-4. Access to a test tenant: app registrations, certificate and consent
-5. Azure and AI costs
-6. How the use of AI coding tools is described on the About page
+4. Azure and AI costs
+5. How the use of AI coding tools is described on the About page
 
 ## Next steps
 
-1. Make decisions 1 to 4
-2. Verify live mode and correct the collectors
+1. Make decisions 1 to 3
+2. Verify the optional permissions
 3. Run the workflow on GitHub
 4. Ask a few administrators to try the demo, and fix what confuses them
 5. Publish
