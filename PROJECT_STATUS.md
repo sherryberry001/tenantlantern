@@ -33,7 +33,6 @@ The test found five faults that the simulation had missed. They are fixed. Four 
 - The average for Secure Score. The unit is unclear, so Guardian shows it as not available.
 - Azure OpenAI and compatible AI providers. They are tested against a simulated provider.
 - The Azure template. It compiles, but has never been deployed.
-- The GitHub workflow. It has never run on GitHub. Its commands have been run locally.
 
 ## Planned
 
@@ -55,6 +54,7 @@ Run from a clean clone.
 | npm audit | 0 known vulnerabilities |
 | Secret patterns in the Git history | None found |
 | Builds, container image, Compose start | Passed |
+| GitHub workflow: checks, browser and container | Passed |
 
 The full review uses Chromium. Nine main pages were also opened in Firefox. Safari has not been tested. Automated accessibility checks do not find everything, and nobody has tested with a screen reader yet.
 
@@ -87,14 +87,12 @@ Microsoft Graph and Entra ID in live mode. PostgreSQL 16 outside the demo. An AI
 
 1. Confirmation, before publishing, that no employer has a claim to the code
 2. Product name. Other GitHub projects have similar names, and Microsoft has rules for its trademarks
-3. A remote repository, private at first
-4. Azure and AI costs
-5. How the use of AI coding tools is described on the About page
+3. Azure and AI costs
+4. How the use of AI coding tools is described on the About page
 
 ## Next steps
 
-1. Make decisions 1 to 3
+1. Make decisions 1 and 2
 2. Verify the optional permissions
-3. Run the workflow on GitHub
-4. Ask a few administrators to try the demo, and fix what confuses them
-5. Publish
+3. Ask a few administrators to try the demo, and fix what confuses them
+4. Publish
