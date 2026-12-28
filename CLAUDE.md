@@ -12,4 +12,4 @@
 - No `lineHeight` in `pdf.tsx`.
 - Copy: short, plain English, no em dashes, no exclamation marks. "Licence" as a noun.
 - Never commit secrets or data from a real tenant. Do not push, publish or deploy without approval.
-- No LICENSE file until the owner has decided.
+- Licence: Apache-2.0. New dependencies must be compatible with it.

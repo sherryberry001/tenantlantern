@@ -56,6 +56,7 @@ Only Chromium has been tested. Automated accessibility checks do not find everyt
 | Own job table | Works in both databases without another service |
 | No execution of scripts or changes in a tenant | Guardian should be safe to connect |
 | `Sites.Read.All` is optional | It also allows reading file content |
+| Apache License 2.0 | Recognised, with a patent grant, and it does not give away the name |
 | No CIS mapping | The terms for reuse are not confirmed |
 
 ## Limitations
@@ -73,7 +74,7 @@ Microsoft Graph and Entra ID in live mode. PostgreSQL 16 outside the demo. An AI
 
 ## Blocked until the owner decides
 
-1. Licence, after checking that no employer has a claim to the code
+1. Confirmation, before publishing, that no employer has a claim to the code
 2. Product name. Other GitHub projects have similar names, and Microsoft has rules for its trademarks
 3. A remote repository, private at first
 4. Access to a test tenant: app registrations, certificate and consent

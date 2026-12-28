@@ -5,7 +5,7 @@ This is a direction, not a promise. There are no dates, because this is not anyo
 ## Now
 
 - Verify live mode in a test tenant, and correct what differs from the simulated Graph
-- Decide the licence and the final product name
+- Decide the final product name
 
 ## Next
 

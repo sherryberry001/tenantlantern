@@ -11,7 +11,7 @@ The information is given as it is. It can be wrong or out of date. Check Microso
 
 ## Use of the software
 
-The licence will set the terms for the software. It is [not decided yet](/licence).
+The software is covered by the [Apache License 2.0](/licence).
 
 - Only assess tenants that you are allowed to assess.
 - Results are advice. They are not a guarantee that a tenant is secure, and not legal advice or certification.

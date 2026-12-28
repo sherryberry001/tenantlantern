@@ -8,7 +8,7 @@ Guardian reads the configuration of a Microsoft 365 tenant, checks it against 48
 
 > **Status: preview, version 0.5.** Demo mode is complete. Live mode is built and tested against a simulated Microsoft Graph, but has not been verified against a real tenant.
 >
-> **Licence: not decided yet.** Until a LICENSE file is added, no permission to use, copy or change the code is given.
+Licensed under the [Apache License 2.0](LICENSE).
 
 ## Try it
 

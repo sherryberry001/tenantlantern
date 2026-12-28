@@ -19,5 +19,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 - Demo mode with three fictional tenants
 - Container image, Compose file and Azure template
 - Website and documentation
+- Apache License 2.0
 
 Version 0.5.0 is a rebuild from the ground up. It shares no code with earlier prototypes.

@@ -2,7 +2,7 @@
 
 Thank you for helping. A clear report of a wrong result is worth as much as code.
 
-> The licence is not decided yet, so code from others cannot be merged for now. Issues, ideas and control proposals are welcome.
+The project uses the [Apache License 2.0](LICENSE). What you contribute is covered by the same licence. Only send code that you have the right to share, and check with your employer if you are not sure.
 
 ## Report a wrong result
 
