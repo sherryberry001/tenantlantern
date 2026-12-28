@@ -8,6 +8,8 @@
     "./tokens.css": "./src/tokens.css"
   },
   "dependencies": {
+    "@fontsource-variable/hanken-grotesk": "^6.0.1",
+    "@fontsource-variable/jetbrains-mono": "^6.0.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.96.0",
     "radix-ui": "^1.10.1",
