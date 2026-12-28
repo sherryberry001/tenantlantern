@@ -1,0 +1,19 @@
+name: Control proposal
+description: Suggest a new control
+labels: [control, proposal]
+body:
+  - type: textarea
+    id: risk
+    attributes: { label: "What is the risk?" }
+    validations: { required: true }
+  - type: textarea
+    id: check
+    attributes: { label: "How can it be decided from Microsoft Graph?", description: "Endpoint, fields and the read permission it needs." }
+    validations: { required: true }
+  - type: input
+    id: docs
+    attributes: { label: "Page on Microsoft Learn" }
+    validations: { required: true }
+  - type: textarea
+    id: exceptions
+    attributes: { label: "When is it fine to fail this?" }

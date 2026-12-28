@@ -1,0 +1,21 @@
+name: Wrong result
+description: A control says something that is not true
+labels: [control]
+body:
+  - type: markdown
+    attributes: { value: "Remove names, domains, IDs and tokens before you send this." }
+  - type: input
+    id: control
+    attributes: { label: "Control ID", placeholder: PA-002 }
+    validations: { required: true }
+  - type: dropdown
+    id: result
+    attributes: { label: "Result shown", options: [Pass, Warning, Fail, Unknown, Not applicable, Error] }
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes: { label: "What should it say, and why?" }
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: "Version" }
