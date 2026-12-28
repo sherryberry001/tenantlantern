@@ -47,6 +47,9 @@ function priority(controlIds: string[], o: { external?: string; control?: string
  * Only collected records create nodes and edges. If a dataset is missing, the relationships that
  * depend on it are absent and the dataset is listed in `missing`. Nothing is inferred.
  */
+/** Joins phrases as a sentence would: a, b and c. */
+const list = (x: string[]) => (x.length < 2 ? x.join('') : `${x.slice(0, -1).join(', ')} and ${x.at(-1)}`);
+
 export function buildRiskGraph(datasets: Datasets, now: Date, settings: AssessmentSettings = DEFAULT_SETTINGS): RiskGraph {
   const nodes = new Map<string, GraphNode>();
   const edges = new Map<string, GraphEdge>();
@@ -110,7 +113,7 @@ export function buildRiskGraph(datasets: Datasets, now: Date, settings: Assessme
     nodes.get(h.nodes[0]!)!.flags.push(...ids);
     chains.push({
       id: `admin:${id}`, rule: 'exposed-administrator', title: `${u.displayName} is an exposed administrator`,
-      why: `This account holds ${h.roles.join(', ')} and ${found.map((f) => f.text).join(', ')}. Each weakness makes the others worse, because whoever takes over the account gets the role.`,
+      why: `This account holds ${list(h.roles)}. It ${list(found.map((f) => f.text))}. Each weakness makes the others worse, because whoever takes over the account gets the role.`,
       nodeIds: h.nodes, edgeIds: h.edges, controlIds: ids, evidence: [{ dataset: 'roleAssignments', label: 'Roles', value: h.roles.join(', ') }, ...found.map((f) => f.ev)],
       breakWith: found.map((f) => ({ controlId: f.id, action: f.action })), affectsCopilot: false, complete,
       priority: priority(ids, { complete, control: 'The account can change tenant-wide settings.', external: u.userType === 'Guest' ? 'The account is managed by another organisation.' : undefined }),
@@ -137,7 +140,7 @@ export function buildRiskGraph(datasets: Datasets, now: Date, settings: Assessme
     const content = perms.some((p) => /^(Mail|Files|Sites)/.test(p));
     chains.push({
       id: `app:${s.id}`, rule: 'weakly-governed-application', title: `${s.displayName} has broad access and weak governance`,
-      why: `The application has ${perms.join(', ')}, and ${found.map((f) => f.text).join(' and ')}. A leaked credential would give tenant-wide access, and it could go unnoticed.`,
+      why: `The application has ${list(perms)}. Also, ${list(found.map((f) => f.text))}. A leaked credential would give tenant-wide access, and it could go unnoticed.`,
       nodeIds: [app, ...perms.map((p) => `permission:${p}`)], edgeIds: es, controlIds: ids,
       evidence: [{ dataset: 'servicePrincipals', label: 'High-impact permissions', value: perms.join(', ') }, ...found.map((f) => f.ev)],
       breakWith: [{ controlId: 'APP-004', action: 'Reduce the permissions to what the application needs.' }, ...found.map((f) => ({ controlId: f.id, action: f.action }))],
@@ -180,7 +183,7 @@ export function buildRiskGraph(datasets: Datasets, now: Date, settings: Assessme
     const internal = open || !!s?.organisationItems;
     chains.push({
       id: `space:${g.id}`, rule: 'overshared-workspace', title: `${g.displayName} is shared more widely than intended`,
-      why: `In this workspace ${found.map((f) => f.text).join(', and ')}.${copilotSku && internal ? ' Copilot can use the same content in answers to anyone who has access.' : ''}`,
+      why: `In this workspace ${list(found.map((f) => f.text))}.${copilotSku && internal ? ' Copilot can use the same content in answers to anyone who has access.' : ''}`,
       nodeIds: [...new Set(ns)], edgeIds: es, controlIds: ids, evidence: found.map((f) => f.ev), breakWith: found.map((f) => ({ controlId: f.id, action: f.action })),
       affectsCopilot: internal, complete,
       priority: priority(ids, { complete, external: g.guestIds.length || s?.anonymousItems ? 'People outside the organisation can reach the content.' : undefined }),
