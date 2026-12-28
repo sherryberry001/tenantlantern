@@ -2,6 +2,7 @@ import { toCsv } from '@guardian/core';
 import { Button, buttonClass, Empty, Meter, Notice, PageHeader, Panel } from '@guardian/ui';
 import { Building2, Download, Plus } from 'lucide-react';
 import Link from 'next/link';
+import { PrintButton } from '@/components/print-button';
 import { ago } from '@/components/shared';
 import { inTenant } from '@/db/client';
 import { isDemo } from '@/server/config';
@@ -20,7 +21,8 @@ export default async function Tenants({ searchParams }: { searchParams: Promise<
   return (
     <>
       <PageHeader title="All tenants" lead={`${rows.length} ${rows.length === 1 ? 'tenant' : 'tenants'} you have access to, compared on their latest assessment.`}>
-        {rows.length > 0 && <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(csv)}`} download="tenant-comparison.csv" className={buttonClass()}><Download />Comparison report</a>}
+        {rows.length > 0 && <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(csv)}`} download="tenant-comparison.csv" className={buttonClass()}><Download />Comparison CSV</a>}
+        {rows.length > 0 && <PrintButton />}
         {!demo && atLeast(v.role, 'admin') && <form action="/api/connect/start" method="post"><Button type="submit" variant="primary"><Plus />Connect tenant</Button></form>}
       </PageHeader>
       {error && <div className="mb-4"><Notice tone="high">{ERRORS[error] ?? 'The tenant could not be connected. Check the server log.'}</Notice></div>}

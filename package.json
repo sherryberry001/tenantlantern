@@ -16,9 +16,11 @@
     "dev:site": "npm run dev -w @guardian/site",
     "build": "npm run build -w @guardian/platform",
     "build:site": "npm run build -w @guardian/site",
+    "start": "npm run start -w @guardian/platform",
     "typecheck": "tsc -p packages/core --noEmit && tsc -p packages/demo --noEmit && tsc -p packages/ui --noEmit && tsc -p apps/platform --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "check": "npm run typecheck && npm run lint && npm run test"
   },
   "devDependencies": {

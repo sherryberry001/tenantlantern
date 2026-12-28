@@ -1,5 +1,6 @@
 import { daysSince, define, isInactive, lastSeen, learn, n, outcome, pct, userRef } from './helpers';
 
+const PHONE_LABEL: Record<string, string> = { mobilePhone: 'Mobile phone', alternateMobilePhone: 'Second mobile phone', officePhone: 'Office phone', sms: 'Text message', voice: 'Voice call', email: 'E-mail', password: 'Password', securityQuestion: 'Security questions' };
 export const identityControls = [
   define({
     id: 'ID-001', title: 'All members are registered for MFA', category: 'identity', severity: 'high', copilot: 'identity',
@@ -122,7 +123,7 @@ export const identityControls = [
       ];
       if (!reg.length) return outcome('NOT_APPLICABLE', 'No member is registered for MFA.', evidence);
       if (!weak.length) return outcome('PASS', 'Every registered member has a method stronger than phone.', evidence);
-      return outcome(pct(weak.length, reg.length) <= 5 ? 'WARNING' : 'FAIL', `${n(weak.length, 'member relies', 'members rely')} on phone-based MFA only.`, evidence, weak.map((m) => userRef(users.get(m.id)!, m.methods.join(', '))));
+      return outcome(pct(weak.length, reg.length) <= 5 ? 'WARNING' : 'FAIL', `${n(weak.length, 'member relies', 'members rely')} on phone-based MFA only.`, evidence, weak.map((m) => userRef(users.get(m.id)!, m.methods.map((x) => PHONE_LABEL[x] ?? x).join(', '))));
     },
   }),
   define({
