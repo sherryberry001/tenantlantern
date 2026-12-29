@@ -6,6 +6,7 @@ import type { RemediationRow } from './reports';
 import { fixLeverage, type RiskChain } from './risk-graph';
 import { prioritise, SEVERITY_WEIGHT, STATUS_CREDIT } from './scoring';
 import type { ControlResult, ResultStatus, Severity } from './types';
+import { WHAT_IFS, type WhatIfId, type WhatIfWorth } from './what-if';
 
 const DAY = 86_400_000;
 export interface BriefingPoint { at: string; score: number | null; coverage: number; results: ControlResult[] }
@@ -14,13 +15,14 @@ export interface BriefingInput {
   work: (RemediationRow & { acceptedUntil: string | null })[];
   /** Access is compared between the two latest assessments, which can be a shorter time than the rest. */
   access: { since: string; changes: AccessChange[]; gaps: string[] } | null;
+  /** What each change in What if is worth. */ worth?: WhatIfWorth['each'];
 }
 export interface BriefingItem { controlId: string; title: string; severity: Severity; note: string }
 export interface BriefingAction extends BriefingItem { why: string; effort: string; progress: string; overdue: boolean }
 export interface Briefing {
   headline: string; tone: 'good' | 'medium' | 'critical' | 'muted'; caveats: string[];
   better: BriefingItem[]; worse: BriefingItem[]; /** Open now, but could not be checked before. */ found: BriefingItem[]; /** Could be checked before, but not now. */ lost: BriefingItem[];
-  access: AccessChange[]; next: BriefingAction[]; open: number; accepted: number; overdue: number; text: string;
+  access: AccessChange[]; next: BriefingAction[]; /** The change in What if that gives most points, when one gives any. Other fixes can be worth more. */ gain: { id: WhatIfId; title: string; text: string } | null; open: number; accepted: number; overdue: number; text: string;
 }
 
 /** The latest assessment that is about this many days old, or the oldest one when none is. Half a day of slack, since a schedule drifts. One that read nothing is skipped, or every old finding would look new. */
@@ -53,6 +55,8 @@ export function briefing(d: BriefingInput): Briefing {
     const m = CONTROL_BY_ID.get(r.controlId)!, w = work.get(r.controlId), x = breaks.get(r.controlId), overdue = late(r.controlId), state = (w && PROGRESS[w.status]) ?? 'Not started';
     return { controlId: m.id, title: m.remediation.summary, severity: m.severity, note: r.summary, why: `${m.rationale}${x ? ` This fix also breaks ${n(x, 'combined risk')}.` : ''}`, effort: m.remediation.effort, overdue, progress: [state, w?.assignee ? `with ${w.assignee}` : '', w?.dueDate ? `${overdue ? 'was due' : 'due'} ${date(w.dueDate)}` : ''].filter(Boolean).join(', ') };
   });
+  const best = (Object.entries(d.worth ?? {}) as [WhatIfId, { points: number; risks: number }][]).filter(([id, x]) => x.points > 0 && !settled(WHAT_IFS[id].controlId)).sort((a, z) => z[1].points - a[1].points || z[1].risks - a[1].risks)[0];
+  const gain = best ? { id: best[0], title: WHAT_IFS[best[0]].title, text: `Gives ${n(best[1].points, 'point')}${best[1].risks > 0 ? ` and closes ${n(best[1].risks, 'combined risk')}` : ''}.` } : null;
   const access = (d.access?.changes ?? []).filter((c) => c.priority === 'critical' || c.priority === 'high'), since = d.before ? date(d.before.at) : '';
   const [headline, tone]: [string, Briefing['tone']] = !d.before ? ['This is the first assessment, so there is nothing to compare with yet.', 'muted']
     : !up && !down ? [`No check has changed for better or worse since ${since}.`, 'muted'] : !down ? [`Better protected than on ${since}.`, 'good'] : !up ? [`Less protected than on ${since}.`, 'critical']
@@ -62,7 +66,7 @@ export function briefing(d: BriefingInput): Briefing {
     ...(d.now.coverage < 100 ? [`${d.now.coverage}% of the checks by weight could be read. The rest is unknown, not safe.`] : []),
     ...(d.before && !d.access ? ['Changes in access could not be compared, because the details of the assessment before are not stored.'] : []), ...(d.access?.gaps ?? []),
   ];
-  const b = { headline, tone, caveats, ...out, access, next, open: todo.length, accepted: open.length - todo.length, overdue: todo.filter((r) => late(r.controlId)).length };
+  const b = { headline, tone, caveats, ...out, access, next, gain, open: todo.length, accepted: open.length - todo.length, overdue: todo.filter((r) => late(r.controlId)).length };
   return { ...b, text: toText(d, b) };
 }
 
@@ -73,6 +77,7 @@ function toText(d: BriefingInput, b: Omit<Briefing, 'text'>): string {
   list('Now in place:', b.better.map((x) => x.title)); list('No longer in place:', b.worse.map((x) => `${x.title}. ${x.note}`)); list('Found now, could not be checked before:', b.found.map((x) => `${x.title}. ${x.note}`)); list('Could not be checked this time:', b.lost.map((x) => x.title));
   list(d.access ? `Access to check, changed since ${date(d.access.since)}:` : '', b.access.map((x) => `${x.what}: ${x.who}, ${x.detail}`));
   if (b.next.length) lines.push('Do this next:', ...b.next.flatMap((x, i) => [`${i + 1}. ${x.title}`, `   ${x.note} ${x.why}`, `   ${x.progress}.`]), '');
+  if (b.gain) lines.push('Try first in What if:', `- ${b.gain.title}. ${b.gain.text} That is the most of the changes there. See who it affects before you do it.`, '');
   if (b.overdue) lines.push(`${n(b.overdue, 'task is', 'tasks are')} late.`, ''); if (b.caveats.length) lines.push('Good to know:', ...b.caveats.map((x) => `- ${x}`), '');
   return lines.join('\n');
 }

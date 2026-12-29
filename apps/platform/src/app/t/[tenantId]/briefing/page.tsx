@@ -1,4 +1,4 @@
-import { accessChanges, type BriefingItem, briefing, briefingBaseline } from '@lantern/core';
+import { accessChanges, type BriefingItem, briefing, briefingBaseline, whatIfWorth } from '@lantern/core';
 import { buttonClass, cn, Notice, PageHeader, Panel, Pill, Severity } from '@lantern/ui';
 import Link from 'next/link';
 import { CodeActions } from '@/components/code-actions';
@@ -25,6 +25,7 @@ export default async function BriefingPage({ params, searchParams }: { params: P
     tenant: v.c.tenant.name, today: day(new Date())!, now: point(a, results), before: x.base ? point(x.base, x.before) : null, chains: v.graph.chains,
     work: x.work.map((w) => ({ controlId: w.controlId, status: w.status, assignee: w.assigneeId ? x.names.get(w.assigneeId) ?? null : null, dueDate: w.dueDate, acceptedUntil: w.acceptedUntil })),
     access: x.previous && x.earlier ? { since: x.previous.assessedAt.toISOString(), ...accessChanges(x.earlier, v.datasets) } : null,
+    worth: whatIfWorth(v.datasets, v.now, v.settings).each,
   });
   const finding = (id: string) => `${v.base}/findings/${id}`, apart = x.base ? Math.round((a.assessedAt.getTime() - x.base.assessedAt.getTime()) / 86_400_000) : 0;
   const list = (items: BriefingItem[], levels = true) => <ul className="-my-2 divide-y text-sm">{items.slice(0, SHOW).map((i) => <li key={i.controlId} className="py-2"><span className="flex items-start justify-between gap-3"><Link href={finding(i.controlId)} className="font-medium hover:underline">{i.title}</Link>{levels && <Severity level={i.severity} />}</span>{i.note && <span className="block text-ink-2">{i.note}</span>}</li>)}{items.length > SHOW && <li className="py-2 text-ink-3">And {items.length - SHOW} more.</li>}</ul>;
@@ -48,6 +49,7 @@ export default async function BriefingPage({ params, searchParams }: { params: P
       <Panel title="Do this next" note="The most serious open findings that nobody has accepted." className="mb-4">
         {b.next.length ? <ol className="-my-3 divide-y">{b.next.map((i, k) => <li key={i.controlId} className="flex break-inside-avoid gap-3 py-3"><span className="grid size-6 shrink-0 place-items-center rounded-full bg-muted-soft text-xs font-medium">{k + 1}</span><div className="min-w-0"><Link href={finding(i.controlId)} className="font-medium hover:underline">{i.title}</Link><p className="mt-0.5 text-sm text-ink-2"><span className="text-ink">{i.note}</span> {i.why}</p><p className="mt-1.5 flex flex-wrap items-center gap-2 text-sm"><Severity level={i.severity} /><Pill>{EFFORT[i.effort]}</Pill><Pill tone={i.overdue ? 'critical' : 'muted'}>{i.progress}</Pill></p></div></li>)}</ol> : <p className="text-sm text-ink-2">Nothing is open in the data that could be read.</p>}
       </Panel>
+      {b.gain && <section className="mb-4 flex break-inside-avoid flex-wrap items-center justify-between gap-3 rounded-lg border bg-surface px-5 py-4"><div className="min-w-0"><h2 className="font-semibold">Try first in What if: {b.gain.title}</h2><p className="mt-0.5 text-sm text-ink-2">{b.gain.text} That is the most of the changes there. See who it affects before you do it.</p></div><Link href={`${v.base}/what-if?change=${b.gain.id}`} className={cn(buttonClass('secondary'), 'no-print')}>Who is affected</Link></section>}
       {(left.length > 0 || right.length > 0) && <div className={cn('grid grid-cols-1 items-start gap-4', left.length > 0 && right.length > 0 && 'lg:grid-cols-2')}>{[left, right].map((side, k) => side.length > 0 && <div key={k} className="min-w-0 space-y-4">{side}</div>)}</div>}
       {b.caveats.length > 0 && <div className="mt-4"><Notice title="Good to know">{b.caveats.map((c) => <span key={c} className="block">{c}</span>)}</Notice></div>}
     </>

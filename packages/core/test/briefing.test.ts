@@ -23,6 +23,12 @@ describe('briefing', () => {
     expect(ids([])).toEqual(['CA-001', 'PA-002', 'CA-002']); expect(ids([work('CA-001', 'risk_accepted', { acceptedUntil: '2027-01-31' }), work('PA-002', 'false_positive')])).toEqual(['CA-002', 'ID-006', 'LI-001']); expect(ids([work('CA-001', 'risk_accepted', { acceptedUntil: '2026-12-01' })])[0]).toBe('CA-001');
     const b = ask({}, now, { work: [work('CA-001', 'in_progress', { assignee: 'Maya', dueDate: '2026-12-20' }), work('PA-002', 'risk_accepted', { dueDate: '2026-12-01' })] }); expect(b.next[0]).toMatchObject({ overdue: true, progress: 'In progress, with Maya, was due 20 December 2026' }); expect(b).toMatchObject({ overdue: 1, open: 4, accepted: 1 }); expect(b.text).toContain('1 task is late.');
   });
+  it('points out the change that is worth most, unless it is settled or gives nothing', () => {
+    const worth = { 'old-guests': { points: 15, risks: 2 }, 'private-groups': { points: 2, risks: 0 }, 'unused-accounts': { points: 0, risks: 0 } }, b = ask({}, {}, { worth });
+    expect(b.gain).toEqual({ id: 'old-guests', title: 'Remove guests who do not sign in', text: 'Gives 15 points and closes 2 combined risks.' }); expect(b.text).toContain('Try first in What if:\n- Remove guests');
+    expect(ask({}, {}, { worth, work: [work('ID-003', 'risk_accepted')] }).gain).toMatchObject({ id: 'private-groups', text: 'Gives 2 points.' });
+    for (const x of [ask({}, {}), ask({}, {}, { worth: { 'unused-accounts': { points: 0, risks: 0 } } })]) { expect(x.gain).toBeNull(); expect(x.text).not.toContain('What if'); }
+  });
   it('only brings up access changes that matter', () => {
     const c = (priority: 'high' | 'low', who: string) => ({ id: who, priority, what: 'Role given', who, detail: 'Global Administrator', start: null }), b = ask({}, {}, { access: { since: '2026-12-28T09:00:00Z', changes: [c('high', 'Maya'), c('low', 'Leo')], gaps: ['Roles were only partly read.'] } });
     expect(b.access.map((x) => x.who)).toEqual(['Maya']); expect(b.text).toContain('changed since 28 December 2026'); expect(b.text).not.toContain('Leo'); expect(b.caveats).toContain('Roles were only partly read.');
