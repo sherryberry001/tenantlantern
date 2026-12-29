@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-29
+
 ### Added
 
 - What if: choose a change, such as MFA for everyone or turning off unused accounts, and see who it affects, what to do first, and the new score. Lantern makes the change in a copy of the collected data and runs every check again. Findings link to it
