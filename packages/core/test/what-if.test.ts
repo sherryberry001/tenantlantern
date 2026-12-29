@@ -1,6 +1,6 @@
 import { generateDatasets, PROFILES } from '@lantern/demo';
 import { describe, expect, it } from 'vitest';
-import { type Datasets, DEFAULT_SETTINGS, runAssessment, score, whatIf, WHAT_IFS, type WhatIfId, whatIfWorth } from '../src/index';
+import { type Datasets, DEFAULT_SETTINGS, planText, runAssessment, score, whatIf, WHAT_IF_ORDER, WHAT_IFS, type WhatIfId, whatIfPlan, whatIfWorth } from '../src/index';
 
 const now = new Date('2026-12-29T09:00:00Z'), GA = '62e90394-69f5-4237-9190-012177145e10', SYNC = 'd29b2b05-8046-44ba-8758-1e26182fcf32', OLD = '2026-05-01T00:00:00Z';
 const account = (id: string, x: object = {}) => ({ id, displayName: id, userPrincipalName: `${id}@example.com`, userType: 'Member', accountEnabled: true, createdDateTime: '2020-01-01T00:00:00Z', onPremisesSyncEnabled: false, externalUserState: null, assignedSkuIds: [], lastSignIn: now.toISOString(), ...x });
@@ -49,5 +49,19 @@ describe('what if', () => {
     const g = { userType: 'Guest', externalUserState: 'Accepted', lastSignIn: OLD }, d = make({ users: [account('a'), account('b'), account('guest', g), account('boss', g)], groups: [group('Open', ['a'], ['a'], { visibility: 'Public' }), group('Orphan', [], ['a', 'b'], { visibility: 'Public' }), group('All', ['a'], ['a', 'b'], { visibility: 'Public' }), group('Mix', ['boss'], ['a', 'guest'], { guestIds: ['guest'] })] });
     expect(effects(d, 'old-guests')).toEqual({ guest: 'Loses access', boss: 'Team loses its owner' }); expect(ask(d, 'old-guests').changes.find((c) => c.controlId === 'ID-003')!.after).toBe('NOT_APPLICABLE');
     expect(effects(d, 'private-groups')).toEqual({ Orphan: 'Nobody can let people in', Open: 'Closes for others', All: 'No difference' }); expect(ask(d, 'private-groups').rows.find((r) => r.name === 'Open')!.detail).toContain('1 person outside');
+  });
+  it('takes several changes in order, and gives the same total as the list of changes', () => {
+    for (const p of PROFILES) { const d = generateDatasets(p, now), copy = structuredClone(d), w = whatIfWorth(d, now, DEFAULT_SETTINGS), ids = Object.keys(w.each) as WhatIfId[], plan = whatIfPlan(d, ids, now, DEFAULT_SETTINGS);
+      expect(d).toEqual(copy); expect(plan.score).toEqual(w.together.score); expect(plan.risks).toEqual(w.together.risks); expect(plan.steps.map((s) => s.id)).toEqual(WHAT_IF_ORDER.filter((x) => ids.includes(x))); plan.steps.forEach((s, i) => { if (i) expect(s.score.before).toBe(plan.steps[i - 1]!.score.after); });
+      for (const id of ids) { const one = whatIfPlan(d, [id], now, DEFAULT_SETTINGS), alone = ask(d, id); expect(one.score).toEqual(alone.score); expect(one.changes).toEqual(alone.changes); expect(one.rows.length).toBe(alone.rows.length); } }
+  });
+  it('does not ask an account for MFA that an earlier step turned off', () => {
+    const many = Array.from({ length: 6 }, (_, i) => account(`x${i}`, { lastSignIn: OLD })), d = make({ users: [account('new'), account('glass', { lastSignIn: OLD }), ...many], mfaRegistration: [mfa('new', false), mfa('glass', false), ...many.map((u) => mfa(u.id, false))], roleAssignments: [role('glass', GA)] });
+    const p = whatIfPlan(d, ['mfa-everyone', 'unused-accounts'], now, DEFAULT_SETTINGS), row = (id: string) => p.rows.find((r) => r.id === id)!; expect(p.steps.map((s) => s.id)).toEqual(['unused-accounts', 'mfa-everyone']); expect(row('x0').effects.map((e) => e.step)).toEqual([1]); expect(row('new').effects.map((e) => e.effect)).toEqual(['Has to register']); expect(row('glass').effects.map((e) => e.step)).toEqual([1, 2]); expect(p.rows[0]!.name).toBe('glass');
+    const text = planText(p, 'Contoso', now); expect(text).toContain('1. Turn off accounts nobody uses'); expect(text).toContain('Nothing has been changed.'); expect(text).toContain('- glass (glass@example.com): step 1, Emergency account. Not signed in'); expect(text).not.toContain('undefined');
+  });
+  it('says why a step does nothing', () => {
+    const d = make({ users: [account('a')], roleAssignments: [role('a', GA)] }, true); expect(whatIfPlan(d, ['mfa-everyone'], now, DEFAULT_SETTINGS).steps[0]!.skipped).toContain('nothing to change'); expect(whatIfPlan(d, [], now, DEFAULT_SETTINGS)).toMatchObject({ steps: [], rows: [], changes: [] });
+    const x = make({}); x.caPolicies = { ...x.caPolicies, status: 'forbidden', data: null } as never; expect(whatIfPlan(x, ['mfa-everyone'], now, DEFAULT_SETTINGS).steps[0]!.skipped).toContain('cannot be worked out');
   });
 });

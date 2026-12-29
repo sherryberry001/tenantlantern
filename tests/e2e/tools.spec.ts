@@ -80,6 +80,12 @@ test('what if shows who a change affects before anyone makes it', async ({ page 
   await expect(page.locator('section').filter({ has: page.getByRole('heading', { name: 'Checks that would change' }) }).getByRole('link', { name: 'MFA is required for all users' })).toBeVisible();
   await expect(page.getByText(/All \d together: score/)).toBeVisible(); await open(page, `${BRIGHTWATER}/what-if?change=mfa-everyone`); await expect(page.getByText('There is nothing to change here.')).toBeVisible();
 });
+test('several changes together give a plan to choose from and save', async ({ page }) => {
+  await open(page, `${KESTREL}/what-if`); await page.getByRole('link', { name: 'See the plan' }).click(); const steps = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Steps' }) }).locator('ol > li'); await expect(steps.first()).toBeVisible(); const all = await steps.count(); expect(all).toBeGreaterThan(2);
+  await page.getByLabel('Make public groups private').uncheck(); await page.getByRole('button', { name: 'Work out' }).click(); await expect(page).toHaveURL(/chosen=1/); await expect(steps).toHaveCount(all - 1);
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download' }).click()]), text = readFileSync(await file.path(), 'utf8'); expect(text).toContain('Change plan, Kestrel Engineering'); expect(text).not.toContain('Make public groups private');
+  await open(page, `${KESTREL}/what-if?view=plan&chosen=1`); await expect(page.getByText('Choose at least one change.')).toBeVisible();
+});
 test('the briefing says what changed and what to do next, and can be sent', async ({ page }) => {
   await open(page, KESTREL); await page.getByRole('link', { name: 'Briefing', exact: true }).first().click(); await expect(page.getByRole('heading', { name: 'Do this next' })).toBeVisible();
   const steps = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Do this next' }) }).locator('ol > li'); await expect(steps).toHaveCount(3); const first = (await steps.first().getByRole('link').textContent())!;

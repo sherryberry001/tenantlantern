@@ -16,6 +16,8 @@ export const WHAT_IFS = {
   'private-groups': { title: 'Make public groups private', controlId: 'SP-007' },
 } as const;
 export type WhatIfId = keyof typeof WHAT_IFS;
+/** The order to do them in. Accounts that go away do not have to register for MFA, so cleaning up comes first. */
+export const WHAT_IF_ORDER: readonly WhatIfId[] = ['old-guests', 'unused-accounts', 'private-groups', 'clean-exceptions', 'mfa-admins', 'mfa-everyone'];
 export const whatIfFor = (controlId: string) => (Object.keys(WHAT_IFS) as WhatIfId[]).find((k) => WHAT_IFS[k].controlId === controlId);
 
 export type WhatIfTone = 'critical' | 'medium' | 'muted';
@@ -58,7 +60,7 @@ export interface WhatIfWorth { /** Points and combined risks for each change on 
 export function whatIfWorth(d: Datasets, now: Date, settings: AssessmentSettings): WhatIfWorth {
   const state = (x: Datasets) => { const r = runAssessment(x, now, settings); return { score: score(r).value, risks: buildRiskGraph(x, now, settings).chains.length, open: new Set(r.filter((y) => y.status === 'FAIL' || y.status === 'WARNING').map((y) => y.controlId)) }; };
   const start = state(d), each: WhatIfWorth['each'] = {}; let all = d, last = start, changes = 0;
-  for (const id of Object.keys(WHAT_IFS) as WhatIfId[]) {
+  for (const id of WHAT_IF_ORDER) {
     const { controlId } = WHAT_IFS[id]; if (!start.open.has(controlId)) continue;
     const alone = PLANS[id](d, now, settings); if (typeof alone === 'string') continue;
     const s = state(alone.next); each[id] = { points: (s.score ?? 0) - (start.score ?? 0), risks: start.risks - s.risks };
@@ -66,6 +68,37 @@ export function whatIfWorth(d: Datasets, now: Date, settings: AssessmentSettings
     const next = last.open.has(controlId) ? PLANS[id](all, now, settings) : null; if (next && typeof next !== 'string') { all = next.next; last = state(all); } changes++;
   }
   return { each, together: { score: { before: start.score, after: last.score }, risks: { before: start.risks, after: last.risks }, changes } };
+}
+
+export interface PlanStep { id: WhatIfId; title: string; controlId: string; /** Why this step does nothing: already in place, settled by a step before, or missing data. */ skipped: string | null; summary: string; first: string[]; left: string | null; score: WhatIf['score']; risks: WhatIf['risks'] }
+export interface PlanRow { id: string; start: string | null; name: string; email: string; tone: WhatIfTone; /** What happens, the most serious first. */ effects: { step: number; title: string; effect: string; tone: WhatIfTone; detail: string }[] }
+export interface WhatIfPlan { steps: PlanStep[]; rows: PlanRow[]; blind: string[]; score: WhatIf['score']; risks: WhatIf['risks']; changes: Change[] }
+/** Several changes, one after the other. Every step starts from the copy that the step before left, so nobody is counted in a step that no longer concerns them. */
+export function whatIfPlan(d: Datasets, ids: readonly WhatIfId[], now: Date, settings: AssessmentSettings): WhatIfPlan {
+  const state = (x: Datasets) => { const results = runAssessment(x, now, settings); return { results, score: score(results).value, risks: buildRiskGraph(x, now, settings).chains.length }; }, tones: WhatIfTone[] = ['critical', 'medium', 'muted'];
+  const start = state(d), steps: PlanStep[] = [], rows = new Map<string, PlanRow>(), blind = new Set<string>(); let cur = d, last = start;
+  for (const id of WHAT_IF_ORDER.filter((x) => ids.includes(x))) {
+    const { title, controlId } = WHAT_IFS[id], find = (s: typeof start) => s.results.find((r) => r.controlId === controlId)!, mine = find(last), fine = (s: string) => s === 'PASS' || s === 'NOT_APPLICABLE';
+    const skip = (skipped: string) => steps.push({ id, title, controlId, skipped, summary: '', first: [], left: null, score: { before: last.score, after: last.score }, risks: { before: last.risks, after: last.risks } });
+    if (fine(mine.status)) { skip(fine(find(start).status) ? `There is nothing to change here. ${mine.summary}` : 'A step before this one settles it.'); continue; }
+    if (mine.status === 'UNKNOWN' || mine.status === 'ERROR') { skip(`This cannot be worked out. ${mine.summary}`); continue; }
+    const p = PLANS[id](cur, now, settings); if (typeof p === 'string') { skip(p); continue; }
+    const was = last; cur = p.next; last = state(cur); const then = find(last), step = steps.push({ id, title, controlId, skipped: null, summary: p.summary, first: p.first, left: fine(then.status) ? null : then.summary, score: { before: was.score, after: last.score }, risks: { before: was.risks, after: last.risks } });
+    for (const b of p.blind) blind.add(b);
+    for (const r of p.rows) { const row = rows.get(r.start ?? r.id) ?? { id: r.id, start: r.start, name: r.name, email: r.email, tone: r.tone, effects: [] }; row.effects.push({ step, title, effect: r.effect, tone: r.tone, detail: r.detail }); rows.set(r.start ?? r.id, row); }
+  }
+  const by = (a: { tone: WhatIfTone }, b: { tone: WhatIfTone }) => tones.indexOf(a.tone) - tones.indexOf(b.tone);
+  for (const r of rows.values()) { r.effects.sort((a, b) => by(a, b) || a.step - b.step); r.tone = r.effects[0]!.tone; }
+  return { steps, rows: [...rows.values()].sort((a, b) => by(a, b) || a.effects[0]!.step - b.effects[0]!.step || a.name.localeCompare(b.name)), blind: [...blind], score: { before: start.score, after: last.score }, risks: { before: start.risks, after: last.risks }, changes: compareResults(start.results, last.results) };
+}
+const MOST = 20;
+/** The plan as text for a ticket or a change request. */
+export function planText(p: WhatIfPlan, tenant: string, assessed: Date): string {
+  const at = (x: number | null) => x ?? 'not known', serious = p.rows.filter((r) => r.tone === 'critical'), lines = [`Change plan, ${tenant}`, `Worked out by Lantern from the assessment on ${assessed.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}. Nothing has been changed.`, '', `Security score: ${at(p.score.before)} to ${at(p.score.after)}. Combined risks: ${p.risks.before} to ${p.risks.after}.`, ''];
+  p.steps.forEach((s, i) => lines.push(`${i + 1}. ${s.title}`, ...(s.skipped ? [`   Skip. ${s.skipped}`] : [`   ${s.summary}`, `   Score ${at(s.score.before)} to ${at(s.score.after)}.`, ...s.first.map((f) => `   [ ] ${f}`), ...(s.left ? [`   Still open after this: ${s.left}`] : [])]), ''));
+  if (serious.length) lines.push('Decide about these first:', ...serious.slice(0, MOST).map((r) => `- ${r.name} (${r.email}): ${r.effects.filter((e) => e.tone === 'critical').map((e) => `step ${e.step}, ${e.effect.replace(/\?$/, '')}. ${e.detail}`).join('. ')}`), ...(serious.length > MOST ? [`- And ${serious.length - MOST} more, see the list in Lantern`] : []), '');
+  if (p.blind.length) lines.push('What Lantern cannot see:', ...p.blind.map((b) => `- ${b}`), '');
+  return lines.join('\n');
 }
 
 const NO_LOG = 'Lantern does not read the sign-in log. Old mail programs, scanners and scripts that sign in with a password can stop. Run the policy in report-only mode for a week and read the log.';

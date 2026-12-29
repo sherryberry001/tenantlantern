@@ -4,6 +4,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- What if, several together: choose changes and get one plan. The order to do them in, what each step is worth after the ones before, who is affected by which step, and a text for a ticket
+
+### Changed
+
+- The total for all changes in What if now cleans up accounts and guests first, in the same order as the plan
+
 ## [0.18.0] - 2026-12-29
 
 ### Changed
