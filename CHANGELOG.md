@@ -11,7 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 - If they leave: what to hand over and remove when a person leaves
 - If taken over: what someone could do with an account, what makes it easier to take, and what to close first. The Access start page lists the accounts to protect first
 - Compare: what two people reach, side by side
-- Access reviews: every owner gets a ready list of who is in their teams, with the people worth a question first. Download it, print it, and copy a message to send along. Teams with nobody to ask are listed
+- Access reviews: every owner gets a ready list of who is in their teams, with the people worth a question first. Download it as Excel, print it, and copy a message to send along. Open the answered list and you get a summary and a script to review. Teams with nobody to ask are listed
 - Two guides: small problems that meet, and unknown is not a pass
 
 ### Fixed

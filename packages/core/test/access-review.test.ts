@@ -1,6 +1,10 @@
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { generateDatasets, PROFILES } from '@lantern/demo';
 import { describe, expect, it } from 'vitest';
-import { type Datasets, ownerReview, reviewMessage, reviewOverview, reviewToCsv } from '../src/index';
+import { type Datasets, ownerReview, readAnswers, removalScript, reviewMessage, reviewOverview, reviewToXlsx, readSheet, writeSheet } from '../src/index';
 
 const now = new Date('2026-12-29T09:00:00Z'), demo = () => structuredClone(generateDatasets(PROFILES[0]!, now)), DAYS = 90;
 const user = (d: Datasets, id: string) => d.users.data!.find((u) => u.id === id)!;
@@ -36,9 +40,44 @@ describe('access review', () => {
     for (const u of d.users.data!) u.lastSignIn = undefined; expect(reviewOverview(d, now, DAYS)!.gaps[0]).toContain('Sign-in activity could not be read');
     d.groups.status = 'partial'; expect(reviewOverview(d, now, DAYS)!.gaps.join()).toContain('Not all teams');
   });
-  it('writes a safe sheet with room for the answer', () => {
-    const d = demo(), o = reviewOverview(d, now, DAYS)!.owners[0]!, first = ownerReview(d, o.id, now, DAYS)!.spaces.find((s) => s.people.length)!; user(d, first.people[0]!.id).displayName = '=HYPERLINK("x")';
-    const r = ownerReview(d, o.id, now, DAYS)!, lines = reviewToCsv(r).trim().split('\r\n'); expect(lines[0]).toContain('"Keep (yes or no)","Comment"'); expect(lines.length - 1).toBe(r.spaces.reduce((n, s) => n + s.people.length, 0));
-    expect(lines.join()).toContain(`"'=HYPERLINK(""x"")"`); expect(lines[1]!.endsWith('"",""')).toBe(true); expect(reviewMessage(r, '29 December 2026')).toContain(o.name);
+});
+
+const KEEP = 'Keep (yes or no)', COLS = ['Reference', KEEP, 'Comment'].map((title) => ({ title, width: 10 }));
+describe('the list that travels to the owner and back', () => {
+  const d = demo(), o = reviewOverview(d, now, DAYS)!.owners.find((x) => x.spaces > 1)!, r = ownerReview(d, o.id, now, DAYS)!, s = r.spaces[0]!, ref = (i: number) => `${s.id.slice(6)}/${s.people[i]!.id}`, total = r.spaces.reduce((n, x) => n + x.people.length, 0);
+  const answer = (rows: string[][]) => readAnswers(r, writeSheet('x', COLS, rows))!;
+  it('holds every person once, as text, with empty answers', () => {
+    const e = structuredClone(r); e.spaces[0]!.people[0]!.name = '=1+1 <b>&"\u0001Åsa\uD800'; const rows = readSheet(reviewToXlsx(e), [KEEP, 'Reference'])!;
+    expect(rows.length).toBe(total); expect(rows[0]!.Name).toBe('=1+1 <b>&"Åsa\uFFFD'); expect(rows.every((x) => x[KEEP] === '' && x.Reference)).toBe(true); expect(new Set(rows.map((x) => x.Reference)).size).toBe(total);
+    expect(readAnswers(r, reviewToXlsx(r))).toMatchObject({ remove: [], keep: 0, unanswered: total, unknown: 0, script: null }); expect(reviewMessage(r, '29 December 2026')).toContain(o.name);
+  });
+  it('only takes a clear no as a removal', () => {
+    const a = answer([[ref(0), 'No', 'Left in May'], [ref(1), ' YES '], [ref(2), 'maybe'], [ref(3), 'nej'], [ref(4), ''], [ref(5), 'yes'], [ref(5), 'no']]);
+    expect(a.remove.map((x) => [x.key, x.comment])).toEqual([[ref(0), 'Left in May'], [ref(3), '']]); expect(a.keep).toBe(1); expect(a.unclear.map((x) => x.said)).toEqual(['maybe', 'yes and no']); expect(a.unanswered).toBe(total - 5); expect(a.script).toContain(s.people[0]!.id); expect(a.script).not.toContain(s.people[2]!.id);
+  });
+  it('ignores rows that are not in this review', () => {
+    const other = reviewOverview(d, now, DAYS)!.owners.find((x) => x.id !== o.id && !r.spaces.some((y) => ownerReview(d, x.id, now, DAYS)!.spaces.some((z) => z.id === y.id)))!, x = ownerReview(d, other.id, now, DAYS)!.spaces.find((y) => y.people.length)!;
+    const a = answer([[`${x.id.slice(6)}/${x.people[0]!.id}`, 'no'], ["x'; Remove-Item /", 'no'], [`${s.id.slice(6)}/${o.id.slice(5)}`, 'no']]); expect(a).toMatchObject({ remove: [], unknown: 3, script: null });
+  });
+  it('reads what Excel writes, and refuses other files', async () => {
+    const { strToU8, zipSync } = await import('fflate'), sheet = `<worksheet><sheetData><row r="1"><c r="A1" t="s"><v>3</v></c></row><row r="2"><c r="A2" s="1" t="s"><v>0</v></c><c r="B2" t="s"><v>1</v></c></row><row r="3"><c r="A3" t="s"><v>2</v></c><c r="B3" s="2"/></row><row r="4"><c r="A4" t="str"><f>1</f><v>k&amp;&#229;</v></c><c r="B4" t="s"><v>4</v></c></row></sheetData></worksheet>`;
+    const f = zipSync({ 'xl/sharedStrings.xml': strToU8('<sst><si><t>Reference</t></si><si><r><t>Keep </t></r><r><t xml:space="preserve">(yes or no)</t></r></si><si><t>a</t></si><si><t>My note</t></si><si><t>no</t></si></sst>'), 'xl/worksheets/sheet1.xml': strToU8(sheet) });
+    expect(readSheet(f, [KEEP, 'Reference'])).toEqual([{ Reference: 'a', [KEEP]: '' }, { Reference: 'k&å', [KEEP]: 'no' }]);
+    for (const bad of [new Uint8Array(), strToU8('Reference,Keep'), zipSync({ 'a.txt': strToU8('x') }), writeSheet('x', [{ title: 'Other', width: 9 }], [['no']])]) expect(readAnswers(r, bad)).toBeNull();
+  });
+  it('removes an owner from both lists, and asks for no more than it needs', () => {
+    const g = '11111111-1111-4111-a111-111111111111', u = '22222222-2222-4222-a222-222222222222', member = removalScript([{ group: g, user: u, owner: false, member: true }, { group: "x'; evil", user: u, owner: true, member: true }]), owner = removalScript([{ group: g, user: u, owner: true, member: true }]);
+    expect(member).not.toContain('evil'); expect(member).toContain("'GroupMember.ReadWrite.All'"); expect(member).not.toContain("'Group.ReadWrite.All'"); expect(owner).toContain("'Group.ReadWrite.All'"); expect(member).toContain('SupportsShouldProcess');
+  });
+  it.skipIf(spawnSync('pwsh', ['-v']).status !== 0)('the script does what the answers say, and nothing with -WhatIf', { timeout: 60_000 }, () => {
+    const dir = mkdtempSync(join(tmpdir(), 'lantern-review-')), g = '11111111-1111-4111-a111-111111111111', u = (n: number) => `22222222-2222-4222-a222-22222222222${n}`;
+    // The Graph cmdlets are replaced, so this never leaves the computer.
+    writeFileSync(join(dir, 's.ps1'), removalScript([{ group: g, user: u(1), owner: true, member: true }, { group: g, user: u(2), owner: false, member: true }, { group: g, user: u(3), owner: false, member: true }]).replace(/^#Requires.*$/gm, ''));
+    writeFileSync(join(dir, 'run.ps1'), `function Connect-MgGraph {}; function Get-MgContext { @{ TenantId = 't' } }; function Get-MgGroup { @{ DisplayName = 'G' } }; function Get-MgUser { param($UserId) @{ DisplayName = 'U'; UserPrincipalName = $UserId } }
+function Remove-MgGroupOwnerByRef { [CmdletBinding(SupportsShouldProcess)] param($GroupId, $DirectoryObjectId) "OWNER $DirectoryObjectId" }
+function Remove-MgGroupMemberByRef { [CmdletBinding(SupportsShouldProcess)] param($GroupId, $DirectoryObjectId) if ($DirectoryObjectId -like '*2') { throw 'rule' }; "MEMBER $DirectoryObjectId" }
+'DRY'; & '${dir}/s.ps1' -WhatIf; 'REAL'; & '${dir}/s.ps1' -Confirm:$false 3>&1`);
+    const [dry, real] = execFileSync('pwsh', ['-NoProfile', '-File', join(dir, 'run.ps1')]).toString().split('REAL'); expect(dry).not.toMatch(/OWNER|MEMBER|Removed/); expect(dry).toContain('What if');
+    expect(real).toContain(`OWNER ${u(1)}`); expect(real).toContain(`MEMBER ${u(1)}`); expect(real).toContain(`MEMBER ${u(3)}`); expect(real).toContain('was not fully removed: rule'); expect(real).toContain('1 failed');
   });
 });

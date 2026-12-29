@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { readSheet, writeSheet } from '../../packages/core/src/xlsx';
 import { BRIGHTWATER, KESTREL, open, toast } from './helpers';
 
 test('tables filter, sort, page and export', async ({ page }) => {
@@ -49,8 +50,12 @@ test('an account to protect first shows what a takeover reaches', async ({ page 
 test('an access review gives each owner a list to answer', async ({ page }) => {
   await open(page, `${KESTREL}/graph?view=reviews`); const row = page.locator('tbody tr').first(), name = (await row.getByRole('link').textContent())!; await row.getByRole('link').click();
   await expect(page.getByRole('heading', { name: `Access review for ${name}` })).toBeVisible(); await expect(page.getByRole('columnheader', { name: 'Keep', exact: true })).toHaveCount(0);
-  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Download list' }).click()]), lines = readFileSync(await file.path(), 'utf8').trim().split('\r\n');
-  expect(file.suggestedFilename()).toMatch(/^access-review-.*\.csv$/); expect(lines[0]).toContain('"Keep (yes or no)"'); expect(lines.length - 1).toBe(await page.locator('tbody tr').count());
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Download Excel list' }).click()]), rows = readSheet(readFileSync(await file.path()), ['Reference'])!, people = await page.locator('tbody tr').count();
+  expect(file.suggestedFilename()).toMatch(/^access-review-.*\.xlsx$/); expect(rows.length).toBe(people);
+  const send = (answers: string[]) => page.getByLabel('Choose the answered list').setInputFiles({ name: 'answers.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from(writeSheet('x', ['Reference', 'Keep (yes or no)', 'Comment'].map((title) => ({ title, width: 9 })), answers.map((a, i) => [rows[i]!.Reference!, a, 'Changed job']))) });
+  await send(['no', 'yes', 'perhaps']); await expect(page.getByText(`1 to remove, 1 to keep, 1 unclear, ${people - 3} without an answer.`)).toBeVisible(); await expect(page.getByText('Changed job').first()).toBeVisible();
+  const [script] = await Promise.all([page.waitForEvent('download'), page.locator('section').filter({ hasText: 'Script to review' }).last().getByRole('button', { name: 'Download' }).click()]); expect(readFileSync(await script.path(), 'utf8')).toContain(rows[0]!.Reference!.split('/')[1]);
+  await page.getByLabel('Choose the answered list').setInputFiles({ name: 'photo.xlsx', mimeType: 'application/octet-stream', buffer: Buffer.from('nothing') }); await expect(page.getByText('This is not an answered Lantern list.')).toBeVisible();
   await page.emulateMedia({ media: 'print' }); await expect(page.getByRole('columnheader', { name: 'Keep', exact: true }).first()).toBeVisible(); await expect(page.getByText('Message to the owner')).toBeHidden(); await page.emulateMedia({ media: 'screen' });
   await open(page, `${KESTREL}/graph?view=reviews&from=user:nobody`); await expect(page.getByText('That person owns nothing in the latest assessment')).toBeVisible();
   expect((await page.request.get(`/api${KESTREL}/access-review?owner=user:nobody`)).status()).toBe(404);

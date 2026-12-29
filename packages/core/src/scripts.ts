@@ -186,13 +186,11 @@ foreach ($id in $groupIds) {
 const BY_CONTROL = new Map(SCRIPT_TEMPLATES.map((t) => [t.controlId, t]));
 export const hasScript = (controlId: string) => BY_CONTROL.has(controlId);
 
-export function generateScript(controlId: string, affected: EntityRef[] = []): GeneratedScript | null {
-  const t = BY_CONTROL.get(controlId);
-  if (!t) return null;
-  const { body, ...meta } = t;
+/** Adds the heading that every script has: what it does, what it needs and how to undo it. */
+export function scriptCode(t: Pick<ScriptTemplate, 'title' | 'kind' | 'modules' | 'permissions' | 'impact' | 'rollback'>, body: string): string {
   const header = `<#
 .SYNOPSIS
-    ${t.title} (${t.controlId})
+    ${t.title}
 .DESCRIPTION
     ${t.impact}
     Rollback: ${t.rollback}
@@ -204,5 +202,37 @@ export function generateScript(controlId: string, affected: EntityRef[] = []): G
 #Requires -Version 7.2
 #Requires -Modules ${t.modules.filter((m) => m !== 'Microsoft.Online.SharePoint.PowerShell').join(', ') || 'Microsoft.PowerShell.Utility'}
 `.replace('#Requires -Version 7.2\n#Requires -Modules Microsoft.PowerShell.Utility\n', '#Requires -Modules Microsoft.Online.SharePoint.PowerShell\n');
-  return { ...meta, code: `${header}${body(affected)}\n`, filename: `${t.controlId}-${t.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.ps1` };
+  return `${header}${body}\n`;
+}
+export function generateScript(controlId: string, affected: EntityRef[] = []): GeneratedScript | null {
+  const t = BY_CONTROL.get(controlId);
+  if (!t) return null;
+  const { body, ...meta } = t;
+  return { ...meta, code: scriptCode({ ...meta, title: `${t.title} (${t.controlId})` }, body(affected)), filename: `${t.controlId}-${t.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.ps1` };
+}
+
+/** Removes people from groups after a review. Only GUIDs reach the code, and the names are read when it runs. */
+export function removalScript(rows: { group: string; user: string; owner: boolean; member: boolean }[]): string {
+  const safe = rows.filter((r) => GUID.test(r.group) && GUID.test(r.user)), owners = safe.some((r) => r.owner), bool = (b: boolean) => (b ? '$true' : '$false');
+  const permissions = [owners ? 'Group.ReadWrite.All' : 'GroupMember.ReadWrite.All', 'User.ReadBasic.All'], modules = ['Microsoft.Graph.Groups', 'Microsoft.Graph.Users'];
+  return scriptCode({ title: 'Remove access after a review', kind: 'change', modules, permissions, impact: 'The people below lose access to the team or group, and to its files. Their accounts are not changed.', rollback: 'Add the person again as member or owner. The script prints every removal.' }, `${param}${connect(permissions)}
+# The answers from the owner. Delete the lines you do not want to change.
+$remove = @(
+${safe.map((r) => `    @{ Group = '${r.group}'; User = '${r.user}'; Owner = ${bool(r.owner)}; Member = ${bool(r.member)} }`).join('\n')}
+)
+$failed = 0
+foreach ($row in $remove) {
+    try {
+        $group = Get-MgGroup -GroupId $row.Group -Property Id, DisplayName
+        $user = Get-MgUser -UserId $row.User -Property Id, DisplayName, UserPrincipalName
+        if (-not $PSCmdlet.ShouldProcess("$($user.DisplayName) ($($user.UserPrincipalName))", "Remove from $($group.DisplayName)")) { continue }
+        if ($row.Owner) { Remove-MgGroupOwnerByRef -GroupId $row.Group -DirectoryObjectId $row.User -Confirm:$false }
+        if ($row.Member) { Remove-MgGroupMemberByRef -GroupId $row.Group -DirectoryObjectId $row.User -Confirm:$false }
+        Write-Host "Removed $($user.UserPrincipalName) from $($group.DisplayName)"
+    } catch {
+        $failed++
+        Write-Warning "User $($row.User) in group $($row.Group) was not fully removed: $($_.Exception.Message)"
+    }
+}
+if ($failed) { Write-Warning "$failed failed. Groups with a membership rule must be changed in the rule, and synced groups in your local Active Directory." }`);
 }

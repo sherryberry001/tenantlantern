@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { CodeActions } from './code-actions';
 import { DataTable } from './data-table';
 import { PrintButton } from './print-button';
+import { ReviewAnswers } from './review-answers';
 
 const MAX_ROWS = 5000, MAX_PEOPLE = 200;
 const count = (n: number, one: string, many: string) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
@@ -18,10 +19,11 @@ export function ReviewView({ datasets, base, tenantId, owner, now, inactiveDays 
     return <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0"><Link href={`${base}/graph?view=reviews`} className="no-print inline-block py-1 text-sm text-ink-2 hover:underline">All owners</Link><h2 className="text-xl font-semibold">Access review for {r.owner.name}</h2><p className="text-ink-2">{count(r.spaces.length, 'team or group', 'teams and groups')}, {count(people, 'membership', 'memberships')}, {check} worth a question. Access on {date}.</p></div>
-        <div className="no-print flex flex-wrap gap-2"><PrintButton /><a href={`/api/t/${tenantId}/access-review?${new URLSearchParams({ owner: r.owner.id })}`} className={buttonClass('primary')}><Download />Download list</a></div>
+        <div className="no-print flex flex-wrap gap-2"><PrintButton /><a href={`/api/t/${tenantId}/access-review?${new URLSearchParams({ owner: r.owner.id })}`} className={buttonClass('primary')}><Download />Download Excel list</a></div>
       </div>
       <Gaps gaps={r.gaps} />
       <Panel title="Message to the owner" note="Send it together with the list. Lantern sends nothing." className="no-print" action={<CodeActions code={reviewMessage(r, date)} filename="message.txt" />}><p className="text-sm whitespace-pre-line text-ink-2">{reviewMessage(r, date).trim()}</p></Panel>
+      <ReviewAnswers key={r.owner.id} review={r} />
       {r.spaces.map((s) => <Space key={s.id} s={s} href={access(s.id)} access={access} />)}
       <Notice>A person without a remark can still have access they do not need. Only the owner knows. Groups that fill themselves by a rule are changed in the rule, not here.</Notice>
     </div>;
@@ -41,7 +43,7 @@ export function ReviewView({ datasets, base, tenantId, owner, now, inactiveDays 
   </div>;
 }
 
-/** The answer boxes are only on paper. On screen the owner answers in the downloaded list. */
+/** The answer boxes are only on paper. On screen the owner answers in the Excel list. */
 function Space({ s, href, access }: { s: ReviewSpace; href: string; access: (id: string) => string }) {
   const box = <td className="hidden px-3 py-2 print:table-cell"><span className="inline-block size-4 border border-ink" /></td>, head = 'px-3 py-2 font-medium first:pl-4';
   return <Panel title={<Link href={href} className="hover:underline">{s.name}</Link>} note={`${s.type}, ${s.people.length} besides the owner${s.public ? '. Public, so everyone in the organisation can open it' : ''}`} action={s.toCheck > 0 && <Pill tone="medium">{s.toCheck} worth a question</Pill>} bodyClass="p-0">
