@@ -17,7 +17,7 @@ const ROLE = { ga: ['62e90394-69f5-4237-9190-012177145e10', 'Global Administrato
  * fixes  controls the visitor has marked as fixed in the simulated tenant
  */
 export function generateDatasets(p: DemoProfile, now: Date, step = HISTORY_STEPS, fixes: string[] = []): Datasets {
-  const r = rng(p.seed);
+  const r = rng(p.seed), past = step < HISTORY_STEPS;
   const at = (days: number) => new Date(now.getTime() - days * DAY).toISOString();
   const has = (id: string) => p.problems.includes(id) && !fixes.includes(id) && !(p.fixed[id] !== undefined && p.fixed[id]! <= step);
 
@@ -79,7 +79,7 @@ export function generateDatasets(p: DemoProfile, now: Date, step = HISTORY_STEPS
   const m = (i: number) => members[i]!;
   [0, 1, 2].forEach((i) => give(m(i), ROLE.ga));
   if (has('PA-001')) [3, 4, 5, 6].forEach((i) => give(m(i), ROLE.ga));
-  give(m(7), ROLE.ex); give(m(8), ROLE.sp); give(m(9), ROLE.ua); give(m(10), ROLE.app); give(m(11), ROLE.gr); give(m(1), ROLE.sec);
+  give(m(7), ROLE.ex); give(m(8), ROLE.sp); give(m(9), ROLE.ua); give(m(10), ROLE.app); if (!past) give(m(11), ROLE.gr); give(m(1), ROLE.sec);
   for (const id of new Set(roles.map((x) => x.principalId))) {
     const u = users.find((x) => x.id === id)!, k = members.indexOf(u), row = reg(id);
     u.accountEnabled = true;
@@ -111,7 +111,7 @@ export function generateDatasets(p: DemoProfile, now: Date, step = HISTORY_STEPS
     const appId = r.uuid(), id = r.uuid(), spId = r.uuid(), started = r.int(60, 300);
     const long = has('APP-005') && (i === 2 || i === 6), soon = has('APP-003') && (i === 0 || i === 3);
     applications.push({ id, appId, displayName, createdDateTime: at(started + 200), ownerCount: has('APP-006') && [2, 4, 6].includes(i) ? 0 : 2, credentials: [{ keyId: r.uuid(), type: i % 3 === 1 ? 'certificate' : 'secret', startDateTime: at(long ? 200 : soon ? 345 : started), endDateTime: at(long ? -900 : soon ? -(9 + i * 4) : started - 364 < -31 ? started - 364 : -120) }] });
-    const broad = has('APP-004') ? ({ 1: ['User.ReadWrite.All'], 2: ['Sites.Read.All', 'Mail.Read'], 6: ['Mail.ReadWrite'], 7: ['Sites.FullControl.All'] } as Record<number, string[]>)[i] ?? [] : [];
+    const broad = has('APP-004') && !(past && i === 7) ? ({ 1: ['User.ReadWrite.All'], 2: ['Sites.Read.All', 'Mail.Read'], 6: ['Mail.ReadWrite'], 7: ['Sites.FullControl.All'] } as Record<number, string[]>)[i] ?? [] : [];
     servicePrincipals.push({ id: spId, appId, displayName, publisher: p.name, verifiedPublisher: false, microsoftFirstParty: false, accountEnabled: true, applicationPermissions: ['User.Read.All', ...broad], tenantWideScopes: ['User.Read'] });
   });
   for (const [displayName, scope] of [['Quill Meeting Notes', 'Mail.Read'], ['SwiftSign', 'Files.ReadWrite.All'], ['Planline', 'Calendars.Read']] as const)
@@ -130,7 +130,10 @@ export function generateDatasets(p: DemoProfile, now: Date, step = HISTORY_STEPS
     const guestIds = guests.slice(start, start + nGuests).filter((g) => g.externalUserState === 'Accepted').map((g) => g.id);
     const labelled = !has('DG-001') || label || (guestIds.length > 0 && !has('DG-002'));
     const url = base_url + displayName.toLowerCase().replace(/[^a-z0-9]+/g, '');
-    const inside = some(members, Math.max(2, count - guestIds.length), p.seed * 31 + i), ownerIds = orphan ? [] : inside.slice(0, 2), memberIds = [...inside, ...guestIds];
+    const inside = some(members, Math.max(2, count - guestIds.length), p.seed * 31 + i), ownerIds = orphan ? [] : inside.slice(0, 2);
+    // The current step has a few joiners and leavers, so that there is something to compare with.
+    const outside = members.find((u, k) => k > 20 + i && u.accountEnabled && !inside.includes(u.id));
+    const memberIds = [...(past && i % 4 === 1 ? inside.slice(0, Math.max(2, inside.length - 2)) : inside), ...(past && i % 5 === 3 && outside ? [outside.id] : []), ...guestIds];
     groups.push({ id, displayName, visibility: pub ? 'Public' : 'Private', ownerCount: ownerIds.length, memberCount: memberIds.length, memberIds, ownerIds, guestIds, sensitivityLabel: labelled ? (i % 3 ? 'Internal' : 'Confidential') : null, isTeam: r.chance(0.7) });
     siteUsage.push({ id: siteId, name: displayName, url, owner: has('SP-006') && (orphan || i % 9 === 4) ? null : `${displayName} Owners`, lastActivity: at(idle && has('SP-005') ? idleFor : last), fileCount: files, storageBytes: files * r.int(200_000, 900_000), template: 'Group' });
     siteSharing.push({ siteId, siteName: displayName, siteUrl: url, groupId: id, anonymousItems: has('SP-009') ? anon : 0, organisationItems: has('SP-010') ? org : 0, itemsScanned: Math.min(files, 200) });

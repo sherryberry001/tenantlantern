@@ -2,22 +2,25 @@ import { CONTROL_BY_ID, DATASETS, fixLeverage } from '@lantern/core';
 import { Empty, Notice, PageHeader } from '@lantern/ui';
 import { Waypoints } from 'lucide-react';
 import { AccessView } from '@/components/access-view';
+import { ChangesView } from '@/components/changes-view';
 import { RiskMap } from '@/components/risk-map';
 import { DataGaps, Tabs } from '@/components/shared';
+import { datasetsOf, history } from '@/server/repo';
 import { loadTenant, NoAssessment } from '@/server/view';
 
 export const metadata = { title: 'Intelligence graph' };
-export default async function Graph({ params, searchParams }: { params: Promise<{ tenantId: string }>; searchParams: Promise<{ risk?: string; view?: string; type?: string; q?: string; from?: string }> }) {
-  const v = await loadTenant(params), sp = await searchParams, { risk } = sp, g = v.graph, access = sp.view === 'access';
+export default async function Graph({ params, searchParams }: { params: Promise<{ tenantId: string }>; searchParams: Promise<{ risk?: string; view?: string; type?: string; q?: string; from?: string; show?: string; with?: string }> }) {
+  const v = await loadTenant(params), sp = await searchParams, { risk } = sp, g = v.graph, access = sp.view === 'access', changed = sp.view === 'changes';
   if (!v.latest || !g || !v.datasets) return <NoAssessment c={v.c} jobId={v.jobId} />;
+  const earlier = changed ? await v.c.run(async (tx) => { const [, p] = await history(tx, 2); return p ? { at: p.assessedAt, datasets: await datasetsOf(tx, p.id) } : null; }) : null;
   const titles = Object.fromEntries([...CONTROL_BY_ID].map(([id, c]) => [id, c.title])), sources = Object.fromEntries(Object.entries(DATASETS).map(([k, d]) => [k, d.label]));
   return (
     <>
-      <PageHeader title="Intelligence graph" lead={access ? 'Who reaches what through teams, groups and roles, and why.' : 'Where separate weaknesses meet, why the combination matters, and which single fix breaks it.'} />
-      <Tabs base={`${v.base}/graph`} current={access ? 'access' : 'risks'} items={[{ key: 'risks', label: 'Risks' }, { key: 'access', label: 'Access' }]} />
-      {access ? <>
+      <PageHeader title="Intelligence graph" lead={changed ? 'Who and what got more or less access since the assessment before.' : access ? 'Who reaches what through teams, groups and roles, and why.' : 'Where separate weaknesses meet, why the combination matters, and which single fix breaks it.'} />
+      <Tabs base={`${v.base}/graph`} current={changed ? 'changes' : access ? 'access' : 'risks'} items={[{ key: 'risks', label: 'Risks' }, { key: 'access', label: 'Access' }, { key: 'changes', label: 'Changes' }]} />
+      {changed ? <ChangesView before={earlier} after={{ at: v.now, datasets: v.datasets }} base={v.base} /> : access ? <>
         <DataGaps a={v.latest.assessment} keys={['users', 'roleAssignments', 'servicePrincipals', 'groups', 'siteSharing']} />
-        <AccessView datasets={v.datasets} base={v.base} type={sp.type} q={sp.q} from={sp.from} />
+        <AccessView datasets={v.datasets} base={v.base} type={sp.type} q={sp.q} from={sp.from} show={sp.show} other={sp.with} />
         <div className="mt-4"><Notice>This is access through teams, Microsoft 365 groups and roles. Folders, files and SharePoint groups can have their own permissions, and Lantern does not read those. A team or group normally has a SharePoint site that its owners and members can open.</Notice></div>
       </> : <>
       <DataGaps a={v.latest.assessment} keys={['users', 'mfaRegistration', 'roleAssignments', 'applications', 'servicePrincipals', 'riskyUsers', 'groups', 'siteSharing', 'skus']} />

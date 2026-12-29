@@ -139,8 +139,8 @@ export async function savePrices(tenantId: string, currency: string, prices: Rec
     await patch(tx, c, (s) => ({ ...s, currency: cur, prices: list }), 'Licence prices');
   });
 }
-export async function saveNotifications(tenantId: string, v: { newFindings: boolean; expiringCredentials: boolean; failedJobs: boolean }): Promise<Result> {
-  return act(tenantId, 'admin', async (tx, c) => { const n = z.object({ newFindings: z.boolean(), expiringCredentials: z.boolean(), failedJobs: z.boolean() }).parse(v); await patch(tx, c, (s) => ({ ...s, notify: n }), 'Notifications'); });
+export async function saveNotifications(tenantId: string, v: { newFindings: boolean; accessChanges: boolean; expiringCredentials: boolean; failedJobs: boolean }): Promise<Result> {
+  return act(tenantId, 'admin', async (tx, c) => { const n = z.object({ newFindings: z.boolean(), accessChanges: z.boolean(), expiringCredentials: z.boolean(), failedJobs: z.boolean() }).parse(v); await patch(tx, c, (s) => ({ ...s, notify: n }), 'Notifications'); });
 }
 export async function saveTiers(tenantId: string, tiers: string[]): Promise<Result> {
   return act(tenantId, 'admin', async (tx, c) => {

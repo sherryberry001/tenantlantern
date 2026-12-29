@@ -1,9 +1,9 @@
 import 'server-only';
-import { compareResults, CONTROL_BY_ID, ENGINE_VERSION, runAssessment, summarise, type Datasets } from '@lantern/core';
+import { accessChanges, compareResults, CONTROL_BY_ID, ENGINE_VERSION, runAssessment, summarise, type Datasets } from '@lantern/core';
 import { and, eq, inArray, lt } from 'drizzle-orm';
 import { inTenant, type Db } from '@/db/client';
 import { assessments, remediation, remediationEvents, results, tenants } from '@/db/schema';
-import { latest, notify, settingsOf } from './repo';
+import { datasetsOf, latest, notify, settingsOf } from './repo';
 
 export interface Scope { workspaceId: string; tenantId: string }
 
@@ -50,6 +50,9 @@ export async function storeAssessment(db: Db, scope: Scope, datasets: Datasets, 
       const names = (xs: typeof changes) => xs.slice(0, 3).map((c) => CONTROL_BY_ID.get(c.controlId)!.title).join(', ') + (xs.length > 3 ? ` and ${xs.length - 3} more` : '');
       if (fresh.length && on.newFindings !== false) await notify(tx, { tenantId, kind: 'finding', title: `${fresh.length} new or worse ${fresh.length === 1 ? 'finding' : 'findings'}`, body: names(fresh), href: `${base}/history` });
       if (fixed.length) await notify(tx, { tenantId, kind: 'resolved', title: `${fixed.length} ${fixed.length === 1 ? 'finding' : 'findings'} resolved`, body: names(fixed), href: `${base}/history` });
+      const evidence = on.accessChanges === false ? null : await datasetsOf(tx, prev.assessment.id);
+      const first = evidence ? accessChanges(evidence, datasets).changes.filter((c) => c.priority === 'high') : [];
+      if (first.length) await notify(tx, { tenantId, kind: 'access', title: `${first.length} access ${first.length === 1 ? 'change' : 'changes'} to look at`, body: first.slice(0, 3).map((c) => `${c.what}: ${c.who}`).join(', ') + (first.length > 3 ? ` and ${first.length - 3} more` : ''), href: `${base}/graph?view=changes` });
       const cred = list.find((r) => r.controlId === 'APP-003' && r.status === 'FAIL');
       if (cred && on.expiringCredentials !== false) await notify(tx, { tenantId, kind: 'credential', title: 'Application credentials expire soon', body: cred.affected.map((x) => x.name).slice(0, 4).join(', '), href: `${base}/findings/APP-003` });
     }

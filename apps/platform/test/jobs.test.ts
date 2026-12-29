@@ -57,6 +57,15 @@ describe('worker', () => {
     const w = await workspace(c, 1), row = { tenantId: w.tenants[0]!.id, trigger: 'manual' as const };
     await c.db.insert(jobs).values(row); await expect(c.db.insert(jobs).values(row)).rejects.toThrow(); await c.db.delete(jobs);
   });
+  it('tells people about access changes to look at, unless they turned it off', async () => {
+    const more = () => { const d = data(); d.roleAssignments.data = [...d.roleAssignments.data!, { id: 'n', principalId: 'p', principalName: 'New Admin', principalType: 'user', roleId: 'r', roleName: 'Exchange Administrator', scope: '/' }]; return d; };
+    for (const off of [false, true]) {
+      const w = await workspace(c, 1), s = w.scope(0); if (off) await c.db.update(tenants).set({ settings: { notify: { accessChanges: false } } }).where(eq(tenants.id, s.tenantId));
+      await storeAssessment(c.db, s, data(), NOW, 'manual'); await storeAssessment(c.db, s, more(), later(60_000), 'manual');
+      const got = (await inTenant(c.db, s, (tx) => tx.select().from(notifications))).filter((n) => n.kind === 'access'); expect(got).toHaveLength(off ? 0 : 1);
+      if (!off) expect(got[0]).toMatchObject({ title: '1 access change to look at', body: 'Role given: New Admin', href: `/t/${s.tenantId}/graph?view=changes` });
+    }
+  });
   it('never gives a live tenant demo data', async () => {
     const w = await workspace(c, 1), tenantId = w.tenants[0]!.id;
     await c.db.update(tenants).set({ mode: 'live', entraTenantId: '11111111-1111-4111-8111-111111111111' }).where(eq(tenants.id, tenantId));

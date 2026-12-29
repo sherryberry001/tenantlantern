@@ -28,7 +28,7 @@ Open <http://localhost:3200>. All organisations and people in the demo are made 
 
 ## What it does
 
-- **Intelligence graph.** Links users, roles, groups, sites and apps, and finds weaknesses that meet in one place. Shows the evidence and which fix breaks the chain. The Access view answers who reaches what through teams, groups and roles.
+- **Intelligence graph.** Links users, roles, groups, sites and apps, and finds weaknesses that meet in one place. Shows the evidence and which fix breaks the chain. The Access view answers who reaches what through teams, groups and roles, what to hand over when someone leaves, and how two people differ. The Changes view shows who got more or less access since last time.
 - **Honest results.** Data that could not be read gives Unknown, never Pass. Every score shows its calculation and its coverage.
 - **Copilot readiness.** What to tidy up before more people get Copilot.
 - **Remediation.** Owner, due date, approval by someone else, risk acceptance with an end date. A finding is resolved only when a new assessment passes.

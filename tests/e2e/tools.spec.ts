@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { BRIGHTWATER, open, toast } from './helpers';
+import { BRIGHTWATER, KESTREL, open, toast } from './helpers';
 
 test('tables filter, sort, page and export', async ({ page }) => {
   await open(page, `${BRIGHTWATER}/identity`);
@@ -33,6 +33,13 @@ test('the access view answers for a person, a team and back', async ({ page }) =
   await expect(page.getByRole('heading', { level: 2, name: teamName })).toBeVisible(); await page.getByRole('searchbox', { name: 'Search this table' }).fill(name); await expect(page.locator('tbody tr').first()).toContainText('Member');
   await page.getByRole('searchbox', { name: 'Search teams and groups' }).fill('zzzz'); await page.getByRole('button', { name: 'Find' }).click(); await expect(page.getByText('Nothing matches.', { exact: true })).toBeVisible(); await expect(page.getByRole('heading', { level: 2, name: teamName })).toBeVisible();
   await open(page, `${BRIGHTWATER}/graph?view=access&from=user:nobody`); await expect(page.getByText('That object is not in the latest assessment.')).toBeVisible();
+});
+test('changes, leaving and comparing people', async ({ page }) => {
+  await open(page, `${KESTREL}/graph?view=changes`); await page.getByLabel('Filter by change').selectOption('Role given'); const who = page.locator('tbody tr').first().getByRole('link'), name = (await who.textContent())!; await who.click();
+  await expect(page.getByRole('heading', { level: 2, name })).toBeVisible(); await page.getByRole('link', { name: 'If they leave' }).click(); await expect(page.getByRole('heading', { name: 'Remove roles' })).toBeVisible();
+  await page.getByRole('link', { name: 'Compare', exact: true }).click(); await expect(page.getByText('Choose a second person in the list.')).toBeVisible();
+  const other = page.locator('section').filter({ hasText: 'Compare with' }).locator('ul a').first(), label = (await other.locator('span').first().textContent())!; await other.click();
+  await expect(page.getByText(`compared with ${label}`)).toBeVisible(); await page.getByRole('link', { name: 'Swap' }).click(); await expect(page.getByRole('heading', { level: 2, name: label })).toBeVisible();
 });
 test('the licence calculator updates and saves prices', async ({ page }) => {
   await open(page, `${BRIGHTWATER}/licences`); const price = page.getByLabel(/^Price for/).first(), row = page.locator('tbody tr').first();

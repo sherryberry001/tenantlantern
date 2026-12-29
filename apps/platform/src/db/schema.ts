@@ -13,7 +13,7 @@ export interface TenantSettings {
   currency?: string;
   tiers?: PermissionTier[];
   retentionDays?: number;
-  notify?: { newFindings?: boolean; expiringCredentials?: boolean; failedJobs?: boolean };
+  notify?: { newFindings?: boolean; expiringCredentials?: boolean; failedJobs?: boolean; accessChanges?: boolean };
   /** Demo tenants only: controls the visitor has fixed in the simulated environment. */
   demoFixes?: string[];
 }

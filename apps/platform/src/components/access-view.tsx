@@ -1,4 +1,4 @@
-import { accessObjects, accessOf, type AccessStart, type Datasets, mapPart, widestAccess } from '@lantern/core';
+import { accessObjects, accessOf, type AccessStart, type AccessView as View, comparePeople, type Datasets, leaverPlan, mapPart, widestAccess } from '@lantern/core';
 import { Button, buttonClass, cn, fieldClass, Notice, Panel, Pill } from '@lantern/ui';
 import { Search } from 'lucide-react';
 import Link from 'next/link';
@@ -9,23 +9,27 @@ const TYPES: [AccessStart, string][] = [['user', 'People'], ['guest', 'Guests'],
 const ASK: Record<AccessStart, string> = { user: 'What this person reaches', guest: 'What this guest reaches', group: 'Who reaches this', role: 'Who has this role', app: 'What this application reaches' };
 const LIMIT = 50, MAX_ROWS = 5000;
 
-export function AccessView({ datasets, base, type, q, from }: { datasets: Datasets; base: string; type?: string; q?: string; from?: string }) {
+export function AccessView({ datasets, base, type, q, from, show, other }: { datasets: Datasets; base: string; type?: string; q?: string; from?: string; show?: string; other?: string }) {
   const all = accessObjects(datasets), view = from ? accessOf(datasets, from) : null, kind = TYPES.find(([k]) => k === type)?.[0] ?? view?.start.type ?? 'user';
-  const url = (x: { type?: string; q?: string; from?: string }) => `${base}/graph?${new URLSearchParams(Object.entries({ view: 'access', ...x }).filter((e): e is [string, string] => !!e[1]))}`;
-  const needle = (q ?? '').trim().toLowerCase(), found = all.filter((o) => o.type === kind && (!needle || `${o.label} ${o.detail}`.toLowerCase().includes(needle)));
+  const isPerson = view?.start.type === 'user' || view?.start.type === 'guest', mode = isPerson && (show === 'leave' || show === 'compare') ? show : undefined, comparing = mode === 'compare';
+  const second = comparing && other !== from ? all.find((o) => o.id === other && (o.type === 'user' || o.type === 'guest')) : undefined, types = comparing ? TYPES.slice(0, 2) : TYPES;
+  const url = (x: { type?: string; q?: string; from?: string; show?: string; with?: string }) => `${base}/graph?${new URLSearchParams(Object.entries({ view: 'access', ...x }).filter((e): e is [string, string] => !!e[1]))}`;
+  const needle = (q ?? '').trim().toLowerCase(), found = all.filter((o) => o.type === kind && !(comparing && o.id === from) && (!needle || `${o.label} ${o.detail}`.toLowerCase().includes(needle)));
   const part = view && mapPart(view), known = new Set(all.map((o) => o.id));
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-[19rem_minmax(0,1fr)]">
-      <Panel title="Start from" bodyClass="p-2.5" className={cn('self-start', view && 'max-xl:order-last')}>
-        <nav aria-label="Kind of object" className="mb-2.5 flex flex-wrap gap-1">{TYPES.map(([k, l]) => <Link key={k} href={url({ type: k, from: view?.start.id })} aria-current={k === kind ? 'true' : undefined} className={buttonClass(k === kind ? 'secondary' : 'ghost', 'h-7 px-2 text-xs')}>{l}</Link>)}</nav>
-        <form action={`${base}/graph`} className="mb-2 flex gap-1.5"><input type="hidden" name="view" value="access" /><input type="hidden" name="type" value={kind} />{view && <input type="hidden" name="from" value={view.start.id} />}
+      <Panel title={comparing ? 'Compare with' : 'Start from'} bodyClass="p-2.5" className={cn('self-start', view && !(comparing && !second) && 'max-xl:order-last')}>
+        <nav aria-label="Kind of object" className="mb-2.5 flex flex-wrap gap-1">{types.map(([k, l]) => <Link key={k} href={url({ type: k, from: view?.start.id, show: mode, with: second?.id })} aria-current={k === kind ? 'true' : undefined} className={buttonClass(k === kind ? 'secondary' : 'ghost', 'h-7 px-2 text-xs')}>{l}</Link>)}</nav>
+        <form action={`${base}/graph`} className="mb-2 flex gap-1.5"><input type="hidden" name="view" value="access" /><input type="hidden" name="type" value={kind} />{view && <input type="hidden" name="from" value={view.start.id} />}{mode && <input type="hidden" name="show" value={mode} />}{second && <input type="hidden" name="with" value={second.id} />}
           <label className="relative min-w-0 flex-1"><span className="sr-only">Search {TYPES.find(([k]) => k === kind)![1].toLowerCase()}</span><Search className="absolute top-2 left-2.5 size-4 text-ink-3" /><input key={`${kind}${q}`} type="search" name="q" defaultValue={q} placeholder="Search" className={cn(fieldClass, 'pl-8')} /></label><Button type="submit">Find</Button></form>
-        <ul className="max-h-72 overflow-y-auto xl:max-h-[34rem]">{found.slice(0, LIMIT).map((o) => <li key={o.id}><Link href={url({ type: kind, q, from: o.id })} aria-current={o.id === view?.start.id ? 'true' : undefined} className={cn('block rounded-md px-2.5 py-1.5 text-sm hover:bg-hover', o.id === view?.start.id && 'bg-accent-soft')}><span className="block truncate font-medium">{o.label}</span><span className="block truncate text-xs text-ink-3">{o.detail}</span></Link></li>)}</ul>
+        <ul className="max-h-72 overflow-y-auto xl:max-h-[34rem]">{found.slice(0, LIMIT).map((o) => <li key={o.id}><Link href={comparing ? url({ type: kind, q, from, show: mode, with: o.id }) : url({ type: kind, q, from: o.id, show: o.type === 'user' || o.type === 'guest' ? mode : undefined })} aria-current={o.id === (comparing ? second?.id : view?.start.id) ? 'true' : undefined} className={cn('block rounded-md px-2.5 py-1.5 text-sm hover:bg-hover', o.id === (comparing ? second?.id : view?.start.id) && 'bg-accent-soft')}><span className="block truncate font-medium">{o.label}</span><span className="block truncate text-xs text-ink-3">{o.detail}</span></Link></li>)}</ul>
         {!found.length && <p className="p-2 text-sm text-ink-2">Nothing matches.</p>}
         {found.length > LIMIT && <p className="px-2.5 pt-2 text-xs text-ink-3">Showing {LIMIT} of {found.length.toLocaleString('en-US')}. Search to narrow the list.</p>}
       </Panel>
       {view && part ? <div className="min-w-0 space-y-4">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1"><h2 className="text-xl font-semibold">{view.start.label}</h2><p className="text-ink-2">{ASK[view.start.type]}</p><Link href={url({ type: kind })} className="ml-auto text-sm text-ink-2 hover:underline">Clear</Link></div>
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1"><h2 className="text-xl font-semibold">{view.start.label}</h2><p className="text-ink-2">{mode === 'leave' ? 'What to hand over and remove' : comparing ? (second ? `compared with ${second.label}` : 'Choose who to compare with') : ASK[view.start.type]}</p><Link href={url({ type: kind })} className="ml-auto text-sm text-ink-2 hover:underline">Clear</Link></div>
+        {isPerson && <nav aria-label="Questions about this person" className="flex flex-wrap gap-1">{([[undefined, 'Access'], ['leave', 'If they leave'], ['compare', 'Compare']] as const).map(([k, l]) => <Link key={l} href={url({ from, show: k })} aria-current={mode === k ? 'true' : undefined} className={buttonClass(mode === k ? 'secondary' : 'ghost')}>{l}</Link>)}</nav>}
+        {mode === 'leave' ? <Leaving datasets={datasets} id={view.start.id} url={url} /> : comparing ? (second ? <Compared datasets={datasets} a={view.start} b={second} url={url} known={known} /> : <p className="rounded-lg border bg-surface p-4 text-sm text-ink-2">Choose a second person in the list. You see what only one of them reaches, and what they share.</p>) : <>
         {view.gaps.length > 0 && <Notice tone="medium" title="This answer is not complete">{view.gaps.map((x) => <span key={x} className="block">{x}</span>)}</Notice>}
         {view.notes.length > 0 && <Notice title="Good to know">{view.notes.map((x) => <span key={x} className="block">{x}</span>)}</Notice>}
         {part.edges.length > 0 && <div className="overflow-hidden rounded-lg border bg-sunken">
@@ -34,9 +38,38 @@ export function AccessView({ datasets, base, type, q, from }: { datasets: Datase
         </div>}
         <DataTable key={`t${view.start.id}`} name="access" empty="Nothing matches these filters." columns={[{ key: 'name', label: 'Name' }, { key: 'type', label: 'Type', filter: true }, { key: 'access', label: 'Access', filter: true }, { key: 'how', label: 'Why', filter: true }]}
           rows={view.rows.slice(0, MAX_ROWS).map((r) => ({ id: r.id, href: r.start && known.has(r.start) ? url({ from: r.start }) : undefined, sub: r.detail, cells: { name: r.name, type: r.type, access: r.access, how: r.how } }))} />
+        </>}
       </div> : <Start datasets={datasets} url={url} missing={!!from} />}
     </div>
   );
+}
+
+type Url = (x: { from?: string; show?: string; with?: string }) => string;
+const Gaps = ({ gaps }: { gaps: string[] }) => gaps.length > 0 && <Notice tone="medium" title="This answer is not complete">{gaps.map((x) => <span key={x} className="block">{x}</span>)}</Notice>;
+
+function Leaving({ datasets, id, url }: { datasets: Datasets; id: string; url: Url }) {
+  const p = leaverPlan(datasets, id)!, SHOW = 8;
+  return <>
+    <Gaps gaps={p.gaps} />
+    {p.steps.length ? <ol className="divide-y rounded-lg border bg-surface">{p.steps.map((s, i) => <li key={s.title} className="flex gap-3 p-4">
+      <span className="grid size-6 shrink-0 place-items-center rounded-full bg-muted-soft text-xs font-medium">{i + 1}</span>
+      <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-medium">{s.title}</h3>{s.urgent && <Pill tone="high">First</Pill>}</div><p className="mt-0.5 text-sm text-ink-2">{s.why}</p>
+        {s.items.length > 0 && <Items items={s.items.slice(0, SHOW)} url={url} />}{s.items.length > SHOW && <details className="mt-1 text-sm"><summary className="cursor-pointer text-accent">Show {s.items.length - SHOW} more</summary><Items items={s.items.slice(SHOW)} url={url} /></details>}</div></li>)}</ol>
+      : <p className="rounded-lg border bg-surface p-4 text-sm text-ink-2">Nothing to hand over in the collected data.</p>}
+    <Notice title="Check these yourself">Lantern does not read the mailbox, OneDrive files, Power Automate flows, owned applications, registered devices or roles that can be activated. It changes nothing in your tenant.</Notice>
+  </>;
+}
+const Items = ({ items, url }: { items: { name: string; start: string | null; detail?: string }[]; url: Url }) => <ul className="mt-1.5 grid gap-x-6 text-sm sm:grid-cols-2">{items.map((x, i) => <li key={i} className="min-w-0 py-1">{x.start ? <Link href={url({ from: x.start })} className="inline-block py-0.5 font-medium hover:underline">{x.name}</Link> : <span className="font-medium">{x.name}</span>}{x.detail && <span className="text-ink-3"> {x.detail}</span>}</li>)}</ul>;
+
+function Compared({ datasets, a, b, url, known }: { datasets: Datasets; a: View['start']; b: View['start']; url: Url; known: Set<string> }) {
+  const c = comparePeople(datasets, a.id, b.id)!, n = (d: string) => c.rows.filter((r) => r.difference === d).length, same = a.label === b.label, first = same ? a.detail : a.label, other = same ? b.detail : b.label;
+  const say = { 'Only first': `Only ${first}`, 'Only second': `Only ${other}`, 'Different level': 'Different level', Same: 'Same' };
+  return <>
+    <Gaps gaps={c.gaps} />
+    <p className="text-sm text-ink-2">{first} reaches {n('Only first')} that {other} does not. {other} reaches {n('Only second')} that {first} does not. They share {n('Same') + n('Different level')}. <Link href={url({ from: b.id, show: 'compare', with: a.id })} className="text-accent underline">Swap</Link></p>
+    <DataTable key={`${a.id}${b.id}`} name="compare-access" empty="Neither of them reaches anything in the collected data." columns={[{ key: 'name', label: 'Name' }, { key: 'type', label: 'Type', filter: true }, { key: 'a', label: first }, { key: 'b', label: other }, { key: 'difference', label: 'Difference', filter: true }]}
+      rows={c.rows.slice(0, MAX_ROWS).map((r) => ({ id: r.id, href: r.start && known.has(r.start) ? url({ from: r.start }) : undefined, cells: { name: r.name, type: r.type, a: r.a, b: r.b, difference: say[r.difference] } }))} />
+  </>;
 }
 
 function Start({ datasets, url, missing }: { datasets: Datasets; url: (x: { from: string }) => string; missing: boolean }) {

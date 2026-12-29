@@ -6,6 +6,8 @@ export * from './engine';
 export * from './scoring';
 export * from './risk-graph';
 export * from './access';
+export * from './access-changes';
+export * from './access-person';
 export * from './licensing';
 export * from './compare';
 export * from './scripts';

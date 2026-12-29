@@ -7,6 +7,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 ### Added
 
 - Access view in the intelligence graph: choose a person, guest, team, role or application and see who reaches what, and why. Run a new assessment to fill it, since earlier ones hold no member lists
+- Changes view: roles, team members, guests, application access, credentials, policies and MFA that changed between the two latest assessments, with a notification for the ones to look at first
+- If they leave: what to hand over and remove when a person leaves
+- Compare: what two people reach, side by side
 - Two guides: small problems that meet, and unknown is not a pass
 
 ### Fixed
