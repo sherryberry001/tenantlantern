@@ -1,18 +1,18 @@
 'use server';
-import { CONTROL_BY_ID, TIERS, type PermissionTier } from '@lantern/core';
+import { CONTROL_BY_ID, ownerReview, TIERS, type PermissionTier } from '@lantern/core';
 import { and, eq, isNull, lt, sql } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { inWorkspace, type Tx } from '@/db/client';
-import { assessments, jobs, notifications, remediation, remediationEvents, schedules, tenantAccess, tenants, users, workspaces, type TenantSettings, type WorkStatus } from '@/db/schema';
+import { accessReviews, assessments, jobs, notifications, remediation, remediationEvents, schedules, tenantAccess, tenants, users, workspaces, type TenantSettings, type WorkStatus } from '@/db/schema';
 import { config, isDemo } from './config';
 import { getDb } from './db';
 import { nextRun } from './jobs';
 import { log, reason } from './log';
 import { allow } from './rate-limit';
-import { activeJob, audit, latest, saveSettings } from './repo';
+import { activeJob, audit, datasetsOf, latest, saveSettings, settingsOf } from './repo';
 import { checkTransition, WORK_LABEL } from './roles';
 import { need, Refused, requireTenant, requireViewer, session, type TenantContext } from './session';
 import type { Role } from '@/db/schema';
@@ -119,6 +119,39 @@ export async function simulateFix(tenantId: string, controlId: string, fixed: bo
   });
 }
 
+/* ---------- Access reviews ---------- */
+async function reviewOf(tx: Tx, c: TenantContext, owner: string) {
+  const l = await latest(tx), d = l && (await datasetsOf(tx, l.assessment.id)), r = d && ownerReview(d, z.string().max(100).parse(owner), l.assessment.assessedAt, settingsOf(c.tenant.settings).inactiveUserDays);
+  if (!r) throw new Refused('That person owns nothing in the latest assessment, or cannot sign in.');
+  return r;
+}
+/** Lantern sends nothing. This only remembers that someone did. A new round forgets the earlier answers, a new date does not send again. */
+export async function markReviewSent(tenantId: string, owner: string, due: string): Promise<Result> {
+  return act(tenantId, 'analyst', async (tx, c) => {
+    const dueDate = Day.parse(due), r = await reviewOf(tx, c, owner), now = new Date();
+    if (dueDate < today()) throw new Refused('Choose a date from today and on.');
+    const [old] = await tx.select().from(accessReviews).where(eq(accessReviews.owner, r.owner.id)), waiting = !!old?.sentAt && !old.answeredAt, v = { ownerName: r.owner.name, sentAt: waiting ? old.sentAt : now, dueDate, answeredAt: null, remove: [], keep: 0, unclear: 0, unanswered: 0, updatedAt: now };
+    await tx.insert(accessReviews).values({ tenantId: c.tenant.id, owner: r.owner.id, ...v }).onConflictDoUpdate({ target: [accessReviews.tenantId, accessReviews.owner], set: v });
+    await audit(tx, entry(c, waiting ? 'review.date_changed' : 'review.sent', r.owner.name));
+  });
+}
+/** Keeps the numbers and who to remove. The file and the comments never leave the browser. */
+export async function saveReviewAnswers(tenantId: string, owner: string, input: { remove: string[]; keep: number; unclear: number; unanswered: number }): Promise<Result> {
+  return act(tenantId, 'analyst', async (tx, c) => {
+    const Count = z.number().int().min(0), v = z.object({ remove: z.array(z.string().max(100)).max(50_000), keep: Count, unclear: Count, unanswered: Count }).parse(input), r = await reviewOf(tx, c, owner), now = new Date();
+    const current = new Set(r.spaces.flatMap((s) => s.people.map((p) => `${s.id.slice(6)}/${p.id}`))), remove = [...new Set(v.remove)];
+    if (remove.some((k) => !current.has(k)) || remove.length + v.keep + v.unclear + v.unanswered !== current.size) throw new Refused('The access has changed since you opened the file. Reload the page and choose the file again.');
+    if (remove.length + v.keep === 0) throw new Refused('There is no clear answer to save.');
+    // A no from earlier in this round stays, also when the person is already gone from the list.
+    const [old] = await tx.select().from(accessReviews).where(eq(accessReviews.owner, r.owner.id)), set = { ownerName: r.owner.name, answeredAt: now, remove: [...remove, ...(old?.remove ?? []).filter((k) => !current.has(k))], keep: v.keep, unclear: v.unclear, unanswered: v.unanswered, updatedAt: now };
+    await tx.insert(accessReviews).values({ tenantId: c.tenant.id, owner: r.owner.id, ...set }).onConflictDoUpdate({ target: [accessReviews.tenantId, accessReviews.owner], set });
+    await audit(tx, entry(c, 'review.answered', `${r.owner.name}: ${remove.length} to remove, ${v.keep} to keep`));
+  });
+}
+export async function clearReview(tenantId: string, owner: string): Promise<Result> {
+  return act(tenantId, 'analyst', async (tx, c) => { const [r] = await tx.delete(accessReviews).where(eq(accessReviews.owner, z.string().max(100).parse(owner))).returning(); if (r) await audit(tx, entry(c, 'review.cleared', r.ownerName)); });
+}
+
 /* ---------- Settings ---------- */
 const Num = (min: number, max: number, label: string) => z.coerce.number({ error: `${label} must be a number.` }).int().min(min, `${label} must be at least ${min}.`).max(max, `${label} can be at most ${max}.`);
 const patch = async (tx: Tx, c: TenantContext, fn: (s: TenantSettings) => TenantSettings, detail: string) => {
@@ -178,7 +211,7 @@ export async function deleteData(tenantId: string, scope: 'assessments' | 'tenan
     if (confirm !== c.tenant.name) throw new Refused('Type the tenant name exactly to confirm.');
     if (isDemo() && scope === 'tenant') throw new Refused('Demo tenants cannot be removed. Reset the demo instead.');
     if (await activeJob(tx)) throw new Refused('Wait until the running assessment is done.');
-    if (scope === 'assessments') { await tx.delete(assessments); await tx.delete(notifications); await audit(tx, entry(c, 'data.assessments_deleted')); }
+    if (scope === 'assessments') { await tx.delete(assessments); await tx.delete(accessReviews); await tx.delete(notifications); await audit(tx, entry(c, 'data.assessments_deleted')); }
     else gone = true;
   });
   if (!gone) return r;

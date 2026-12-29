@@ -29,6 +29,16 @@ Nobody can set a finding to resolved. That happens when a later assessment passe
 
 Accepted risks and false positives still count in the score, because the setting in the tenant is unchanged.
 
+## Access reviews
+
+Open **Intelligence graph**, then **Reviews**.
+
+1. Choose an owner. Download the list and send it with the message. Lantern sends nothing.
+2. Choose a date and **Mark as sent**. After that date the owner is shown as late, with a reminder to copy.
+3. Open the answered list and choose **Save the answers**. The file and the comments stay in your browser. Lantern keeps the counts and who to remove.
+4. Read the script and run it yourself, with `-WhatIf` first.
+5. Run an assessment. The review is done when the access is gone from the collected data. Data that could not be read never counts as gone.
+
 ## Generated scripts
 
 **PowerShell studio** has scripts for some controls. Lantern never runs them. Read the script, run it with `-WhatIf`, and only then for real. The generated Conditional Access policies start in report-only mode.

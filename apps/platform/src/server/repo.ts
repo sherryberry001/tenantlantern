@@ -1,9 +1,9 @@
 import 'server-only';
-import type { ControlResult, Datasets } from '@lantern/core';
+import type { ControlResult, Datasets, ReviewRecord } from '@lantern/core';
 import { DEFAULT_SETTINGS } from '@lantern/core';
 import { and, count, desc, eq, isNull, sql } from 'drizzle-orm';
 import type { Tx } from '@/db/client';
-import { assessments, auditLog, jobs, notifications, remediation, remediationEvents, results, schedules, tenants, type TenantSettings } from '@/db/schema';
+import { accessReviews, assessments, auditLog, jobs, notifications, remediation, remediationEvents, results, schedules, tenants, type TenantSettings } from '@/db/schema';
 
 /* Every function takes a transaction from requireTenant().run or inTenant, so row level security applies. */
 export type AssessmentMeta = Omit<typeof assessments.$inferSelect, 'datasets'>;
@@ -27,6 +27,9 @@ export async function latest(tx: Tx) {
 }
 export const workItems = (tx: Tx) => tx.select().from(remediation);
 export const events = (tx: Tx, controlId: string) => tx.select().from(remediationEvents).where(eq(remediationEvents.controlId, controlId)).orderBy(desc(remediationEvents.id)).limit(100);
+export async function reviews(tx: Tx): Promise<ReviewRecord[]> {
+  return (await tx.select().from(accessReviews)).map((r) => ({ owner: r.owner, ownerName: r.ownerName, sentAt: r.sentAt?.toISOString() ?? null, dueDate: r.dueDate, answeredAt: r.answeredAt?.toISOString() ?? null, remove: r.remove, keep: r.keep, unclear: r.unclear, unanswered: r.unanswered }));
+}
 export const recentNotifications = (tx: Tx) => tx.select().from(notifications).orderBy(desc(notifications.id)).limit(20);
 export const unreadCount = async (tx: Tx) => (await tx.select({ n: count() }).from(notifications).where(isNull(notifications.readAt)))[0]!.n;
 export const jobHistory = (tx: Tx) => tx.select().from(jobs).orderBy(desc(jobs.createdAt)).limit(30);

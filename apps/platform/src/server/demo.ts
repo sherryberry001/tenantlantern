@@ -1,9 +1,9 @@
 import 'server-only';
-import type { Datasets } from '@lantern/core';
+import { type Datasets, ownerReview, reviewOverview } from '@lantern/core';
 import { generateDatasets, HISTORY_STEPS, PROFILES } from '@lantern/demo';
 import { eq } from 'drizzle-orm';
 import { inTenant, type Db } from '@/db/client';
-import { remediation, remediationEvents, schedules, tenantAccess, tenants, users, workspaces, type Role } from '@/db/schema';
+import { accessReviews, remediation, remediationEvents, schedules, tenantAccess, tenants, users, workspaces, type Role } from '@/db/schema';
 import { storeAssessment } from './assess';
 import { nextRun } from './jobs';
 import { audit, notify } from './repo';
@@ -47,6 +47,10 @@ export async function seedDemo(db: Db, now = new Date()) {
         { tenantId: p.id, controlId: 'APP-006', actor: tess!.name, kind: 'status', body: 'Requested approval. Owners proposed for every application.' },
         { tenantId: p.id, controlId: 'SP-003', actor: jonah!.name, kind: 'status', body: 'Accepted risk. The partner list changes every week, so an allow list is not practical yet.' },
       ]);
+      const read = generateDatasets(p, now), day = (d: number) => new Date(now.getTime() + d * 86_400_000), owners = (reviewOverview(read, now, 90)?.owners ?? []).flatMap((o) => { const r = ownerReview(read, o.id, now, 90)!, keys = r.spaces.flatMap((s) => s.people.map((x) => `${s.id.slice(6)}/${x.id}`)); return keys.length > 3 ? [{ o, keys }] : []; });
+      // The first owner in the list is left alone, so that a visitor can start there.
+      const [, still, late, waiting] = owners, row = (x: (typeof owners)[number], sent: number, dueIn: number) => ({ tenantId: p.id, owner: x.o.id, ownerName: x.o.name, sentAt: day(sent), dueDate: due(dueIn) });
+      if (still && late && waiting) await tx.insert(accessReviews).values([{ ...row(still, -20, -6), answeredAt: day(-9), remove: still.keys.slice(0, 2), keep: still.keys.length - 2 }, row(late, -20, -6), row(waiting, -3, 11)]);
       await notify(tx, { tenantId: p.id, kind: 'info', title: 'Demo tenant ready', body: 'All people, organisations and findings are fictional.', href: `/t/${p.id}` });
     });
   }

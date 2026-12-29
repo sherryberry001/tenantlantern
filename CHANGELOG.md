@@ -4,6 +4,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- Access reviews remember where every owner stands: not sent, waiting, late, answered or done. Save the answers, and the next assessments check that the access is really gone. If it is not, you see who still has it, get a notification and a new script. Late owners get a reminder to copy
+- Lantern stores who the owner said no to and the counts, never the file or the comments. **Delete assessments**, removing the tenant and the retention time delete this too
+
 ## [0.12.0] - 2026-12-29
 
 ### Added

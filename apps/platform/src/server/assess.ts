@@ -1,9 +1,9 @@
 import 'server-only';
-import { accessChanges, compareResults, CONTROL_BY_ID, ENGINE_VERSION, runAssessment, summarise, type Datasets } from '@lantern/core';
+import { accessChanges, compareResults, CONTROL_BY_ID, ENGINE_VERSION, reviewStatus, runAssessment, summarise, type Datasets } from '@lantern/core';
 import { and, eq, inArray, lt } from 'drizzle-orm';
 import { inTenant, type Db } from '@/db/client';
-import { assessments, remediation, remediationEvents, results, tenants } from '@/db/schema';
-import { datasetsOf, latest, notify, settingsOf } from './repo';
+import { accessReviews, assessments, remediation, remediationEvents, results, tenants } from '@/db/schema';
+import { datasetsOf, latest, notify, reviews, settingsOf } from './repo';
 
 export interface Scope { workspaceId: string; tenantId: string }
 
@@ -27,6 +27,8 @@ export async function storeAssessment(db: Db, scope: Scope, datasets: Datasets, 
     const old = all.map((x) => x.id).filter((id) => !keep.includes(id));
     if (old.length) await tx.update(assessments).set({ datasets: null }).where(inArray(assessments.id, old));
     if (t.settings.retentionDays) await tx.delete(assessments).where(lt(assessments.assessedAt, new Date(now.getTime() - t.settings.retentionDays * 86_400_000)));
+
+    if (t.settings.retentionDays) await tx.delete(accessReviews).where(lt(accessReviews.updatedAt, new Date(now.getTime() - t.settings.retentionDays * 86_400_000)));
 
     /* Work items follow the evidence */
     const status = new Map(list.map((r) => [r.controlId, r.status]));
@@ -53,6 +55,9 @@ export async function storeAssessment(db: Db, scope: Scope, datasets: Datasets, 
       const evidence = on.accessChanges === false ? null : await datasetsOf(tx, prev.assessment.id);
       const first = evidence ? accessChanges(evidence, datasets).changes.filter((c) => c.priority === 'high') : [];
       if (first.length) await notify(tx, { tenantId, kind: 'access', title: `${first.length} access ${first.length === 1 ? 'change' : 'changes'} to look at`, body: first.slice(0, 3).map((c) => `${c.what}: ${c.who}`).join(', ') + (first.length > 3 ? ` and ${first.length - 3} more` : ''), href: `${base}/graph?view=changes` });
+      // Told once, at the first assessment after the answer. The review page keeps showing it.
+      const kept = on.accessChanges === false ? [] : (await reviews(tx)).filter((r) => r.answeredAt && new Date(r.answeredAt) > prev.assessment.assessedAt).flatMap((r) => reviewStatus(datasets, now, r, today).left);
+      if (kept.length) await notify(tx, { tenantId, kind: 'access', title: `${kept.length} ${kept.length === 1 ? 'membership' : 'memberships'} an owner said no to ${kept.length === 1 ? 'is' : 'are'} still there`, body: kept.slice(0, 3).map((k) => `${k.person} in ${k.space}`).join(', ') + (kept.length > 3 ? ` and ${kept.length - 3} more` : ''), href: `${base}/graph?view=reviews` });
       const cred = list.find((r) => r.controlId === 'APP-003' && r.status === 'FAIL');
       if (cred && on.expiringCredentials !== false) await notify(tx, { tenantId, kind: 'credential', title: 'Application credentials expire soon', body: cred.affected.map((x) => x.name).slice(0, 4).join(', '), href: `${base}/findings/APP-003` });
     }
