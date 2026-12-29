@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-29
+
 ### Added
 
 - Access view in the intelligence graph: choose a person, guest, team, role or application and see who reaches what, and why. Run a new assessment to fill it, since earlier ones hold no member lists

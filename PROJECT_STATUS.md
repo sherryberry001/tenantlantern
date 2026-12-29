@@ -1,6 +1,6 @@
 # Project status
 
-Last updated 28 December 2026. Version 0.5.0. Released as a public preview.
+Last updated 29 December 2026. Version 0.6.0. Released as a public preview.
 
 ## Implemented and tested
 
@@ -44,17 +44,17 @@ See [ROADMAP.md](ROADMAP.md).
 
 ## Test results, 29 December 2026
 
-Run in the working copy. The PostgreSQL, audit and secret checks are from the clean clone of 0.5.0.
+Run in the working copy before 0.6.0.
 
 | Check | Result |
 |---|---|
 | Types | No errors |
 | ESLint | 0 errors, 1 warning |
-| Unit and integration tests | 542 of 542 |
-| Isolation and security tests on PostgreSQL 16 | 50 of 50 |
-| End-to-end tests in Chromium | 17 of 17 |
-| Platform in the browser, 3 widths, 2 themes, axe | 198 views, 0 issues |
-| Website in the browser, 3 widths, 2 themes, axe | 22 pages, 0 issues |
+| Unit and integration tests | 553 of 553 |
+| Isolation and security tests on PostgreSQL 16 | 52 of 52 |
+| End-to-end tests in Chromium | 18 of 18 |
+| Platform in the browser, 3 widths, 2 themes, axe | 210 views, 0 issues |
+| Website in the browser, 3 widths, 2 themes, axe | 22 pages, 0 issues, run before the last text changes |
 | npm audit | 0 known vulnerabilities |
 | Secret patterns in the Git history | None found |
 | Builds, container image, Compose start | Passed |
