@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-29
+
 ### Changed
 
 - Notifications say what is wrong. Before, they named the check, which reads as if all is well
