@@ -41,6 +41,11 @@ test('changes, leaving and comparing people', async ({ page }) => {
   const other = page.locator('section').filter({ hasText: 'Compare with' }).locator('ul a').first(), label = (await other.locator('span').first().textContent())!; await other.click();
   await expect(page.getByText(`compared with ${label}`)).toBeVisible(); await page.getByRole('link', { name: 'Swap' }).click(); await expect(page.getByRole('heading', { level: 2, name: label })).toBeVisible();
 });
+test('an account to protect first shows what a takeover reaches', async ({ page }) => {
+  await open(page, `${KESTREL}/graph?view=access`); const first = page.locator('section').filter({ hasText: 'Accounts to protect first' }).getByRole('link').first(); await first.click();
+  await expect(page.getByRole('heading', { name: 'What it reaches' })).toBeVisible(); await expect(page.getByRole('heading', { name: 'End its sessions' })).toBeVisible(); await expect(page.getByText('Lantern found no known weakness')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Changes view' }).click(); await expect(page.getByText(/^Between .*changes?/)).toBeVisible();
+});
 test('the licence calculator updates and saves prices', async ({ page }) => {
   await open(page, `${BRIGHTWATER}/licences`); const price = page.getByLabel(/^Price for/).first(), row = page.locator('tbody tr').first();
   await price.fill('100'); const cells = (await row.getByRole('cell').allTextContents()).map(Number); await expect(row.getByRole('cell').last()).toHaveText(`$${((cells[3]! + cells[4]! + cells[5]!) * 100).toLocaleString('en-US')}`);

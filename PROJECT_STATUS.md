@@ -8,7 +8,7 @@ Last updated 28 December 2026. Version 0.5.0. Released as a public preview.
 - Intelligence graph with four rules for combined risks, and the attack surface as a network
 - Access view: what a person, guest, team, role or application reaches. Permissions on folders, files and SharePoint groups are not read
 - Changes view: access that changed between the two latest assessments. Older evidence is deleted, so earlier pairs cannot be compared
-- If they leave, and compare two people. Both only list, and change nothing
+- If they leave, if taken over, and compare two people. They only list, and change nothing. What each role can do comes from the Microsoft role reference, checked in December 2026
 - Every page in the menu: dashboard, scanner, graph, remediation, identity, SharePoint, Copilot, licences, threats, compliance, Lantern AI, PowerShell studio, reports, automation, history, audit log, settings, tenants and control library
 - Seven reports as PDF, CSV, JSON and print
 - Roles, access per tenant, and row level security in PostgreSQL
@@ -49,10 +49,10 @@ Run in the working copy. The PostgreSQL, audit and secret checks are from the cl
 |---|---|
 | Types | No errors |
 | ESLint | 0 errors, 1 warning |
-| Unit and integration tests | 535 of 535 |
+| Unit and integration tests | 542 of 542 |
 | Isolation and security tests on PostgreSQL 16 | 50 of 50 |
-| End-to-end tests in Chromium | 16 of 16 |
-| Platform in the browser, 3 widths, 2 themes, axe | 192 views, 0 issues |
+| End-to-end tests in Chromium | 17 of 17 |
+| Platform in the browser, 3 widths, 2 themes, axe | 198 views, 0 issues |
 | Website in the browser, 3 widths, 2 themes, axe | 22 pages, 0 issues |
 | npm audit | 0 known vulnerabilities |
 | Secret patterns in the Git history | None found |

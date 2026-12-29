@@ -1,4 +1,4 @@
-import { accessObjects, accessOf, type AccessStart, type AccessView as View, comparePeople, type Datasets, leaverPlan, mapPart, widestAccess } from '@lantern/core';
+import { accessObjects, accessOf, type AccessStart, type AccessView as View, comparePeople, type Datasets, leaverPlan, type LeaverStep, mapPart, protectFirst, takeover, widestAccess } from '@lantern/core';
 import { Button, buttonClass, cn, fieldClass, Notice, Panel, Pill } from '@lantern/ui';
 import { Search } from 'lucide-react';
 import Link from 'next/link';
@@ -9,9 +9,9 @@ const TYPES: [AccessStart, string][] = [['user', 'People'], ['guest', 'Guests'],
 const ASK: Record<AccessStart, string> = { user: 'What this person reaches', guest: 'What this guest reaches', group: 'Who reaches this', role: 'Who has this role', app: 'What this application reaches' };
 const LIMIT = 50, MAX_ROWS = 5000;
 
-export function AccessView({ datasets, base, type, q, from, show, other }: { datasets: Datasets; base: string; type?: string; q?: string; from?: string; show?: string; other?: string }) {
+export function AccessView({ datasets, base, type, q, from, show, other, now, inactiveDays }: { datasets: Datasets; now: Date; inactiveDays: number; base: string; type?: string; q?: string; from?: string; show?: string; other?: string }) {
   const all = accessObjects(datasets), view = from ? accessOf(datasets, from) : null, kind = TYPES.find(([k]) => k === type)?.[0] ?? view?.start.type ?? 'user';
-  const isPerson = view?.start.type === 'user' || view?.start.type === 'guest', mode = isPerson && (show === 'leave' || show === 'compare') ? show : undefined, comparing = mode === 'compare';
+  const isPerson = view?.start.type === 'user' || view?.start.type === 'guest', mode = isPerson && (show === 'leave' || show === 'compare' || show === 'taken') ? show : undefined, comparing = mode === 'compare';
   const second = comparing && other !== from ? all.find((o) => o.id === other && (o.type === 'user' || o.type === 'guest')) : undefined, types = comparing ? TYPES.slice(0, 2) : TYPES;
   const url = (x: { type?: string; q?: string; from?: string; show?: string; with?: string }) => `${base}/graph?${new URLSearchParams(Object.entries({ view: 'access', ...x }).filter((e): e is [string, string] => !!e[1]))}`;
   const needle = (q ?? '').trim().toLowerCase(), found = all.filter((o) => o.type === kind && !(comparing && o.id === from) && (!needle || `${o.label} ${o.detail}`.toLowerCase().includes(needle)));
@@ -27,9 +27,9 @@ export function AccessView({ datasets, base, type, q, from, show, other }: { dat
         {found.length > LIMIT && <p className="px-2.5 pt-2 text-xs text-ink-3">Showing {LIMIT} of {found.length.toLocaleString('en-US')}. Search to narrow the list.</p>}
       </Panel>
       {view && part ? <div className="min-w-0 space-y-4">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1"><h2 className="text-xl font-semibold">{view.start.label}</h2><p className="text-ink-2">{mode === 'leave' ? 'What to hand over and remove' : comparing ? (second ? `compared with ${second.label}` : 'Choose who to compare with') : ASK[view.start.type]}</p><Link href={url({ type: kind })} className="ml-auto text-sm text-ink-2 hover:underline">Clear</Link></div>
-        {isPerson && <nav aria-label="Questions about this person" className="flex flex-wrap gap-1">{([[undefined, 'Access'], ['leave', 'If they leave'], ['compare', 'Compare']] as const).map(([k, l]) => <Link key={l} href={url({ from, show: k })} aria-current={mode === k ? 'true' : undefined} className={buttonClass(mode === k ? 'secondary' : 'ghost')}>{l}</Link>)}</nav>}
-        {mode === 'leave' ? <Leaving datasets={datasets} id={view.start.id} url={url} /> : comparing ? (second ? <Compared datasets={datasets} a={view.start} b={second} url={url} known={known} /> : <p className="rounded-lg border bg-surface p-4 text-sm text-ink-2">Choose a second person in the list. You see what only one of them reaches, and what they share.</p>) : <>
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1"><h2 className="text-xl font-semibold">{view.start.label}</h2><p className="text-ink-2">{mode === 'leave' ? 'What to hand over and remove' : mode === 'taken' ? 'What someone could do with this account' : comparing ? (second ? `compared with ${second.label}` : 'Choose who to compare with') : ASK[view.start.type]}</p><Link href={url({ type: kind })} className="ml-auto text-sm text-ink-2 hover:underline">Clear</Link></div>
+        {isPerson && <nav aria-label="Questions about this person" className="flex flex-wrap gap-1">{([[undefined, 'Access'], ['leave', 'If they leave'], ['taken', 'If taken over'], ['compare', 'Compare']] as const).map(([k, l]) => <Link key={l} href={url({ from, show: k })} aria-current={mode === k ? 'true' : undefined} className={buttonClass(mode === k ? 'secondary' : 'ghost')}>{l}</Link>)}</nav>}
+        {mode === 'leave' ? <Leaving datasets={datasets} id={view.start.id} url={url} /> : mode === 'taken' ? <Taken datasets={datasets} id={view.start.id} url={url} now={now} days={inactiveDays} base={base} /> : comparing ? (second ? <Compared datasets={datasets} a={view.start} b={second} url={url} known={known} /> : <p className="rounded-lg border bg-surface p-4 text-sm text-ink-2">Choose a second person in the list. You see what only one of them reaches, and what they share.</p>) : <>
         {view.gaps.length > 0 && <Notice tone="medium" title="This answer is not complete">{view.gaps.map((x) => <span key={x} className="block">{x}</span>)}</Notice>}
         {view.notes.length > 0 && <Notice title="Good to know">{view.notes.map((x) => <span key={x} className="block">{x}</span>)}</Notice>}
         {part.edges.length > 0 && <div className="overflow-hidden rounded-lg border bg-sunken">
@@ -39,7 +39,7 @@ export function AccessView({ datasets, base, type, q, from, show, other }: { dat
         <DataTable key={`t${view.start.id}`} name="access" empty="Nothing matches these filters." columns={[{ key: 'name', label: 'Name' }, { key: 'type', label: 'Type', filter: true }, { key: 'access', label: 'Access', filter: true }, { key: 'how', label: 'Why', filter: true }]}
           rows={view.rows.slice(0, MAX_ROWS).map((r) => ({ id: r.id, href: r.start && known.has(r.start) ? url({ from: r.start }) : undefined, sub: r.detail, cells: { name: r.name, type: r.type, access: r.access, how: r.how } }))} />
         </>}
-      </div> : <Start datasets={datasets} url={url} missing={!!from} />}
+      </div> : <Start datasets={datasets} url={url} missing={!!from} now={now} days={inactiveDays} />}
     </div>
   );
 }
@@ -48,18 +48,37 @@ type Url = (x: { from?: string; show?: string; with?: string }) => string;
 const Gaps = ({ gaps }: { gaps: string[] }) => gaps.length > 0 && <Notice tone="medium" title="This answer is not complete">{gaps.map((x) => <span key={x} className="block">{x}</span>)}</Notice>;
 
 function Leaving({ datasets, id, url }: { datasets: Datasets; id: string; url: Url }) {
-  const p = leaverPlan(datasets, id)!, SHOW = 8;
+  const p = leaverPlan(datasets, id)!;
   return <>
     <Gaps gaps={p.gaps} />
-    {p.steps.length ? <ol className="divide-y rounded-lg border bg-surface">{p.steps.map((s, i) => <li key={s.title} className="flex gap-3 p-4">
-      <span className="grid size-6 shrink-0 place-items-center rounded-full bg-muted-soft text-xs font-medium">{i + 1}</span>
-      <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-medium">{s.title}</h3>{s.urgent && <Pill tone="high">First</Pill>}</div><p className="mt-0.5 text-sm text-ink-2">{s.why}</p>
-        {s.items.length > 0 && <Items items={s.items.slice(0, SHOW)} url={url} />}{s.items.length > SHOW && <details className="mt-1 text-sm"><summary className="cursor-pointer text-accent">Show {s.items.length - SHOW} more</summary><Items items={s.items.slice(SHOW)} url={url} /></details>}</div></li>)}</ol>
+    {p.steps.length ? <Steps steps={p.steps} url={url} />
       : <p className="rounded-lg border bg-surface p-4 text-sm text-ink-2">Nothing to hand over in the collected data.</p>}
     <Notice title="Check these yourself">Lantern does not read the mailbox, OneDrive files, Power Automate flows, owned applications, registered devices or roles that can be activated. It changes nothing in your tenant.</Notice>
   </>;
 }
 const Items = ({ items, url }: { items: { name: string; start: string | null; detail?: string }[]; url: Url }) => <ul className="mt-1.5 grid gap-x-6 text-sm sm:grid-cols-2">{items.map((x, i) => <li key={i} className="min-w-0 py-1">{x.start ? <Link href={url({ from: x.start })} className="inline-block py-0.5 font-medium hover:underline">{x.name}</Link> : <span className="font-medium">{x.name}</span>}{x.detail && <span className="text-ink-3"> {x.detail}</span>}</li>)}</ul>;
+
+const SHOW = 8, REACH = { tenant: 'Whole tenant', wide: 'Far reach', own: 'Own access' } as const;
+const Steps = ({ steps, url }: { steps: LeaverStep[]; url: Url }) => <ol className="divide-y rounded-lg border bg-surface">{steps.map((s, i) => <li key={s.title} className="flex gap-3 p-4">
+      <span className="grid size-6 shrink-0 place-items-center rounded-full bg-muted-soft text-xs font-medium">{i + 1}</span>
+      <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-medium">{s.title}</h3>{s.urgent && <Pill tone="high">First</Pill>}</div><p className="mt-0.5 text-sm text-ink-2">{s.why}</p>
+        {s.items.length > 0 && <Items items={s.items.slice(0, SHOW)} url={url} />}{s.items.length > SHOW && <details className="mt-1 text-sm"><summary className="cursor-pointer text-accent">Show {s.items.length - SHOW} more</summary><Items items={s.items.slice(SHOW)} url={url} /></details>}</div></li>)}</ol>;
+
+function Taken({ datasets, id, url, now, days, base }: { datasets: Datasets; id: string; url: Url; now: Date; days: number; base: string }) {
+  const t = takeover(datasets, id, now, days)!;
+  return <>
+    <Gaps gaps={t.gaps} />
+    <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-surface p-4"><Pill tone={t.reach === 'tenant' ? 'critical' : t.reach === 'wide' ? 'high' : 'muted'}>{REACH[t.reach]}</Pill><p className="font-medium">{t.summary}</p></div>
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <Panel title="What it reaches"><ul className="-my-2 divide-y text-sm">{t.can.map((x) => <li key={x.title} className="py-2">{x.start ? <Link href={url({ from: x.start })} className="inline-block py-0.5 font-medium hover:underline">{x.title}</Link> : <span className="font-medium">{x.title}</span>}{x.strong && <> <Pill tone="critical">Full control</Pill></>}<span className="block text-ink-2">{x.detail}</span></li>)}</ul></Panel>
+      <Panel title="What makes it easier to take">{t.weak.length ? <ul className="-my-2 divide-y text-sm">{t.weak.map((x) => <li key={x.text} className="py-2">{x.text}</li>)}</ul> : <p className="text-sm text-ink-2">Lantern found no known weakness in the data it could read. That does not make the account safe.</p>}</Panel>
+    </div>
+    <h3 className="pt-2 text-base font-semibold">If it happens, in this order</h3>
+    <Steps steps={t.steps} url={url} />
+    <p className="text-sm text-ink-2">Changes in roles, accounts, applications and policies are in the <Link href={`${base}/graph?view=changes`} className="text-accent underline">Changes view</Link>. Run a new assessment first.</p>
+    <Notice>This shows what is possible, not what has happened. Lantern does not read Azure subscriptions, roles that can be activated, or which applications the person owns, so the reach can be greater. It changes nothing in your tenant.</Notice>
+  </>;
+}
 
 function Compared({ datasets, a, b, url, known }: { datasets: Datasets; a: View['start']; b: View['start']; url: Url; known: Set<string> }) {
   const c = comparePeople(datasets, a.id, b.id)!, n = (d: string) => c.rows.filter((r) => r.difference === d).length, same = a.label === b.label, first = same ? a.detail : a.label, other = same ? b.detail : b.label;
@@ -72,12 +91,14 @@ function Compared({ datasets, a, b, url, known }: { datasets: Datasets; a: View[
   </>;
 }
 
-function Start({ datasets, url, missing }: { datasets: Datasets; url: (x: { from: string }) => string; missing: boolean }) {
+function Start({ datasets, url, missing, now, days }: { datasets: Datasets; url: Url; missing: boolean; now: Date; days: number }) {
+  const protect = protectFirst(datasets, now, days);
   const people = widestAccess(datasets), groups = datasets.groups.data ?? [], guests = [...groups].filter((g) => g.guestIds.length).sort((a, b) => b.guestIds.length - a.guestIds.length || a.displayName.localeCompare(b.displayName)).slice(0, 8);
   const line = 'flex items-baseline justify-between gap-3 py-2 hover:text-accent';
   return <div className="min-w-0 space-y-4">
     {missing && <Notice tone="medium">That object is not in the latest assessment.</Notice>}
     <p className="text-ink-2">Choose a person, a team, a role or an application. You see what it reaches, and why.</p>
+    <Panel title="Accounts to protect first" note="They reach far, and have a known weakness.">{protect === null ? <p className="text-sm text-ink-2">Roles or MFA could not be read, so Lantern cannot tell.</p> : protect.length ? <ul className="-my-2 divide-y text-sm">{protect.slice(0, 6).map((x) => <li key={x.id}><Link href={url({ from: x.id, show: 'taken' })} className="block py-2 hover:text-accent"><span className="flex flex-wrap items-center gap-2"><span className="font-medium">{x.label}</span><Pill tone={x.reach === 'tenant' ? 'critical' : 'high'}>{REACH[x.reach]}</Pill></span><span className="mt-0.5 block text-ink-2">{x.weak[0]}{x.weak.length > 1 && `. ${x.weak.length - 1} more`}</span></Link></li>)}{protect.length > 6 && <li className="py-2 text-ink-3">And {protect.length - 6} more.</li>}</ul> : <p className="text-sm text-ink-2">No active account with far reach has a weakness that Lantern looks for.</p>}</Panel>
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <Panel title="People in the most teams">{people.length ? <ul className="-my-2 divide-y text-sm">{people.map((x) => <li key={x.id}><Link href={url({ from: x.id })} className={line}><span className="font-medium">{x.label}{x.guest && <> <Pill>Guest</Pill></>}</span><span className="shrink-0 text-ink-2">{x.spaces} {x.spaces === 1 ? 'team' : 'teams'}{x.roles > 0 && `, ${x.roles} ${x.roles === 1 ? 'role' : 'roles'}`}</span></Link></li>)}</ul> : <p className="text-sm text-ink-2">No members are stored in this assessment. Run a new one.</p>}</Panel>
       <Panel title="Teams with the most guests">{guests.length ? <ul className="-my-2 divide-y text-sm">{guests.map((g) => <li key={g.id}><Link href={url({ from: `group:${g.id}` })} className={line}><span className="font-medium">{g.displayName}</span><span className="shrink-0 text-ink-2">{g.guestIds.length} {g.guestIds.length === 1 ? 'guest' : 'guests'}</span></Link></li>)}</ul> : <p className="text-sm text-ink-2">No team or group has guests in the collected data.</p>}</Panel>
