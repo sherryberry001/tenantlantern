@@ -48,7 +48,7 @@ describe('from sign-in to a connected tenant', () => {
   const at = (r: Response) => new URL(r.headers.get('location')!);
   /** What Microsoft does: comes back with a code, and a token with the nonce from the request. */
   const signIn = async () => {
-    const start = at(await (await import('@/app/api/auth/signin/route')).GET()); tokenEndpoint(start.searchParams.get('nonce')!);
+    const start = at(await (await import('@/app/api/auth/signin/route')).GET(new Request(`${base}/api/auth/signin`))); tokenEndpoint(start.searchParams.get('nonce')!);
     return at(await (await import('@/app/api/auth/callback/route')).GET(new Request(`${base}/api/auth/callback?code=c&state=${start.searchParams.get('state')}`)));
   };
   const connect = async () => {
@@ -56,6 +56,11 @@ describe('from sign-in to a connected tenant', () => {
     const start = at(r); tokenEndpoint(start.searchParams.get('nonce')!);
     return at(await (await import('@/app/api/connect/callback/route')).GET(new Request(`${base}/api/connect/callback?code=c&state=${start.searchParams.get('state')}`)));
   };
+  it('lets the person choose another account after a refusal', async () => {
+    const { GET } = await import('@/app/api/auth/signin/route');
+    expect(at(await GET(new Request(`${base}/api/auth/signin`))).searchParams.get('prompt')).toBeNull();
+    expect(at(await GET(new Request(`${base}/api/auth/signin?switch=1`))).searchParams.get('prompt')).toBe('select_account');
+  });
   const viewer = async () => (await import('@/server/session')).getViewer();
 
   it('signs in, also on top of an earlier session', async () => {

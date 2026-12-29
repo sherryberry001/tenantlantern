@@ -48,11 +48,11 @@ export function checkTenantAdmin(c: Claims, nonce: string): Checked<{ tid: strin
 
 /* ---------- Sign-in application ---------- */
 const signInApp = (authority: string) => new ConfidentialClientApplication({ auth: { clientId: config().ENTRA_SIGNIN_CLIENT_ID!, clientSecret: config().ENTRA_SIGNIN_CLIENT_SECRET!, authority: `${LOGIN}/${authority}` } });
-export async function startSignIn(db: Db, kind: 'auth' | 'connect', binding: string, extra: Record<string, string> = {}) {
+export async function startSignIn(db: Db, kind: 'auth' | 'connect', binding: string, extra: Record<string, string> = {}, pick = kind === 'connect') {
   const { verifier, challenge } = await new CryptoProvider().generatePkceCodes();
   const nonce = randomBytes(16).toString('base64url');
   const state = await createState(db, { kind, verifier, nonce, ...extra }, binding);
-  return signInApp(kind === 'auth' ? config().ENTRA_HOME_TENANT_ID! : 'organizations').getAuthCodeUrl({ scopes: ['openid', 'profile'], redirectUri: redirectUri(kind), state, nonce, codeChallenge: challenge, codeChallengeMethod: 'S256', prompt: kind === 'connect' ? 'select_account' : undefined });
+  return signInApp(kind === 'auth' ? config().ENTRA_HOME_TENANT_ID! : 'organizations').getAuthCodeUrl({ scopes: ['openid', 'profile'], redirectUri: redirectUri(kind), state, nonce, codeChallenge: challenge, codeChallengeMethod: 'S256', prompt: pick ? 'select_account' : undefined });
 }
 export async function redeem(kind: 'auth' | 'connect', code: string, verifier: string, nonce: string): Promise<Claims> {
   const r = await signInApp(kind === 'auth' ? config().ENTRA_HOME_TENANT_ID! : 'organizations').acquireTokenByCode({ code, codeVerifier: verifier, nonce, scopes: ['openid', 'profile'], redirectUri: redirectUri(kind) });

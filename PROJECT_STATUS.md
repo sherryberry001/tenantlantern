@@ -46,7 +46,7 @@ Run from a clean clone.
 |---|---|
 | Types | No errors |
 | ESLint | 0 errors, 1 warning |
-| Unit and integration tests | 503 of 503 |
+| Unit and integration tests | 504 of 504 |
 | Isolation and security tests on PostgreSQL 16 | 50 of 50 |
 | End-to-end tests in Chromium | 14 of 14 |
 | Platform in the browser, 3 widths, 2 themes, axe | 162 views, 0 issues |

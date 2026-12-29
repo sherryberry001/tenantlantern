@@ -19,7 +19,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
         <p className="mt-2 mb-6 text-ink-2">Use your work account. Your administrator decides which tenants you can see.</p>
         {error && <div className="mb-4"><Notice tone="high">{ERRORS[error] ?? ERRORS.failed}</Notice></div>}
         {/* A plain link: this leaves the application. */}
-        <a href="/api/auth/signin" className={buttonClass('primary', 'h-10 w-full')}>Continue with Microsoft</a>
+        <a href={error ? '/api/auth/signin?switch=1' : '/api/auth/signin'} className={buttonClass('primary', 'h-10 w-full')}>{error ? 'Try again or use another account' : 'Continue with Microsoft'}</a>
       </div>
     </main>
   );

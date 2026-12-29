@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 - Long PDF reports took much longer than they should
 - Getting started did not say how to download the code
 - The graph said "1 weaknesses"
+- After a refused sign-in you could not choose another account, and the log did not say which roles Microsoft sent
 
 ## [0.5.0] - 2026-12-28
 
