@@ -98,18 +98,24 @@ if ($PSCmdlet.ShouldProcess($AdminUrl, 'Set ${setting} to ${value.replace('$', '
   };
 }
 function disableUsers(controlId: string, title: string, type: 'user' | 'guest'): ScriptTemplate {
-  const scopes = ['User.Read.All', 'User.EnableDisableAccount.All', 'User.RevokeSessions.All'];
+  // A guest is never an emergency account, so only members are held back.
+  const hold = type === 'user', scopes = ['User.Read.All', 'User.EnableDisableAccount.All', 'User.RevokeSessions.All', ...(hold ? ['RoleManagement.Read.Directory'] : [])];
   return {
-    controlId, title, kind: 'change', modules: ['Microsoft.Graph.Users', 'Microsoft.Graph.Users.Actions'], permissions: scopes,
-    impact: 'Listed accounts can no longer sign in. Check the list for service accounts, shared mailboxes and emergency access accounts before you run it.',
+    controlId, title, kind: 'change', modules: ['Microsoft.Graph.Users', 'Microsoft.Graph.Users.Actions', ...(hold ? ['Microsoft.Graph.Identity.Governance'] : [])], permissions: scopes,
+    impact: `Listed accounts can no longer sign in. Check the list for service accounts and shared mailboxes before you run it.${hold ? ' Accounts with Global Administrator or the directory sync role given directly are skipped. If a role comes through a group, check it yourself.' : ''}`,
     rollback: 'Run Update-MgUser -UserId <id> -AccountEnabled:$true for the account.',
     docs: [g('users', 'Update-MgUser'), g('users.actions', 'Revoke-MgUserSignInSession')],
     body: (a) => `${param}${connect(scopes)}
 # Review this list and delete the lines you do not want to change.
-${list('userIds', a, [type])}
+${list('userIds', a, [type])}${hold ? `
+# Global Administrator and Directory Synchronization Accounts. An unused one can be your emergency account, and the other runs the sync.
+$protected = @(foreach ($role in '62e90394-69f5-4237-9190-012177145e10', 'd29b2b05-8046-44ba-8758-1e26182fcf32') {
+    (Get-MgRoleManagementDirectoryRoleAssignment -Filter "roleDefinitionId eq '$role'" -All).PrincipalId
+})` : ''}
 foreach ($id in $userIds) {
     $user = Get-MgUser -UserId $id -Property Id, DisplayName, UserPrincipalName, AccountEnabled
-    if (-not $user.AccountEnabled) { continue }
+    if (-not $user.AccountEnabled) { continue }${hold ? `
+    if ($id -in $protected) { Write-Warning "Skipped $($user.UserPrincipalName). It has a role that needs a decision first."; continue }` : ''}
     if ($PSCmdlet.ShouldProcess($user.UserPrincipalName, 'Disable account and revoke sessions')) {
         Update-MgUser -UserId $id -AccountEnabled:$false
         Revoke-MgUserSignInSession -UserId $id | Out-Null

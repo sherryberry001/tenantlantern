@@ -16,6 +16,7 @@ export * from './xlsx';
 export * from './licensing';
 export * from './compare';
 export * from './briefing';
+export * from './what-if';
 export * from './scripts';
 export * from './assistant';
 export * from './reports';

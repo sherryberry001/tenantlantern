@@ -69,6 +69,12 @@ test('a plan can be printed, copied to a ticket and downloaded as a script', asy
   await page.emulateMedia({ media: 'print' }); await expect(page.getByText('Done by:')).toBeVisible(); await expect(page.getByRole('heading', { name: 'Script to review' })).toBeHidden(); await expect(page.getByRole('searchbox')).toHaveCount(0); await page.emulateMedia({ media: 'screen' });
   await page.getByRole('link', { name: 'If taken over' }).click(); await expect(page.getByText('Lists its sign-in methods')).toBeVisible();
 });
+test('what if shows who a change affects before anyone makes it', async ({ page }) => {
+  await open(page, `${KESTREL}/findings/CA-001`); await page.getByRole('link', { name: 'Who is affected' }).click(); await expect(page.getByRole('heading', { level: 2, name: 'Require MFA for everyone' })).toBeVisible();
+  await expect(page.getByText(/\d+ better/)).toBeVisible(); await page.getByLabel('Filter by what happens').selectOption('Has to register'); expect(await page.locator('tbody tr').count()).toBeGreaterThan(0);
+  await expect(page.locator('section').filter({ has: page.getByRole('heading', { name: 'Checks that would change' }) }).getByRole('link', { name: 'MFA is required for all users' })).toBeVisible();
+  await open(page, `${BRIGHTWATER}/what-if?change=mfa-everyone`); await expect(page.getByText('There is nothing to change here.')).toBeVisible();
+});
 test('the briefing says what changed and what to do next, and can be sent', async ({ page }) => {
   await open(page, KESTREL); await page.getByRole('link', { name: 'Briefing', exact: true }).first().click(); await expect(page.getByRole('heading', { name: 'Do this next' })).toBeVisible();
   const steps = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Do this next' }) }).locator('ol > li'); await expect(steps).toHaveCount(3); const first = (await steps.first().getByRole('link').textContent())!;

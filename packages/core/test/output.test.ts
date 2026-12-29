@@ -21,6 +21,17 @@ describe('scripts', () => {
     const c = generateScript('SP-007', [{ type: 'group', id: "x'; Remove-Item /", name: "'; evil" }, { type: 'group', id: '11111111-1111-4111-a111-111111111111', name: '$(evil)' }])!.code;
     expect(c).not.toMatch(/evil|Remove-Item/); expect(c).toContain('11111111-1111-4111-a111-111111111111');
   });
+  it.skipIf(spawnSync('pwsh', ['-v']).status !== 0)('leaves emergency and sync accounts on when it disables unused ones', { timeout: 60_000 }, () => {
+    const dir = mkdtempSync(join(tmpdir(), 'lantern-off-')), id = (n: number) => `22222222-2222-4222-a222-22222222222${n}`;
+    // The Graph cmdlets are replaced, so this never leaves the computer.
+    writeFileSync(join(dir, 's.ps1'), generateScript('ID-002', [1, 2, 3].map((n) => ({ type: 'user' as const, id: id(n), name: 'x' })))!.code.replace(/^#Requires.*$/gm, ''));
+    writeFileSync(join(dir, 'run.ps1'), `function Connect-MgGraph {}; function Get-MgContext { @{ TenantId = 't' } }; function Get-MgUser { param($UserId) @{ UserPrincipalName = $UserId; AccountEnabled = $true } }; function Revoke-MgUserSignInSession {}
+function Get-MgRoleManagementDirectoryRoleAssignment { param($Filter, [switch]$All) if ($Filter -like '*62e90394*') { @{ PrincipalId = '${id(1)}' }, @{ PrincipalId = 'other' } } else { @{ PrincipalId = '${id(2)}' } } }
+function Update-MgUser { param($UserId, [switch]$AccountEnabled) Write-Host "OFF $UserId" }
+& '${dir}/s.ps1' -Confirm:$false 3>&1`);
+    const out = execFileSync('pwsh', ['-NoProfile', '-File', join(dir, 'run.ps1')]).toString(); expect(out.match(/OFF .*/g)).toEqual([`OFF ${id(3)}`]); expect(out).toContain(`Skipped ${id(1)}`); expect(out).toContain(`Skipped ${id(2)}`);
+    expect(generateScript('ID-003')!.code).not.toContain('$protected');
+  });
   it.skipIf(spawnSync('pwsh', ['-v']).status !== 0)('parses as PowerShell', { timeout: 60_000 }, () => {
     const dir = mkdtempSync(join(tmpdir(), 'lantern-ps-'));
     for (const t of SCRIPT_TEMPLATES) writeFileSync(join(dir, `${t.controlId}.ps1`), generateScript(t.controlId, results.find((r) => r.controlId === t.controlId)?.affected)!.code);

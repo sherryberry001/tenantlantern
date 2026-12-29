@@ -4,6 +4,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- What if: choose a change, such as MFA for everyone or turning off unused accounts, and see who it affects, what to do first, and the new score. Lantern makes the change in a copy of the collected data and runs every check again. Findings link to it
+
+### Fixed
+
+- The script that disables inactive members could turn off an unused emergency account or the account that syncs your local Active Directory. It now skips both
+
 ## [0.9.0] - 2026-12-29
 
 ### Added
