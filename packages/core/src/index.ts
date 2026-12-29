@@ -5,6 +5,7 @@ export * from './controls/index';
 export * from './engine';
 export * from './scoring';
 export * from './risk-graph';
+export * from './access';
 export * from './licensing';
 export * from './compare';
 export * from './scripts';

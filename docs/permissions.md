@@ -59,4 +59,5 @@ Leave a permission out and the controls that need it show as Unknown. They never
 - **Directory role assignments.** Active assignments only. PIM-eligible assignments are not included.
 - **App registrations.** Credential metadata only. Secret values are never returned by Microsoft Graph.
 - **SharePoint site usage report.** If the tenant hides names in usage reports, site names and owners are anonymised and this is reported as partial. Microsoft can also leave out the site addresses. Lantern then shows the start of the site ID and the owner.
+- **Microsoft 365 groups.** Lantern stores who owns and belongs to each group, so that it can show who reaches what. Groups with more than 5 000 members keep their counts only.
 - **Sharing links in document libraries.** Sites.Read.All also allows an app to read file content. Lantern only requests item names and sharing metadata, but the permission itself is broad, so this tier is off by default. Only the top level of the default library is scanned.

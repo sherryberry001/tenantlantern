@@ -154,6 +154,9 @@ export interface M365Group {
   ownerCount: number;
   memberCount: number;
   guestIds: string[];
+  /** Missing when members or owners could not be read, the group is very large, or the assessment is older than this field. */
+  memberIds?: string[];
+  ownerIds?: string[];
   sensitivityLabel: string | null;
   isTeam: boolean;
 }

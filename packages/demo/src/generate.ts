@@ -121,6 +121,8 @@ export function generateDatasets(p: DemoProfile, now: Date, step = HISTORY_STEPS
   /* Collaboration */
   const groups: M365Group[] = [], siteUsage: SiteUsage[] = [], siteSharing: SiteSharing[] = [];
   const base_url = `https://${p.domain.split('.')[0]}.sharepoint.example/sites/`;
+  // One random sequence per group, so that membership never reshuffles anything else.
+  const some = (from: DirectoryUser[], n: number, seed: number) => { const pick = rng(seed); const pool = [...from], out: string[] = []; while (out.length < n && pool.length) out.push(pool.splice(pick.int(0, pool.length - 1), 1)[0]!.id); return out; };
   p.groups.forEach((displayName, i) => {
     const id = r.uuid(), siteId = r.uuid(), nGuests = r.chance(0.5) ? r.int(1, 5) : 0, start = r.int(0, Math.max(0, guests.length - 6));
     const files = r.int(120, 9400), idle = r.chance(0.2), last = r.int(0, 25), idleFor = r.int(190, 700), anon = r.chance(0.3) ? r.int(1, 14) : 0, org = r.chance(0.45) ? r.int(2, 40) : 0, label = r.chance(0.35), count = r.int(5, 60);
@@ -128,7 +130,8 @@ export function generateDatasets(p: DemoProfile, now: Date, step = HISTORY_STEPS
     const guestIds = guests.slice(start, start + nGuests).filter((g) => g.externalUserState === 'Accepted').map((g) => g.id);
     const labelled = !has('DG-001') || label || (guestIds.length > 0 && !has('DG-002'));
     const url = base_url + displayName.toLowerCase().replace(/[^a-z0-9]+/g, '');
-    groups.push({ id, displayName, visibility: pub ? 'Public' : 'Private', ownerCount: orphan ? 0 : 2, memberCount: count, guestIds, sensitivityLabel: labelled ? (i % 3 ? 'Internal' : 'Confidential') : null, isTeam: r.chance(0.7) });
+    const inside = some(members, Math.max(2, count - guestIds.length), p.seed * 31 + i), ownerIds = orphan ? [] : inside.slice(0, 2), memberIds = [...inside, ...guestIds];
+    groups.push({ id, displayName, visibility: pub ? 'Public' : 'Private', ownerCount: ownerIds.length, memberCount: memberIds.length, memberIds, ownerIds, guestIds, sensitivityLabel: labelled ? (i % 3 ? 'Internal' : 'Confidential') : null, isTeam: r.chance(0.7) });
     siteUsage.push({ id: siteId, name: displayName, url, owner: has('SP-006') && (orphan || i % 9 === 4) ? null : `${displayName} Owners`, lastActivity: at(idle && has('SP-005') ? idleFor : last), fileCount: files, storageBytes: files * r.int(200_000, 900_000), template: 'Group' });
     siteSharing.push({ siteId, siteName: displayName, siteUrl: url, groupId: id, anonymousItems: has('SP-009') ? anon : 0, organisationItems: has('SP-010') ? org : 0, itemsScanned: Math.min(files, 200) });
   });

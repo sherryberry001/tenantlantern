@@ -25,6 +25,15 @@ test('the graph filters, searches and explains', async ({ page }) => {
   await nodes.first().click(); await expect(page.getByText(/^Source: /).first()).toBeVisible();
   const zoom = () => page.locator('.react-flow__viewport').getAttribute('style'); const before = await zoom(); await page.getByRole('button', { name: 'Zoom Out' }).click(); await expect.poll(zoom).not.toBe(before);
 });
+test('the access view answers for a person, a team and back', async ({ page }) => {
+  await open(page, `${BRIGHTWATER}/graph`); await page.getByRole('link', { name: 'Access', exact: true }).click(); await expect(page.getByRole('heading', { name: 'People in the most teams' })).toBeVisible();
+  const person = page.locator('section').filter({ hasText: 'People in the most teams' }).getByRole('link').first(), name = (await person.locator('span').first().textContent())!; await person.click();
+  await expect(page.getByRole('heading', { level: 2, name })).toBeVisible(); await expect(page.getByTestId('access-map').locator('.react-flow__node').first()).toBeVisible();
+  await page.getByLabel('Filter by access').selectOption('Member'); const team = page.locator('tbody tr').first().getByRole('link'), teamName = (await team.textContent())!; await team.click();
+  await expect(page.getByRole('heading', { level: 2, name: teamName })).toBeVisible(); await page.getByRole('searchbox', { name: 'Search this table' }).fill(name); await expect(page.locator('tbody tr').first()).toContainText('Member');
+  await page.getByRole('searchbox', { name: 'Search teams and groups' }).fill('zzzz'); await page.getByRole('button', { name: 'Find' }).click(); await expect(page.getByText('Nothing matches.', { exact: true })).toBeVisible(); await expect(page.getByRole('heading', { level: 2, name: teamName })).toBeVisible();
+  await open(page, `${BRIGHTWATER}/graph?view=access&from=user:nobody`); await expect(page.getByText('That object is not in the latest assessment.')).toBeVisible();
+});
 test('the licence calculator updates and saves prices', async ({ page }) => {
   await open(page, `${BRIGHTWATER}/licences`); const price = page.getByLabel(/^Price for/).first(), row = page.locator('tbody tr').first();
   await price.fill('100'); const cells = (await row.getByRole('cell').allTextContents()).map(Number); await expect(row.getByRole('cell').last()).toHaveText(`$${((cells[3]! + cells[4]! + cells[5]!) * 100).toLocaleString('en-US')}`);

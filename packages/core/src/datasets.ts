@@ -84,6 +84,7 @@ export const DATASETS: Record<DatasetKey, DatasetMeta> = {
   groups: {
     key: 'groups', label: 'Microsoft 365 groups', endpoint: 'GET /groups, /groups/{id}/members, /groups/{id}/owners',
     permissions: ['Directory.Read.All'], tier: 'core', docs: learn('group-list'),
+    note: 'Lantern stores who owns and belongs to each group, so that it can show who reaches what. Groups with more than 5 000 members keep their counts only.',
   },
   siteSharing: {
     key: 'siteSharing', label: 'Sharing links in document libraries',

@@ -1,21 +1,29 @@
 import { CONTROL_BY_ID, DATASETS, fixLeverage } from '@lantern/core';
 import { Empty, Notice, PageHeader } from '@lantern/ui';
 import { Waypoints } from 'lucide-react';
+import { AccessView } from '@/components/access-view';
 import { RiskMap } from '@/components/risk-map';
-import { DataGaps } from '@/components/shared';
+import { DataGaps, Tabs } from '@/components/shared';
 import { loadTenant, NoAssessment } from '@/server/view';
 
 export const metadata = { title: 'Intelligence graph' };
-export default async function Graph({ params, searchParams }: { params: Promise<{ tenantId: string }>; searchParams: Promise<{ risk?: string }> }) {
-  const v = await loadTenant(params), { risk } = await searchParams, g = v.graph;
-  if (!v.latest || !g) return <NoAssessment c={v.c} jobId={v.jobId} />;
+export default async function Graph({ params, searchParams }: { params: Promise<{ tenantId: string }>; searchParams: Promise<{ risk?: string; view?: string; type?: string; q?: string; from?: string }> }) {
+  const v = await loadTenant(params), sp = await searchParams, { risk } = sp, g = v.graph, access = sp.view === 'access';
+  if (!v.latest || !g || !v.datasets) return <NoAssessment c={v.c} jobId={v.jobId} />;
   const titles = Object.fromEntries([...CONTROL_BY_ID].map(([id, c]) => [id, c.title])), sources = Object.fromEntries(Object.entries(DATASETS).map(([k, d]) => [k, d.label]));
   return (
     <>
-      <PageHeader title="Intelligence graph" lead="Where separate weaknesses meet, why the combination matters, and which single fix breaks it." />
+      <PageHeader title="Intelligence graph" lead={access ? 'Who reaches what through teams, groups and roles, and why.' : 'Where separate weaknesses meet, why the combination matters, and which single fix breaks it.'} />
+      <Tabs base={`${v.base}/graph`} current={access ? 'access' : 'risks'} items={[{ key: 'risks', label: 'Risks' }, { key: 'access', label: 'Access' }]} />
+      {access ? <>
+        <DataGaps a={v.latest.assessment} keys={['users', 'roleAssignments', 'servicePrincipals', 'groups', 'siteSharing']} />
+        <AccessView datasets={v.datasets} base={v.base} type={sp.type} q={sp.q} from={sp.from} />
+        <div className="mt-4"><Notice>This is access through teams, Microsoft 365 groups and roles. Folders, files and SharePoint groups can have their own permissions, and Lantern does not read those. A team or group normally has a SharePoint site that its owners and members can open.</Notice></div>
+      </> : <>
       <DataGaps a={v.latest.assessment} keys={['users', 'mfaRegistration', 'roleAssignments', 'applications', 'servicePrincipals', 'riskyUsers', 'groups', 'siteSharing', 'skus']} />
       {g.nodes.length ? <RiskMap key={risk} graph={g} titles={titles} sources={sources} base={v.base} initial={risk ?? null} leverage={fixLeverage(g.chains).slice(0, 5)} /> : <Empty icon={Waypoints} title="No relationships to show">The latest assessment did not collect any related objects.</Empty>}
       <div className="mt-4"><Notice>Every line comes from a collected record. Lantern does not guess about access it has not seen, so nested sharing, item permissions and eligible roles may be missing. The map shows relationships, not proven attacks.</Notice></div>
+      </>}
     </>
   );
 }

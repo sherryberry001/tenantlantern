@@ -21,7 +21,7 @@ Prefer containers? See [Docker](docker.md).
 ## Take the tour
 
 1. **Dashboard.** Alder & Finch Logistics scores 35 of 100. Open "How this is calculated" to see why.
-2. **Intelligence graph.** Pick a combined risk on the left. You see the objects involved, the evidence, and which single fix breaks the chain.
+2. **Intelligence graph.** Pick a combined risk on the left. You see the objects involved, the evidence, and which single fix breaks the chain. The Access tab shows what a person, team, role or app reaches, and why.
 3. **A finding.** Open "All administrators are registered for MFA". Choose "Simulate the fix", then "Reassess". The finding is resolved because the new assessment passes, not because someone ticked a box.
 4. **Another role.** Open the account menu and view the demo as Ravi, who is a viewer. The buttons that change things are gone, and so is one of the tenants.
 5. **Reports.** Open the executive report, or download it as PDF, CSV or JSON.

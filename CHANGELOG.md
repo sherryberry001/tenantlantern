@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ### Added
 
+- Access view in the intelligence graph: choose a person, guest, team, role or application and see who reaches what, and why. Run a new assessment to fill it, since earlier ones hold no member lists
 - Two guides: small problems that meet, and unknown is not a pass
 
 ### Fixed
@@ -13,6 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 - Long PDF reports took much longer than they should
 - Getting started did not say how to download the code
 - The graph said "1 weaknesses"
+- Objects at the edge of the graph were cut off
 - After a refused sign-in you could not choose another account, and the log did not say which roles Microsoft sent
 
 ## [0.5.0] - 2026-12-28

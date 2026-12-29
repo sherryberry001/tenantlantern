@@ -10,6 +10,10 @@ const MICROSOFT_TENANTS = new Set(['f8cdef31-a31e-4b4a-93e4-5f571e91255a', '72f9
 /** Resources whose application permissions we resolve: Graph, Exchange Online and SharePoint Online. */
 const RESOURCES = ['00000003-0000-0000-c000-000000000000', '00000002-0000-0ff1-ce00-000000000000', '00000003-0000-0ff1-ce00-000000000000'];
 const MAX_GROUPS = 1000, MAX_SITES = 200;
+/** Larger groups keep their counts only. An incomplete list would look like missing access. */
+const MAX_MEMBERS = 5000;
+/** Graph returns at most this many owners when they are expanded. */
+const EXPANDED = 20;
 const limited = (complete: boolean, what: string) => (complete ? undefined : `Only the first ${what} were read`);
 const latest = (...d: (string | null | undefined)[]) => d.filter((x): x is string => !!x).sort().at(-1) ?? null;
 
@@ -140,13 +144,18 @@ export const liveCollectors: Collectors = {
   },
   async groups(g) {
     const r = await g.list<any>(`/groups?${groupFilter}&$select=id,displayName,visibility,assignedLabels,resourceProvisioningOptions&$expand=owners($select=id)&$top=100`, { max: MAX_GROUPS });
-    let failed = 0;
+    let failed = 0, large = 0;
     const data = await mapLimit(r.items, 5, async (x): Promise<M365Group> => {
-      let members: any[] = [];
-      try { members = (await g.list<any>(`/groups/${x.id}/members/microsoft.graph.user?$select=id,userType&$top=999`)).items; } catch { failed++; }
-      return { id: x.id, displayName: x.displayName, visibility: x.visibility ?? 'Private', ownerCount: (x.owners ?? []).length, memberCount: members.length, guestIds: members.filter((m) => m.userType === 'Guest').map((m) => m.id), sensitivityLabel: x.assignedLabels?.[0]?.displayName ?? null, isTeam: (x.resourceProvisioningOptions ?? []).includes('Team') };
+      let members: any[] = [], owners: any[] = x.owners ?? [], known = true;
+      try {
+        const m = await g.list<any>(`/groups/${x.id}/members/microsoft.graph.user?$select=id,userType&$top=999`);
+        members = m.items;
+        if (!m.complete || members.length > MAX_MEMBERS) { known = false; large++; }
+        if (owners.length >= EXPANDED) owners = (await g.list<any>(`/groups/${x.id}/owners?$select=id&$top=999`)).items;
+      } catch { failed++; known = false; }
+      return { id: x.id, displayName: x.displayName, visibility: x.visibility ?? 'Private', ownerCount: owners.length, memberCount: members.length, guestIds: members.filter((m) => m.userType === 'Guest').map((m) => m.id), ...(known ? { memberIds: members.map((m) => m.id), ownerIds: owners.map((o) => o.id) } : {}), sensitivityLabel: x.assignedLabels?.[0]?.displayName ?? null, isTeam: (x.resourceProvisioningOptions ?? []).includes('Team') };
     });
-    return { data, partial: failed ? `Members of ${failed} groups could not be read` : limited(r.complete, `${MAX_GROUPS} groups`) };
+    return { data, partial: failed ? `Members of ${failed} groups could not be read` : large ? `Members of ${large} very large groups were not stored` : limited(r.complete, `${MAX_GROUPS} groups`) };
   },
   async siteSharing(g) {
     const r = await g.list<any>(`/groups?${groupFilter}&$select=id,displayName&$top=100`, { max: MAX_SITES });
