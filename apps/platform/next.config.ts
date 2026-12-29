@@ -1,8 +1,9 @@
+import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
 
 const config: NextConfig = {
   output: 'standalone',
-  outputFileTracingRoot: new URL('../..', import.meta.url).pathname,
+  outputFileTracingRoot: fileURLToPath(new URL('../..', import.meta.url)),
   outputFileTracingIncludes: { '/**': ['./src/db/migrations/*.sql'] },
   transpilePackages: ['@lantern/core', '@lantern/demo', '@lantern/ui'],
   serverExternalPackages: ['@electric-sql/pglite', 'pg', 'pino', '@react-pdf/renderer'],

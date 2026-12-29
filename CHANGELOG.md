@@ -16,6 +16,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ### Fixed
 
+- The build failed on Windows, and in folders with a space or a letter like å in the path
+- `npm start` failed on Windows
 - Long PDF reports took much longer than they should
 - Getting started did not say how to download the code
 - The graph said "1 weaknesses"

@@ -18,7 +18,7 @@
     "build": "npm run build -w @lantern/platform",
     "build:site": "npm run build -w @lantern/site",
     "start": "npm run start -w @lantern/platform",
-    "typecheck": "next typegen apps/platform >/dev/null && next typegen apps/site >/dev/null && for p in packages/core packages/demo packages/ui apps/platform apps/site; do tsc -p $p --noEmit || exit 1; done",
+    "typecheck": "next typegen apps/platform && next typegen apps/site && tsc -p packages/core --noEmit && tsc -p packages/demo --noEmit && tsc -p packages/ui --noEmit && tsc -p apps/platform --noEmit && tsc -p apps/site --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
     "test:e2e": "playwright test",
