@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-29
+
 ### Added
 
 - Briefing points out which change in What if gives most points, with a link to who it affects. It leaves out what you have accepted
