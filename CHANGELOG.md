@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-29
+
 ### Added
 
 - Coming up: everything with an end date in one list. Application secrets and certificates, accepted risks, tasks and access reviews. Save it as a calendar file. A secret with nothing to replace it is marked, since an integration that uses it stops that day
