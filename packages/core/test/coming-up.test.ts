@@ -1,6 +1,6 @@
 import { generateDatasets, PROFILES } from '@lantern/demo';
 import { describe, expect, it } from 'vitest';
-import { type Application, comingUp, type Datasets, type ReviewRecord, toCalendar, whenDue } from '../src/index';
+import { type Application, comingUp, credentialsToTell, type Datasets, type ReviewRecord, toCalendar, whenDue } from '../src/index';
 
 const now = new Date('2026-12-29T21:00:00Z'), cred = (keyId: string, endDateTime: string, type: 'secret' | 'certificate' = 'secret') => ({ keyId, type, startDateTime: null, endDateTime });
 const data = (...apps: [string, ReturnType<typeof cred>[]][]): Datasets => { const d = structuredClone(generateDatasets(PROFILES[0]!, now)); d.applications.data = apps.map(([displayName, credentials]): Application => ({ id: displayName, appId: displayName, displayName, createdDateTime: '', ownerCount: 1, credentials })); return d; };
@@ -25,6 +25,15 @@ describe('coming up', () => {
   it('says when the applications could not be read', () => {
     const d = data(['A', [cred('1', '2027-01-05T00:00:00Z')]]); d.applications.status = 'partial'; expect(comingUp(d, [], [], now, 90)).toMatchObject({ gaps: [expect.stringContaining('Not all applications')], items: [{ title: 'A' }] });
     d.applications = { ...d.applications, status: 'forbidden', data: null } as never; expect(comingUp(d, [], [], now, 90)).toMatchObject({ gaps: [expect.stringContaining('could not be read')], items: [] });
+  });
+});
+describe('who to tell about a credential', () => {
+  const at = (days: number) => new Date(now.getTime() + days * 86_400_000), end = '2027-02-07T00:00:00Z', one = data(['A', [cred('1', end)]]).applications; // 40 days away
+  const told = (warn: number, days: number[]) => days.filter((d, k) => credentialsToTell(k ? { at: at(days[k - 1]!), applications: one } : null, { at: at(d), applications: one }, warn).length);
+  it('tells once per step with a daily schedule, and follows the setting', () => { const daily = Array.from({ length: 60 }, (_, i) => i); expect(told(30, daily)).toEqual([10, 26, 33, 41]); expect(told(10, daily)).toEqual([30, 33, 41]); expect(told(5, daily)).toEqual([35, 41]); expect(told(30, [0, 28, 56])).toEqual([28, 56]); });
+  it('is quiet about one that is replaced, and tells when the newer one is gone', () => {
+    const two = data(['A', [cred('1', end), cred('2', '2028-01-01T00:00:00Z')]]).applications; expect(credentialsToTell(null, { at: at(20), applications: two }, 30)).toEqual([]); expect(credentialsToTell({ at: at(19), applications: two }, { at: at(20), applications: one }, 30)).toHaveLength(1);
+    expect(credentialsToTell(null, { at: at(20), applications: { ...one, status: 'forbidden', data: null } as never }, 30)).toEqual([]);
   });
 });
 describe('calendar file', () => {

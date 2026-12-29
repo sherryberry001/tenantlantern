@@ -38,6 +38,13 @@ export function comingUp(d: Pick<Datasets, 'applications'>, work: BriefingInput[
 }
 export const whenDue = (days: number) => (days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : days > 0 ? `In ${n(days, 'day')}` : `${n(-days, 'day')} ago`);
 
+/** Credentials to tell someone about now: when one comes inside the warning time, with 14 and 7 days left, and when it has run out. Not at every assessment. */
+export function credentialsToTell(before: { at: Date; applications: Datasets['applications'] } | null, now: { at: Date; applications: Datasets['applications'] }, warn: number): ComingItem[] {
+  const steps = [warn, ...[14, 7].filter((d) => d < warn), -1], step = (i: ComingItem) => steps.filter((d) => i.days <= d).length;
+  const stops = (x: typeof now) => comingUp({ applications: x.applications }, [], [], x.at, warn).items.filter((i) => i.breaks), told = new Map((before ? stops(before) : []).map((i) => [i.id, step(i)]));
+  return stops(now).filter((i) => step(i) > (told.get(i.id) ?? 0));
+}
+
 /** Names come from the tenant, so everything that has a meaning in a calendar file is escaped. */
 const text = (s: string) => s.replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').replace(/([\\;,])/g, '\\$1').replace(/\n/g, '\\n');
 /** Lines are at most 75 bytes, and never cut inside a character. */

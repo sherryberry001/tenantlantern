@@ -4,6 +4,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Changed
+
+- Notifications say what is wrong. Before, they named the check, which reads as if all is well
+- A credential that runs out gives a notification when it comes inside your warning time, with 14 and 7 days left, and when it has run out. Before, it gave one at every assessment, also when a newer credential was in place
+- A finding in something that could not be read before is no longer called new or worse
+- What you have accepted or marked as not relevant gives no notification
+
 ## [0.17.0] - 2026-12-29
 
 ### Added

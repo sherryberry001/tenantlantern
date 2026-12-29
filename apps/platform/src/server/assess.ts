@@ -1,5 +1,5 @@
 import 'server-only';
-import { accessChanges, compareResults, CONTROL_BY_ID, ENGINE_VERSION, reviewStatus, runAssessment, summarise, type Datasets } from '@lantern/core';
+import { accessChanges, compareResults, CONTROL_BY_ID, credentialsToTell, ENGINE_VERSION, isSettled, reviewStatus, runAssessment, summarise, type Datasets, whenDue } from '@lantern/core';
 import { and, eq, inArray, lt } from 'drizzle-orm';
 import { inTenant, type Db } from '@/db/client';
 import { accessReviews, assessments, remediation, remediationEvents, results, tenants } from '@/db/schema';
@@ -48,18 +48,24 @@ export async function storeAssessment(db: Db, scope: Scope, datasets: Datasets, 
     if (trigger !== 'seed' && prev) {
       const base = `/t/${tenantId}`, on = t.settings.notify ?? {};
       const changes = compareResults(prev.results, list);
-      const fresh = changes.filter((c) => c.kind === 'new' || c.kind === 'worse'), fixed = changes.filter((c) => c.kind === 'resolved');
+      // What someone has accepted or marked as not relevant is not news.
+      const work = new Map((await tx.select().from(remediation)).map((w) => [w.controlId, w])), fresh = changes.filter((c) => (c.kind === 'new' || c.kind === 'worse') && !isSettled(work.get(c.controlId), today));
+      const worse = fresh.filter((c) => c.kind === 'worse' || c.before === 'PASS'), found = fresh.filter((c) => !worse.includes(c)), fixed = changes.filter((c) => c.kind === 'resolved');
       const names = (xs: typeof changes) => xs.slice(0, 3).map((c) => CONTROL_BY_ID.get(c.controlId)!.title).join(', ') + (xs.length > 3 ? ` and ${xs.length - 3} more` : '');
-      if (fresh.length && on.newFindings !== false) await notify(tx, { tenantId, kind: 'finding', title: `${fresh.length} new or worse ${fresh.length === 1 ? 'finding' : 'findings'}`, body: names(fresh), href: `${base}/history` });
+      // The title of a check says how it should be, so what is wrong comes from the result.
+      const said = new Map(list.map((r) => [r.controlId, r.summary])), wrong = (xs: typeof changes) => xs.slice(0, 3).map((c) => said.get(c.controlId)).join(' ') + (xs.length > 3 ? ` And ${xs.length - 3} more.` : '');
+      if (worse.length && on.newFindings !== false) await notify(tx, { tenantId, kind: 'finding', title: `${worse.length} new or worse ${worse.length === 1 ? 'finding' : 'findings'}`, body: wrong(worse), href: `${base}/history` });
+      // It may have been like this all along, so it is not called worse.
+      if (found.length && on.newFindings !== false) await notify(tx, { tenantId, kind: 'finding', title: `${found.length} ${found.length === 1 ? 'finding' : 'findings'} in what could not be checked before`, body: wrong(found), href: `${base}/history` });
       if (fixed.length) await notify(tx, { tenantId, kind: 'resolved', title: `${fixed.length} ${fixed.length === 1 ? 'finding' : 'findings'} resolved`, body: names(fixed), href: `${base}/history` });
-      const evidence = on.accessChanges === false ? null : await datasetsOf(tx, prev.assessment.id);
-      const first = evidence ? accessChanges(evidence, datasets).changes.filter((c) => c.priority === 'high') : [];
+      const evidence = await datasetsOf(tx, prev.assessment.id);
+      const first = evidence && on.accessChanges !== false ? accessChanges(evidence, datasets).changes.filter((c) => c.priority === 'high') : [];
       if (first.length) await notify(tx, { tenantId, kind: 'access', title: `${first.length} access ${first.length === 1 ? 'change' : 'changes'} to look at`, body: first.slice(0, 3).map((c) => `${c.what}: ${c.who}`).join(', ') + (first.length > 3 ? ` and ${first.length - 3} more` : ''), href: `${base}/graph?view=changes` });
       // Told once, at the first assessment after the answer. The review page keeps showing it.
       const kept = on.accessChanges === false ? [] : (await reviews(tx)).filter((r) => r.answeredAt && new Date(r.answeredAt) > prev.assessment.assessedAt).flatMap((r) => reviewStatus(datasets, now, r, today).left);
       if (kept.length) await notify(tx, { tenantId, kind: 'access', title: `${kept.length} ${kept.length === 1 ? 'membership' : 'memberships'} an owner said no to ${kept.length === 1 ? 'is' : 'are'} still there`, body: kept.slice(0, 3).map((k) => `${k.person} in ${k.space}`).join(', ') + (kept.length > 3 ? ` and ${kept.length - 3} more` : ''), href: `${base}/graph?view=reviews` });
-      const cred = list.find((r) => r.controlId === 'APP-003' && r.status === 'FAIL');
-      if (cred && on.expiringCredentials !== false) await notify(tx, { tenantId, kind: 'credential', title: 'Application credentials expire soon', body: cred.affected.map((x) => x.name).slice(0, 4).join(', '), href: `${base}/findings/APP-003` });
+      const stops = on.expiringCredentials === false ? [] : credentialsToTell(evidence && { at: prev.assessment.assessedAt, applications: evidence.applications }, { at: now, applications: datasets.applications }, settingsOf(t.settings).credentialWarningDays);
+      if (stops.length) await notify(tx, { tenantId, kind: 'credential', title: `${stops.length} ${stops.length === 1 ? 'integration' : 'integrations'} can stop, with no newer credential`, body: stops.slice(0, 3).map((x) => `${x.title}: ${x.days < 0 ? `ran out ${whenDue(x.days)}` : `runs out ${whenDue(x.days).toLowerCase()}`}`).join(', ') + (stops.length > 3 ? ` and ${stops.length - 3} more` : ''), href: `${base}/coming-up` });
     }
     return a!.id;
   });

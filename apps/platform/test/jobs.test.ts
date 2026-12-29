@@ -4,6 +4,7 @@ import { type Connection, inTenant } from '@/db/client';
 import { assessments, jobs, notifications, remediation, remediationEvents, schedules, tenants } from '@/db/schema';
 import { storeAssessment } from '@/server/assess';
 import { backoff, enqueueDue, nextRun, runNext } from '@/server/jobs';
+import { latest } from '@/server/repo';
 import { data, NOW, open, workspace } from './helpers';
 
 // The queue is global, so these tests need a database of their own. They always use PGlite.
@@ -65,6 +66,19 @@ describe('worker', () => {
       const got = (await inTenant(c.db, s, (tx) => tx.select().from(notifications))).filter((n) => n.kind === 'access'); expect(got).toHaveLength(off ? 0 : 1);
       if (!off) expect(got[0]).toMatchObject({ title: '1 access change to look at', body: 'Role given: New Admin', href: `/t/${s.tenantId}/graph?view=changes` });
     }
+  });
+  it('says what is wrong, tells found from worse, and leaves out what is accepted', async () => {
+    const w = await workspace(c, 1), s = w.scope(0), got = async () => (await inTenant(c.db, s, (tx) => tx.select().from(notifications))).filter((n) => n.kind === 'finding'), blind = data(['PA-002']); blind.mfaRegistration = { ...blind.mfaRegistration, status: 'forbidden', data: null };
+    await storeAssessment(c.db, s, data(['PA-002']), NOW, 'manual'); await storeAssessment(c.db, s, data(), later(60_000), 'manual');
+    const first = await got(), summary = (await inTenant(c.db, s, latest))!.results.find((r) => r.controlId === 'PA-002')!.summary; expect(first).toHaveLength(1); expect(first[0]!.title).toMatch(/new or worse/); expect(first[0]!.body).toContain(summary);
+    await storeAssessment(c.db, s, blind, later(120_000), 'manual'); await storeAssessment(c.db, s, data(), later(180_000), 'manual'); const second = await got(); expect(second).toHaveLength(2); expect(second.map((n) => n.title).join()).toMatch(/could not be checked before/);
+    const x = await workspace(c, 1), o = x.scope(0); await storeAssessment(c.db, o, data(['PA-002']), NOW, 'manual'); await inTenant(c.db, o, (tx) => tx.insert(remediation).values({ tenantId: o.tenantId, controlId: 'PA-002', status: 'false_positive' }).onConflictDoNothing());
+    await storeAssessment(c.db, o, data(), later(60_000), 'manual'); const status = (await inTenant(c.db, o, (tx) => tx.select().from(remediation)))[0]!.status, told = (await inTenant(c.db, o, (tx) => tx.select().from(notifications))).filter((n) => n.kind === 'finding'); expect({ status, told: told.length }).toEqual({ status: 'false_positive', told: 0 });
+  });
+  it('tells about a credential once, not at every assessment', async () => {
+    const w = await workspace(c, 1), s = w.scope(0), soon = () => { const d = data(); d.applications.data = [{ ...d.applications.data![0]!, displayName: 'Payroll', credentials: [{ keyId: 'k', type: 'secret', startDateTime: null, endDateTime: later(20 * 86_400_000).toISOString() }] }]; return d; };
+    for (const h of [0, 1, 2, 3]) await storeAssessment(c.db, s, h ? soon() : { ...soon(), applications: { ...soon().applications, data: [] } }, later(h * 3_600_000), 'manual');
+    const got = (await inTenant(c.db, s, (tx) => tx.select().from(notifications))).filter((n) => n.kind === 'credential'); expect(got).toHaveLength(1); expect(got[0]).toMatchObject({ title: '1 integration can stop, with no newer credential', body: 'Payroll: runs out in 20 days', href: `/t/${s.tenantId}/coming-up` });
   });
   it('never gives a live tenant demo data', async () => {
     const w = await workspace(c, 1), tenantId = w.tenants[0]!.id;
