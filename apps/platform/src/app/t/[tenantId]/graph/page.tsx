@@ -4,6 +4,7 @@ import { Waypoints } from 'lucide-react';
 import { AccessView } from '@/components/access-view';
 import { ChangesView } from '@/components/changes-view';
 import { ReviewView } from '@/components/review-view';
+import { UnusedView } from '@/components/unused-view';
 import { RiskMap } from '@/components/risk-map';
 import { DataGaps, Tabs } from '@/components/shared';
 import { datasetsOf, history } from '@/server/repo';
@@ -11,15 +12,18 @@ import { loadTenant, NoAssessment } from '@/server/view';
 
 export const metadata = { title: 'Intelligence graph' };
 export default async function Graph({ params, searchParams }: { params: Promise<{ tenantId: string }>; searchParams: Promise<{ risk?: string; view?: string; type?: string; q?: string; from?: string; show?: string; with?: string }> }) {
-  const v = await loadTenant(params), sp = await searchParams, { risk } = sp, g = v.graph, access = sp.view === 'access', changed = sp.view === 'changes', reviews = sp.view === 'reviews';
+  const v = await loadTenant(params), sp = await searchParams, { risk } = sp, g = v.graph, access = sp.view === 'access', changed = sp.view === 'changes', reviews = sp.view === 'reviews', unused = sp.view === 'unused';
   if (!v.latest || !g || !v.datasets) return <NoAssessment c={v.c} jobId={v.jobId} />;
   const earlier = changed ? await v.c.run(async (tx) => { const [, p] = await history(tx, 2); return p ? { at: p.assessedAt, datasets: await datasetsOf(tx, p.id) } : null; }) : null;
   const titles = Object.fromEntries([...CONTROL_BY_ID].map(([id, c]) => [id, c.title])), sources = Object.fromEntries(Object.entries(DATASETS).map(([k, d]) => [k, d.label]));
   return (
     <>
-      <PageHeader title="Intelligence graph" lead={reviews ? 'Who should ask whom about access, with a ready list for every owner.' : changed ? 'Who and what got more or less access since the assessment before.' : access ? 'Who reaches what through teams, groups and roles, and why.' : 'Where separate weaknesses meet, why the combination matters, and which single fix breaks it.'} />
-      <Tabs base={`${v.base}/graph`} current={reviews ? 'reviews' : changed ? 'changes' : access ? 'access' : 'risks'} items={[{ key: 'risks', label: 'Risks' }, { key: 'access', label: 'Access' }, { key: 'changes', label: 'Changes' }, { key: 'reviews', label: 'Reviews' }]} />
-      {reviews ? <>
+      <PageHeader title="Intelligence graph" lead={unused ? 'Accounts that keep access nobody uses, and what to settle before it goes.' : reviews ? 'Who should ask whom about access, with a ready list for every owner.' : changed ? 'Who and what got more or less access since the assessment before.' : access ? 'Who reaches what through teams, groups and roles, and why.' : 'Where separate weaknesses meet, why the combination matters, and which single fix breaks it.'} />
+      <Tabs base={`${v.base}/graph`} current={unused ? 'unused' : reviews ? 'reviews' : changed ? 'changes' : access ? 'access' : 'risks'} items={[{ key: 'risks', label: 'Risks' }, { key: 'access', label: 'Access' }, { key: 'changes', label: 'Changes' }, { key: 'unused', label: 'Unused' }, { key: 'reviews', label: 'Reviews' }]} />
+      {unused ? <>
+        <DataGaps a={v.latest.assessment} keys={['users', 'groups', 'roleAssignments']} />
+        <UnusedView datasets={v.datasets} base={v.base} now={v.now} inactiveDays={v.settings.inactiveUserDays} />
+      </> : reviews ? <>
         <DataGaps a={v.latest.assessment} keys={['users', 'groups']} />
         <ReviewView datasets={v.datasets} base={v.base} tenantId={v.c.tenant.id} owner={sp.from} now={v.now} inactiveDays={v.settings.inactiveUserDays} />
       </> : changed ? <ChangesView before={earlier} after={{ at: v.now, datasets: v.datasets }} base={v.base} /> : access ? <>

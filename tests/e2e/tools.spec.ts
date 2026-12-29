@@ -61,6 +61,11 @@ test('an access review gives each owner a list to answer', async ({ page }) => {
   expect((await page.request.get(`/api${KESTREL}/access-review?owner=user:nobody`)).status()).toBe(404);
   await open(page, `${KESTREL}/audit`); await expect(page.locator('tbody').getByText('review.exported').first()).toBeVisible();
 });
+test('unused access shows what to settle first and gives a script to review', async ({ page }) => {
+  await open(page, `${KESTREL}/graph?view=unused`); await expect(page.getByRole('columnheader', { name: 'Settle first' })).toBeVisible(); expect(await page.locator('tbody tr').count()).toBeGreaterThan(0);
+  const [file] = await Promise.all([page.waitForEvent('download'), page.locator('section').filter({ hasText: 'Where to start' }).getByRole('button', { name: 'Download' }).click()]); expect(file.suggestedFilename()).toBe('remove-unused-access.ps1'); expect(readFileSync(await file.path(), 'utf8')).toContain('SupportsShouldProcess');
+  const link = page.locator('tbody tr').first().getByRole('link'), name = (await link.textContent())!; await link.click(); await expect(page).toHaveURL(/view=access/); await expect(page.getByRole('heading', { name }).first()).toBeVisible();
+});
 test('the licence calculator updates and saves prices', async ({ page }) => {
   await open(page, `${BRIGHTWATER}/licences`); const price = page.getByLabel(/^Price for/).first(), row = page.locator('tbody tr').first();
   await price.fill('100'); const cells = (await row.getByRole('cell').allTextContents()).map(Number); await expect(row.getByRole('cell').last()).toHaveText(`$${((cells[3]! + cells[4]! + cells[5]!) * 100).toLocaleString('en-US')}`);

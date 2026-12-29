@@ -14,6 +14,7 @@ Nothing is published about 2027 yet. Check [the awards page](https://espc.tech/e
 |---|---|---|
 | 2026-12-28 | The repository became public | [Repository](https://github.com/sherryberry001/tenantlantern) |
 | 2026-12-28 | First public preview, version 0.5.0 | [Release notes](https://github.com/sherryberry001/tenantlantern/releases/tag/v0.5.0) |
+| 2026-12-29 | Version 0.6.0 | [Release notes](https://github.com/sherryberry001/tenantlantern/releases/tag/v0.6.0) |
 
 ## What to record
 

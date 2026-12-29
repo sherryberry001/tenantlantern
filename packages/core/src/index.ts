@@ -9,6 +9,7 @@ export * from './access';
 export * from './access-changes';
 export * from './access-person';
 export * from './access-review';
+export * from './unused-access';
 export * from './takeover';
 export * from './xlsx';
 export * from './licensing';

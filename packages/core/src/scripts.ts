@@ -212,11 +212,11 @@ export function generateScript(controlId: string, affected: EntityRef[] = []): G
 }
 
 /** Removes people from groups after a review. Only GUIDs reach the code, and the names are read when it runs. */
-export function removalScript(rows: { group: string; user: string; owner: boolean; member: boolean }[]): string {
+export function removalScript(rows: { group: string; user: string; owner: boolean; member: boolean }[], about = { title: 'Remove access after a review', note: 'The answers from the owner.' }): string {
   const safe = rows.filter((r) => GUID.test(r.group) && GUID.test(r.user)), owners = safe.some((r) => r.owner), bool = (b: boolean) => (b ? '$true' : '$false');
   const permissions = [owners ? 'Group.ReadWrite.All' : 'GroupMember.ReadWrite.All', 'User.ReadBasic.All'], modules = ['Microsoft.Graph.Groups', 'Microsoft.Graph.Users'];
-  return scriptCode({ title: 'Remove access after a review', kind: 'change', modules, permissions, impact: 'The people below lose access to the team or group, and to its files. Their accounts are not changed.', rollback: 'Add the person again as member or owner. The script prints every removal.' }, `${param}${connect(permissions)}
-# The answers from the owner. Delete the lines you do not want to change.
+  return scriptCode({ title: about.title, kind: 'change', modules, permissions, impact: 'The people below lose access to the team or group, and to its files. Their accounts are not changed.', rollback: 'Add the person again as member or owner. The script prints every removal.' }, `${param}${connect(permissions)}
+# ${about.note} Delete the lines you do not want to change.
 $remove = @(
 ${safe.map((r) => `    @{ Group = '${r.group}'; User = '${r.user}'; Owner = ${bool(r.owner)}; Member = ${bool(r.member)} }`).join('\n')}
 )

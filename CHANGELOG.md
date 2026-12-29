@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- Unused access: accounts that are turned off, never accepted or no longer sign in but keep teams and roles, what to settle before the access goes, teams where nobody signs in, and a script to review for the simplest ones
+
 ## [0.6.0] - 2026-12-29
 
 ### Added
