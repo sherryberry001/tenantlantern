@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { attention, CONTROLS, type ControlResult, type FleetTenant, type ResultStatus, sharedProblems } from '../src/index';
+import { attention, CONTROLS, type ControlResult, fleetBriefing, type FleetTenant, type ResultStatus, sharedProblems } from '../src/index';
 
 const now = new Date('2026-12-29T09:00:00Z'), res = (s: Record<string, ResultStatus>): ControlResult[] => CONTROLS.map((c) => ({ controlId: c.id, status: s[c.id] ?? 'PASS', summary: `Result ${c.id}`, evidence: [], affected: [], assessedAt: '' }));
-const before = (s: Record<string, ResultStatus>) => ({ at: new Date('2026-12-22T09:00:00Z'), results: res(s) });
-const t = (s: Record<string, ResultStatus> = {}, x: Partial<FleetTenant> = {}): FleetTenant => ({ id: 'a', name: 'A', assessedAt: now, failed: false, every: 7, results: res(s), before: before({}), coverage: 100, work: [], lateReviews: 0, ...x });
+const before = (s: Record<string, ResultStatus>) => ({ at: new Date('2026-12-22T09:00:00Z'), results: res(s), score: 90, coverage: 100 });
+const t = (s: Record<string, ResultStatus> = {}, x: Partial<FleetTenant> = {}): FleetTenant => ({ id: 'a', name: 'A', assessedAt: now, failed: false, every: 7, results: res(s), before: before({}), score: 90, coverage: 100, work: [], lateReviews: 0, stops: [], ...x });
 const work = (controlId: string, status: string, x: object = {}) => ({ controlId, status, assignee: null, dueDate: null, acceptedUntil: null, ...x }), says = (x: FleetTenant) => attention(x, now).map((r) => r.text);
 const critical = CONTROLS.filter((c) => c.severity === 'critical').map((c) => c.id), low = CONTROLS.find((c) => c.severity === 'low')!;
 
@@ -32,4 +32,18 @@ describe('several tenants', () => {
     expect(x.map((p) => p.controlId)).toEqual([a]); expect(x[0]).toMatchObject({ checked: 2 }); expect(x[0]!.tenants.map((y) => y.name)).toEqual(['A', 'B']);
     expect(sharedProblems([list[0]!, { ...list[1]!, work: [work(a, 'false_positive')] }], now)).toEqual([]);
   });
+  it('brings up a credential that runs out, the next one first', () => {
+    expect(says(t({}, { stops: [{ title: 'Later', days: 20 }, { title: 'Payroll', days: 3 }, { title: 'Old', days: -9 }] }))).toEqual(['Payroll: a credential runs out in 3 days, and there is no newer one. 2 more applications like it']);
+    expect(says(t({}, { stops: [{ title: 'Old', days: -9 }] }))).toEqual(['Old: the credential ran out 9 days ago, and there is no newer one']); expect(attention(t({}, { stops: [{ title: 'P', days: 3 }] }), now)[0]!.tone).toBe('critical'); expect(attention(t({}, { stops: [{ title: 'P', days: 20 }] }), now)[0]!.tone).toBe('medium'); expect(says(t({}, { stops: null }))).toEqual([]);
+  });
+  it('writes one briefing for all of them, the one that needs someone first', () => {
+    const id = critical[0]!, b = fleetBriefing([t({}, { name: 'Calm', every: null }), t({ [id]: 'FAIL' }, { id: 'b', name: 'Busy', score: 70, coverage: 90 }), t({}, { id: 'c', name: 'Better', before: { ...before({ [id]: 'FAIL' }), score: 60 }, stops: null })], now), [busy, calm, better] = b.lines;
+    expect(b.lines.map((l) => l.name)).toEqual(['Busy', 'Calm', 'Better']); expect(b.headline).toBe('1 of 3 tenants needs someone.'); expect(busy).toMatchObject({ needs: true, was: 90, uneven: true, next: { controlId: id } }); expect(calm).toMatchObject({ needs: false, uneven: false, next: null }); expect(better!.better).toHaveLength(1); expect(b.unseen).toEqual(['Better']);
+    expect(b.text).toContain('Busy: 70 of 100, was 90 on 22 December (not the same checks could be read)'); expect(b.text).toContain('Calm: 90 of 100, same as on 22 December'); expect(b.text).toContain('Applications could not be read in Better');
+  });
+  it('never lets many small things outweigh a serious one', () => {
+    const many = t({ [critical[0]!]: 'FAIL' }, { name: 'Many', before: null, every: null, coverage: 60, lateReviews: 3, stops: [{ title: 'P', days: 20 }], work: [work(low.id, 'in_progress', { dueDate: '2026-12-01' })] }), serious = t(Object.fromEntries(critical.slice(0, 2).map((id) => [id, 'FAIL' as const])), { name: 'Serious', before: null });
+    expect(fleetBriefing([many, serious], now).lines.map((l) => l.name)).toEqual(['Serious', 'Many']);
+  });
+  it('does not call a tenant without an assessment fine', () => { const b = fleetBriefing([t({}, { assessedAt: null, results: [], before: null, score: null, stops: null })], now); expect(b.headline).toBe('1 of 1 tenant needs someone.'); expect(b.text).toContain('A: no score\n- Never assessed'); expect(b.unseen).toEqual([]); expect(fleetBriefing([], now).headline).toBe('There are no tenants yet.'); });
 });

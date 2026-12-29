@@ -4,6 +4,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- Briefing for all tenants: one page with where to go first, how each score moved, what is now in place, the next thing to do and the problems they share. Copy it, save it or print it
+- Start here on All tenants brings up credentials that run out within 30 days with nothing to replace them
+
+### Changed
+
+- The most serious reason decides which tenant comes first on All tenants, so many small things no longer outweigh a serious one
+- All shared problems can be opened, not only the first six
+
 ## [0.16.0] - 2026-12-29
 
 ### Added

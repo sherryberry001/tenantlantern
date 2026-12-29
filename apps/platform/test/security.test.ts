@@ -77,7 +77,7 @@ describe('reports', () => {
 describe('source rules', () => {
   const src = join(import.meta.dirname, '../src'), files = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f)).map((f) => ({ f, text: readFileSync(join(src, f), 'utf8') }));
   it('only reviewed files open the database without a tenant', () => {
-    expect(files.filter((x) => /\bgetDb\(\)/.test(x.text)).map((x) => x.f).sort()).toEqual(['app/(workspace)/settings/page.tsx', 'app/(workspace)/tenants/page.tsx', 'app/api/auth/callback/route.ts', 'app/api/auth/signin/route.ts', 'app/api/auth/signout/route.ts', 'app/api/connect/callback/route.ts', 'app/api/connect/start/route.ts', 'app/api/health/route.ts', 'server/actions.ts', 'server/db.ts', 'server/jobs.ts', 'server/session.ts']);
+    expect(files.filter((x) => /\bgetDb\(\)/.test(x.text)).map((x) => x.f).sort()).toEqual(['app/(workspace)/settings/page.tsx', 'app/api/auth/callback/route.ts', 'app/api/auth/signin/route.ts', 'app/api/auth/signout/route.ts', 'app/api/connect/callback/route.ts', 'app/api/connect/start/route.ts', 'app/api/health/route.ts', 'server/actions.ts', 'server/db.ts', 'server/fleet.ts', 'server/jobs.ts', 'server/session.ts']);
   });
   it('demo data is only imported by the demo module', () => expect(files.filter((x) => x.text.includes('@lantern/demo')).map((x) => x.f)).toEqual(['server/demo.ts']));
   it('the demo module is only loaded on demand', () => expect(files.filter((x) => /from ['"](\.|@\/server)\/demo['"]/.test(x.text)).map((x) => x.f)).toEqual([]));

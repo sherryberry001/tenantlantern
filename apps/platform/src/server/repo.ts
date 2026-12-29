@@ -21,6 +21,10 @@ export async function resultsOf(tx: Tx, a: AssessmentMeta): Promise<ControlResul
 export async function datasetsOf(tx: Tx, id: string): Promise<Datasets | null> {
   return (await tx.select({ d: assessments.datasets }).from(assessments).where(eq(assessments.id, id)))[0]?.d ?? null;
 }
+/** Only the applications, since the whole evidence of a large tenant is many megabytes. */
+export async function applicationsOf(tx: Tx, id: string): Promise<Datasets['applications'] | null> {
+  return (await tx.select({ d: sql<Datasets['applications'] | null>`${assessments.datasets}->'applications'` }).from(assessments).where(eq(assessments.id, id)))[0]?.d ?? null;
+}
 export async function latest(tx: Tx) {
   const a = await assessment(tx);
   return a ? { assessment: a, results: await resultsOf(tx, a) } : null;

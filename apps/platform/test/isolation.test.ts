@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type Connection, inTenant, inWorkspace } from '@/db/client';
 import { accessReviews, assessments, auditLog, jobs, notifications, remediation, remediationEvents, results, schedules, tenantAccess, tenants, users, workspaces } from '@/db/schema';
 import { storeAssessment } from '@/server/assess';
-import { assessment, audit, auditEntries, datasetsOf, history, notify, workItems } from '@/server/repo';
+import { applicationsOf, assessment, audit, auditEntries, datasetsOf, history, notify, workItems } from '@/server/repo';
 import { data, NOW, open, workspace } from './helpers';
 
 let c: Connection, a: Awaited<ReturnType<typeof workspace>>, b: Awaited<ReturnType<typeof workspace>>, secretRun: string;
@@ -32,6 +32,7 @@ afterAll(() => c.close());
 describe('tenant isolation', () => {
   it('the owner of the data can read it', async () => {
     for (const [name, t] of Object.entries(TENANT_TABLES)) expect((await inTenant(c.db, a.scope(0), (tx) => tx.select().from(t))).length, name).toBeGreaterThan(0);
+    expect(await inTenant(c.db, a.scope(0), (tx) => applicationsOf(tx, secretRun))).toEqual(JSON.parse(JSON.stringify(data().applications)));
   });
   it.each(['another tenant in the same workspace', 'a tenant in another workspace', 'the workspace without a tenant'])('reads nothing as %s', async (who) => {
     const run = <T>(fn: Parameters<typeof inTenant<T>>[2]) => (who.startsWith('another') ? inTenant(c.db, a.scope(1), fn) : who.startsWith('a tenant') ? inTenant(c.db, b.scope(0), fn) : inWorkspace(c.db, a.workspaceId, fn));
@@ -41,7 +42,7 @@ describe('tenant isolation', () => {
       expect((raw as unknown as { rows: unknown[] }).rows, `raw ${name}`).toEqual([]);
     }
     expect(await run((tx) => assessment(tx, secretRun))).toBeNull();
-    expect(await run((tx) => datasetsOf(tx, secretRun))).toBeNull();
+    expect(await run((tx) => datasetsOf(tx, secretRun))).toBeNull(); expect(await run((tx) => applicationsOf(tx, secretRun))).toBeNull();
     expect(await run((tx) => history(tx))).toEqual([]);
     expect(await run((tx) => workItems(tx))).toEqual([]);
     expect((await run((tx) => auditEntries(tx))).some((e) => e.action === 'secret')).toBe(false);

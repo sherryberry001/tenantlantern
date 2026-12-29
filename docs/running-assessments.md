@@ -29,6 +29,10 @@ Nobody can set a finding to resolved. That happens when a later assessment passe
 
 Accepted risks and false positives still count in the score, because the setting in the tenant is unchanged.
 
+## Briefing for all tenants
+
+With more than one tenant, open **All tenants** and choose **Briefing for all**. It compares each tenant with about a week, a month or a quarter earlier, and starts with the one that needs someone most. It covers only the tenants you have access to. Check the text before you send it, since it names every one of them.
+
 ## Coming up
 
 **Coming up** lists what has an end date in the next month, quarter or year. Choose **Calendar file** to put it in Outlook or another calendar. The file is a copy: download a new one after changes.

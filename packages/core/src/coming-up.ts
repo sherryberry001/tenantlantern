@@ -12,7 +12,7 @@ export interface ComingItem { id: string; date: string; /** Days from today. Neg
 export interface ComingUp { items: ComingItem[]; gaps: string[] }
 
 /** Everything with an end date, the first one first. Only dates that are recorded: nothing here is a guess. */
-export function comingUp(d: Datasets, work: BriefingInput['work'], reviews: ReviewRecord[], now: Date, within: number): ComingUp {
+export function comingUp(d: Pick<Datasets, 'applications'>, work: BriefingInput['work'], reviews: ReviewRecord[], now: Date, within: number): ComingUp {
   const today = now.toISOString().slice(0, 10), items: ComingItem[] = [], gaps: string[] = [], away = (date: string) => Math.round((Date.parse(date) - Date.parse(today)) / DAY);
   const add = (x: Omit<ComingItem, 'days'>) => { const days = away(x.date); if (days <= within) items.push({ ...x, days }); };
   const apps = ['ok', 'partial'].includes(d.applications.status) ? d.applications.data : null;
