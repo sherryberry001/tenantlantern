@@ -27,8 +27,8 @@ export function leaverPlan(d: Datasets, id: string): LeaverPlan | null {
   if (nearly.length) step('Consider a second owner', 'Only one owner who can sign in remains after this person.', nearly.map(item));
   const skus = read(d, 'skus'), licences = u.assignedSkuIds.map((s) => skus?.find((x) => x.skuId === s)?.skuPartNumber);
   if (licences.length) step('Free the licences', 'Save the mailbox and OneDrive before you remove them.', licences.map((p) => ({ name: p ? skuName(p) : 'Unknown licence', start: null })));
-  const member = view.rows.filter((r) => r.access === 'Member');
-  if (member.length) step('Remove from teams and groups', 'Not needed if you delete the account.', member.map((r) => ({ name: r.name, start: r.start })));
+  const kept = new Set(alone.map((g) => `group:${g.id}`)), member = view.rows.filter((r) => r.access === 'Member' || (r.access === 'Owner' && !kept.has(r.start ?? '')));
+  if (member.length) step('Remove from teams and groups', 'Not needed if you delete the account.', member.map((r) => ({ name: r.name, start: r.start, detail: r.access === 'Owner' ? 'Owner' : undefined })));
   const gaps = [...view.gaps]; if (!read(d, 'caPolicies')) gaps.push('Conditional Access policies could not be read.'); if (!skus) gaps.push('Licence names could not be read.');
   return { steps, gaps };
 }

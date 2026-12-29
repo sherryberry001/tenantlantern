@@ -24,7 +24,7 @@ function reader(datasets: Datasets) {
 const kind = (u: DirectoryUser): 'user' | 'guest' => (u.userType === 'Guest' ? 'guest' : 'user');
 const groupKind = (g: M365Group) => (g.isTeam ? 'Team' : 'Group');
 /** Members of a role-assignable group are stored as `assignment:user`, next to the row for the group. */
-const viaGroup = (r: RoleAssignment, all: RoleAssignment[]) => (r.principalType === 'user' ? all.find((g) => g.principalType === 'group' && r.id.startsWith(`${g.id}:`)) : undefined);
+export const viaGroup = (r: RoleAssignment, all: RoleAssignment[]) => (r.principalType === 'user' ? all.find((g) => g.principalType === 'group' && r.id.startsWith(`${g.id}:`)) : undefined);
 const scoped = (r: RoleAssignment) => (r.scope === '/' ? 'Whole tenant' : 'Limited to a part of the tenant');
 
 /** Everything that can be asked about, for the search list. */

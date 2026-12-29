@@ -61,6 +61,14 @@ test('an access review gives each owner a list to answer', async ({ page }) => {
   expect((await page.request.get(`/api${KESTREL}/access-review?owner=user:nobody`)).status()).toBe(404);
   await open(page, `${KESTREL}/audit`); await expect(page.locator('tbody').getByText('review.exported').first()).toBeVisible();
 });
+test('a plan can be printed, copied to a ticket and downloaded as a script', async ({ page }) => {
+  await open(page, `${KESTREL}/graph?view=access`); const person = page.locator('section').filter({ hasText: 'People in the most teams' }).getByRole('link').first(), name = (await person.locator('span').first().textContent())!; await person.click(); await page.getByRole('link', { name: 'If they leave' }).click();
+  const save = async (title: string) => { const [f] = await Promise.all([page.waitForEvent('download'), page.locator('section').filter({ has: page.getByRole('heading', { name: title, exact: true }) }).getByRole('button', { name: 'Download' }).click()]); return { name: f.suggestedFilename(), text: readFileSync(await f.path(), 'utf8') }; };
+  const list = await save('Checklist'); expect(list.name).toBe('checklist-leaver.txt'); expect(list.text).toContain(name); expect(list.text).toContain('[ ] 1.');
+  const script = await save('Script to review'); expect(script.text).toContain('Revoke-MgUserSignInSession'); expect(script.text).not.toContain(name);
+  await page.emulateMedia({ media: 'print' }); await expect(page.getByText('Done by:')).toBeVisible(); await expect(page.getByRole('heading', { name: 'Script to review' })).toBeHidden(); await expect(page.getByRole('searchbox')).toHaveCount(0); await page.emulateMedia({ media: 'screen' });
+  await page.getByRole('link', { name: 'If taken over' }).click(); await expect(page.getByText('Lists its sign-in methods')).toBeVisible();
+});
 test('unused access shows what to settle first and gives a script to review', async ({ page }) => {
   await open(page, `${KESTREL}/graph?view=unused`); await expect(page.getByRole('columnheader', { name: 'Settle first' })).toBeVisible(); expect(await page.locator('tbody tr').count()).toBeGreaterThan(0);
   const [file] = await Promise.all([page.waitForEvent('download'), page.locator('section').filter({ hasText: 'Where to start' }).getByRole('button', { name: 'Download' }).click()]); expect(file.suggestedFilename()).toBe('remove-unused-access.ps1'); expect(readFileSync(await file.path(), 'utf8')).toContain('SupportsShouldProcess');

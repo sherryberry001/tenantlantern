@@ -236,3 +236,53 @@ foreach ($row in $remove) {
 }
 if ($failed) { Write-Warning "$failed failed. Groups with a membership rule must be changed in the rule, and synced groups in your local Active Directory." }`);
 }
+
+export interface AccountScript { user: string; turnOff: boolean; roles: string[]; groups: { group: string; owner: boolean; member: boolean }[]; /** Also lists what a stranger can have added. */ inspect: boolean }
+/** Closes one account. Only GUIDs reach the code. Every step runs on its own, so one failure does not stop the rest. */
+export function accountScript(a: AccountScript): string | null {
+  if (!GUID.test(a.user)) return null;
+  const roles = a.roles.filter((r) => GUID.test(r)), groups = a.groups.filter((g) => GUID.test(g.group)), owns = groups.some((g) => g.owner), bool = (b: boolean) => (b ? '$true' : '$false');
+  const permissions = ['User.Read.All', 'User.RevokeSessions.All', ...(a.turnOff ? ['User.EnableDisableAccount.All'] : []), ...(roles.length ? ['RoleManagement.ReadWrite.Directory'] : []), ...(groups.length ? [owns ? 'Group.ReadWrite.All' : 'GroupMember.ReadWrite.All'] : []), ...(a.inspect ? ['UserAuthenticationMethod.Read.All', 'Directory.Read.All'] : [])];
+  const modules = ['Microsoft.Graph.Users', 'Microsoft.Graph.Users.Actions', ...(roles.length ? ['Microsoft.Graph.Identity.Governance'] : []), ...(groups.length ? ['Microsoft.Graph.Groups'] : []), ...(a.inspect ? ['Microsoft.Graph.Identity.SignIns'] : [])];
+  const parts = [`$userId = '${a.user}'
+$user = Get-MgUser -UserId $userId -Property Id, DisplayName, UserPrincipalName
+$name = "$($user.DisplayName) ($($user.UserPrincipalName))"
+if ((Get-MgContext).Account -eq $user.UserPrincipalName) { throw 'You are signed in with the account you want to close. Use another administrator.' }
+$script:failed = 0
+function Invoke-Step([string] $What, [scriptblock] $Do) {
+    if (-not $PSCmdlet.ShouldProcess($name, $What)) { return }
+    try { & $Do | Out-Null; Write-Host "Done: $What" }
+    catch { $script:failed++; Write-Warning "Not done: $What. $($_.Exception.Message)" }
+}`];
+  if (a.turnOff) parts.push(`Invoke-Step 'Turn off the account' { Update-MgUser -UserId $userId -AccountEnabled:$false -Confirm:$false }`);
+  parts.push(`Invoke-Step 'End all sessions' { Revoke-MgUserSignInSession -UserId $userId -Confirm:$false }`);
+  if (roles.length) parts.push(`# Role definitions to remove. Delete the lines you want to keep.
+$roles = @(
+${roles.map((r) => `    '${r}'`).join('\n')}
+)
+$assigned = @()
+try { $assigned = @(Get-MgRoleManagementDirectoryRoleAssignment -Filter "principalId eq '$userId'" -All | Where-Object { $_.RoleDefinitionId -in $roles }) }
+catch { $script:failed++; Write-Warning "The roles could not be read, so none were removed. $($_.Exception.Message)" }
+foreach ($row in $assigned) {
+    Invoke-Step "Remove role $($row.RoleDefinitionId) in scope $($row.DirectoryScopeId)" { Remove-MgRoleManagementDirectoryRoleAssignment -UnifiedRoleAssignmentId $row.Id -Confirm:$false }
+}`);
+  if (groups.length) parts.push(`# Teams and groups to leave. Delete the lines you want to keep.
+$groups = @(
+${groups.map((g) => `    @{ Group = '${g.group}'; Owner = ${bool(g.owner)}; Member = ${bool(g.member)} }`).join('\n')}
+)
+foreach ($row in $groups) {
+    if ($row.Owner) { Invoke-Step "Remove as owner of group $($row.Group)" { Remove-MgGroupOwnerByRef -GroupId $row.Group -DirectoryObjectId $userId -Confirm:$false } }
+    if ($row.Member) { Invoke-Step "Remove as member of group $($row.Group)" { Remove-MgGroupMemberByRef -GroupId $row.Group -DirectoryObjectId $userId -Confirm:$false } }
+}`);
+  if (a.inspect) parts.push(`# Only reads. Look for anything the person does not recognise.
+try {
+    Write-Host 'Sign-in methods:'
+    Get-MgUserAuthenticationMethod -UserId $userId | ForEach-Object { Write-Host "  $($_.AdditionalProperties['@odata.type'])  $($_.Id)" }
+} catch { $script:failed++; Write-Warning "The sign-in methods could not be read. $($_.Exception.Message)" }
+try {
+    Write-Host 'Applications approved by this account:'
+    Get-MgUserOauth2PermissionGrant -UserId $userId -All | ForEach-Object { Write-Host "  $($_.ClientId)  $($_.Scope)" }
+} catch { $script:failed++; Write-Warning "The approved applications could not be read. $($_.Exception.Message)" }`);
+  parts.push(`if ($script:failed) { Write-Warning "$($script:failed) failed. Read the warnings above and do those by hand." }`);
+  return scriptCode({ title: a.inspect ? 'Close an account that may be taken over' : 'Close the account of someone who leaves', kind: 'change', modules, permissions, impact: 'The person can no longer sign in. Sessions can take a few minutes to end.', rollback: 'Turn on the account again, and add back the roles and memberships that the script prints.' }, `${param}${connect(permissions)}\n${parts.join('\n\n')}`);
+}

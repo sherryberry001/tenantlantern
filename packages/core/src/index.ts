@@ -11,6 +11,7 @@ export * from './access-person';
 export * from './access-review';
 export * from './unused-access';
 export * from './takeover';
+export * from './account-plan';
 export * from './xlsx';
 export * from './licensing';
 export * from './compare';
