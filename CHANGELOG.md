@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-29
+
 ### Added
 
 - Copilot readiness, person by person: who is ready, what is in the way for the rest, and who already has Copilot with something to fix. Missing data gives not known, never ready
