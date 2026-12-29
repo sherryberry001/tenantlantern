@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-29
+
 ### Added
 
 - Briefing for all tenants: one page with where to go first, how each score moved, what is now in place, the next thing to do and the problems they share. Copy it, save it or print it
