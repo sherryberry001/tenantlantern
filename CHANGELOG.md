@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-29
+
 ### Added
 
 - If they leave and If taken over: a checklist to print or paste in a ticket, and a script to review that closes the account, ends its sessions and removes roles and memberships. There is no script when it could remove the only Global Administrator
