@@ -1,6 +1,6 @@
 import { generateDatasets, PROFILES } from '@lantern/demo';
 import { describe, expect, it } from 'vitest';
-import { type Datasets, DEFAULT_SETTINGS, runAssessment, score, whatIf, WHAT_IFS, type WhatIfId } from '../src/index';
+import { type Datasets, DEFAULT_SETTINGS, runAssessment, score, whatIf, WHAT_IFS, type WhatIfId, whatIfWorth } from '../src/index';
 
 const now = new Date('2026-12-29T09:00:00Z'), GA = '62e90394-69f5-4237-9190-012177145e10', SYNC = 'd29b2b05-8046-44ba-8758-1e26182fcf32', OLD = '2026-05-01T00:00:00Z';
 const account = (id: string, x: object = {}) => ({ id, displayName: id, userPrincipalName: `${id}@example.com`, userType: 'Member', accountEnabled: true, createdDateTime: '2020-01-01T00:00:00Z', onPremisesSyncEnabled: false, externalUserState: null, assignedSkuIds: [], lastSignIn: now.toISOString(), ...x });
@@ -17,6 +17,11 @@ const ask = (d: Datasets, id: WhatIfId) => whatIf(d, id, now, DEFAULT_SETTINGS),
 describe('what if', () => {
   it('never touches the collected data, and starts from the same score as the assessment', () => {
     for (const p of PROFILES) { const d = generateDatasets(p, now), copy = structuredClone(d), s = score(runAssessment(d, now)).value; for (const id of Object.keys(WHAT_IFS) as WhatIfId[]) expect(ask(d, id).score.before).toBe(s); expect(d).toEqual(copy); }
+  });
+  it('says what each change is worth, and what they give together', () => {
+    for (const p of PROFILES) { const d = generateDatasets(p, now), w = whatIfWorth(d, now, DEFAULT_SETTINGS), best = Math.max(0, ...Object.values(w.each).map((x) => x.points));
+      for (const id of Object.keys(WHAT_IFS) as WhatIfId[]) { const one = ask(d, id), e = w.each[id]; if (one.nothing) expect(e).toBeUndefined(); else expect(e).toEqual({ points: one.score.after! - one.score.before!, risks: one.risks.before - one.risks.after }); }
+      expect(w.together.score.after! - w.together.score.before!).toBeGreaterThanOrEqual(best); expect(w.together.changes).toBe(Object.keys(w.each).length); }
   });
   it('sorts everyone by what MFA means for them', () => {
     const users = [account('ok'), account('new'), account('mailbox', { lastSignIn: null }), account('sync'), account('glass', { lastSignIn: OLD }), account('odd'), account('off', { accountEnabled: false }), account('done')], d = make({ users, mfaRegistration: [mfa('ok', true), mfa('new', false), mfa('mailbox', false), mfa('sync', false), mfa('glass', false), mfa('done', true)], roleAssignments: [role('sync', SYNC), role('glass', GA), role('done', 'x')], caPolicies: [rule({ includeUsers: [], includeRoles: ['x'] })] });

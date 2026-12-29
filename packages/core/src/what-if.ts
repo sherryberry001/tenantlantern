@@ -53,6 +53,21 @@ export function whatIf(d: Datasets, id: WhatIfId, now: Date, settings: Assessmen
   return { ...base, nothing: null, left: then.status === 'PASS' || then.status === 'NOT_APPLICABLE' ? null : then.summary, summary: p.summary, first: p.first, blind: p.blind, rows: p.rows.sort((a, b) => order.indexOf(a.tone) - order.indexOf(b.tone) || a.effect.localeCompare(b.effect) || a.name.localeCompare(b.name)), score: { before: base.score.before, after: score(after).value }, risks: { before: risks, after: buildRiskGraph(p.next, now, settings).chains.length }, changes: compareResults(before, after) };
 }
 
+export interface WhatIfWorth { /** Points and combined risks for each change on its own. Missing when there is nothing to work out. */ each: Partial<Record<WhatIfId, { points: number; risks: number }>>; together: { score: WhatIf['score']; risks: WhatIf['risks']; changes: number } }
+/** What every change is worth, alone and all of them in order. Two changes can close the same risk, so the total is not the sum. */
+export function whatIfWorth(d: Datasets, now: Date, settings: AssessmentSettings): WhatIfWorth {
+  const state = (x: Datasets) => { const r = runAssessment(x, now, settings); return { score: score(r).value, risks: buildRiskGraph(x, now, settings).chains.length, open: new Set(r.filter((y) => y.status === 'FAIL' || y.status === 'WARNING').map((y) => y.controlId)) }; };
+  const start = state(d), each: WhatIfWorth['each'] = {}; let all = d, last = start, changes = 0;
+  for (const id of Object.keys(WHAT_IFS) as WhatIfId[]) {
+    const { controlId } = WHAT_IFS[id]; if (!start.open.has(controlId)) continue;
+    const alone = PLANS[id](d, now, settings); if (typeof alone === 'string') continue;
+    const s = state(alone.next); each[id] = { points: (s.score ?? 0) - (start.score ?? 0), risks: start.risks - s.risks };
+    // An earlier change can have settled this one already.
+    const next = last.open.has(controlId) ? PLANS[id](all, now, settings) : null; if (next && typeof next !== 'string') { all = next.next; last = state(all); } changes++;
+  }
+  return { each, together: { score: { before: start.score, after: last.score }, risks: { before: start.risks, after: last.risks }, changes } };
+}
+
 const NO_LOG = 'Lantern does not read the sign-in log. Old mail programs, scanners and scripts that sign in with a password can stop. Run the policy in report-only mode for a week and read the log.';
 /** What an MFA requirement means for each person, and which accounts to keep out of it. */
 function mfaEffects(d: Datasets, people: DirectoryUser[], now: Date, days: number) {

@@ -47,7 +47,7 @@ See [ROADMAP.md](ROADMAP.md).
 
 ## Test results, 29 December 2026
 
-Run in the working copy before 0.10.0. The full page review and the PostgreSQL tests are from 0.6.0. The graph pages were reviewed again for 0.8.0, with 0 issues.
+Run in the working copy before 0.10.0. The website review is from before 0.6.0.
 
 | Check | Result |
 |---|---|
@@ -56,7 +56,7 @@ Run in the working copy before 0.10.0. The full page review and the PostgreSQL t
 | Unit and integration tests | 578 of 578 |
 | Isolation and security tests on PostgreSQL 16 | 52 of 52 |
 | End-to-end tests in Chromium | 22 of 22 |
-| Platform in the browser, 3 widths, 2 themes, axe | 210 views, 0 issues |
+| Platform in the browser, 3 widths, 2 themes, axe | 240 views, 0 issues |
 | Website in the browser, 3 widths, 2 themes, axe | 22 pages, 0 issues, run before the last text changes |
 | npm audit | 0 known vulnerabilities |
 | Secret patterns in the Git history | None found |
