@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-30
+
 ### Added
 
 - What if, several together: choose changes and get one plan. The order to do them in, what each step is worth after the ones before, who is affected by which step, and a text for a ticket

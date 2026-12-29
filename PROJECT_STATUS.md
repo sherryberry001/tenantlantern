@@ -1,6 +1,6 @@
 # Project status
 
-Last updated 29 December 2026. Version 0.18.0. Released as a public preview.
+Last updated 29 December 2026. Version 0.19.0. Released as a public preview.
 
 ## Implemented and tested
 
@@ -47,15 +47,15 @@ See [ROADMAP.md](ROADMAP.md).
 
 ## Test results, 29 December 2026
 
-Run in the working copy before 0.18.0. The website review is from before 0.6.0.
+Run in the working copy before 0.19.0. The website review is from before 0.6.0.
 
 | Check | Result |
 |---|---|
 | Types | No errors |
 | ESLint | 0 errors, 1 warning |
-| Unit and integration tests | 617 of 617 |
+| Unit and integration tests | 620 of 620 |
 | Isolation and security tests on PostgreSQL 16 | 52 of 52 |
-| End-to-end tests in Chromium | 26 of 26 |
+| End-to-end tests in Chromium | 27 of 27 |
 | Platform in the browser, 3 widths, 2 themes, axe | 258 views, 0 issues |
 | Website in the browser, 3 widths, 2 themes, axe | 22 pages, 0 issues, run before the last text changes |
 | npm audit | 0 known vulnerabilities |
