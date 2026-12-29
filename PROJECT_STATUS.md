@@ -9,6 +9,7 @@ Last updated 28 December 2026. Version 0.5.0. Released as a public preview.
 - Access view: what a person, guest, team, role or application reaches. Permissions on folders, files and SharePoint groups are not read
 - Changes view: access that changed between the two latest assessments. Older evidence is deleted, so earlier pairs cannot be compared
 - If they leave, if taken over, and compare two people. They only list, and change nothing. What each role can do comes from the Microsoft role reference, checked in December 2026
+- Access reviews: a list per owner as CSV and print. Lantern does not send it, and does not read the answers back
 - Every page in the menu: dashboard, scanner, graph, remediation, identity, SharePoint, Copilot, licences, threats, compliance, Lantern AI, PowerShell studio, reports, automation, history, audit log, settings, tenants and control library
 - Seven reports as PDF, CSV, JSON and print
 - Roles, access per tenant, and row level security in PostgreSQL

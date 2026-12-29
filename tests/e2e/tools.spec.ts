@@ -46,6 +46,16 @@ test('an account to protect first shows what a takeover reaches', async ({ page 
   await expect(page.getByRole('heading', { name: 'What it reaches' })).toBeVisible(); await expect(page.getByRole('heading', { name: 'End its sessions' })).toBeVisible(); await expect(page.getByText('Lantern found no known weakness')).toHaveCount(0);
   await page.getByRole('link', { name: 'Changes view' }).click(); await expect(page.getByText(/^Between .*changes?/)).toBeVisible();
 });
+test('an access review gives each owner a list to answer', async ({ page }) => {
+  await open(page, `${KESTREL}/graph?view=reviews`); const row = page.locator('tbody tr').first(), name = (await row.getByRole('link').textContent())!; await row.getByRole('link').click();
+  await expect(page.getByRole('heading', { name: `Access review for ${name}` })).toBeVisible(); await expect(page.getByRole('columnheader', { name: 'Keep', exact: true })).toHaveCount(0);
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Download list' }).click()]), lines = readFileSync(await file.path(), 'utf8').trim().split('\r\n');
+  expect(file.suggestedFilename()).toMatch(/^access-review-.*\.csv$/); expect(lines[0]).toContain('"Keep (yes or no)"'); expect(lines.length - 1).toBe(await page.locator('tbody tr').count());
+  await page.emulateMedia({ media: 'print' }); await expect(page.getByRole('columnheader', { name: 'Keep', exact: true }).first()).toBeVisible(); await expect(page.getByText('Message to the owner')).toBeHidden(); await page.emulateMedia({ media: 'screen' });
+  await open(page, `${KESTREL}/graph?view=reviews&from=user:nobody`); await expect(page.getByText('That person owns nothing in the latest assessment')).toBeVisible();
+  expect((await page.request.get(`/api${KESTREL}/access-review?owner=user:nobody`)).status()).toBe(404);
+  await open(page, `${KESTREL}/audit`); await expect(page.locator('tbody').getByText('review.exported').first()).toBeVisible();
+});
 test('the licence calculator updates and saves prices', async ({ page }) => {
   await open(page, `${BRIGHTWATER}/licences`); const price = page.getByLabel(/^Price for/).first(), row = page.locator('tbody tr').first();
   await price.fill('100'); const cells = (await row.getByRole('cell').allTextContents()).map(Number); await expect(row.getByRole('cell').last()).toHaveText(`$${((cells[3]! + cells[4]! + cells[5]!) * 100).toLocaleString('en-US')}`);

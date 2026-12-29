@@ -8,6 +8,7 @@ export * from './risk-graph';
 export * from './access';
 export * from './access-changes';
 export * from './access-person';
+export * from './access-review';
 export * from './takeover';
 export * from './licensing';
 export * from './compare';
