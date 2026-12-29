@@ -56,7 +56,7 @@ Run in the working copy before 0.14.0. The website review is from before 0.6.0.
 | Unit and integration tests | 595 of 595 |
 | Isolation and security tests on PostgreSQL 16 | 52 of 52 |
 | End-to-end tests in Chromium | 23 of 23 |
-| Platform in the browser, 3 widths, 2 themes, axe | 240 views, 0 issues |
+| Platform in the browser, 3 widths, 2 themes, axe | 252 views, 0 issues |
 | Website in the browser, 3 widths, 2 themes, axe | 22 pages, 0 issues, run before the last text changes |
 | npm audit | 0 known vulnerabilities |
 | Secret patterns in the Git history | None found |

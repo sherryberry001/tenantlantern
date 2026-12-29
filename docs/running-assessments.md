@@ -29,6 +29,12 @@ Nobody can set a finding to resolved. That happens when a later assessment passe
 
 Accepted risks and false positives still count in the score, because the setting in the tenant is unchanged.
 
+## Coming up
+
+**Coming up** lists what has an end date in the next month, quarter or year. Choose **Calendar file** to put it in Outlook or another calendar. The file is a copy: download a new one after changes.
+
+If an application has a credential that lasts longer, Lantern says so. It cannot see which one is in use.
+
 ## Access reviews
 
 Open **Intelligence graph**, then **Reviews**.

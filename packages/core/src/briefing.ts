@@ -16,6 +16,8 @@ export interface BriefingInput {
   /** Access is compared between the two latest assessments, which can be a shorter time than the rest. */
   access: { since: string; changes: AccessChange[]; gaps: string[] } | null;
   /** What each change in What if is worth. */ worth?: WhatIfWorth['each'];
+  /** Owners who have not answered in time, and access that is still there after a no. */ reviews?: { late: string[]; kept: { person: string; space: string }[] };
+  /** Credentials that run out soon with nothing to replace them. */ stops?: { name: string; when: string }[];
 }
 export interface BriefingItem { controlId: string; title: string; severity: Severity; note: string }
 export interface BriefingAction extends BriefingItem { why: string; effort: string; progress: string; overdue: boolean }
@@ -80,6 +82,8 @@ function toText(d: BriefingInput, b: Omit<Briefing, 'text'>): string {
   list('Now in place:', b.better.map((x) => x.title)); list('No longer in place:', b.worse.map((x) => `${x.title}. ${x.note}`)); list('Found now, could not be checked before:', b.found.map((x) => `${x.title}. ${x.note}`)); list('Could not be checked this time:', b.lost.map((x) => x.title));
   list(d.access ? `Access to check, changed since ${date(d.access.since)}:` : '', b.access.map((x) => `${x.what}: ${x.who}, ${x.detail}`));
   if (b.next.length) lines.push('Do this next:', ...b.next.flatMap((x, i) => [`${i + 1}. ${x.title}`, `   ${x.note} ${x.why}`, `   ${x.progress}.`]), '');
+  list('Integrations that can stop soon:', (d.stops ?? []).map((x) => `${x.name}: ${x.when}`));
+  list('Access that an owner said no to, but is still there:', (d.reviews?.kept ?? []).map((x) => `${x.person} in ${x.space}`)); list('Owners who are late with an access review:', d.reviews?.late ?? []);
   if (b.gain) lines.push('Try first in What if:', `- ${b.gain.title}. ${b.gain.text} That is the most of the changes there. See who it affects before you do it.`, '');
   if (b.overdue) lines.push(`${n(b.overdue, 'task is', 'tasks are')} late.`, ''); if (b.caveats.length) lines.push('Good to know:', ...b.caveats.map((x) => `- ${x}`), '');
   return lines.join('\n');

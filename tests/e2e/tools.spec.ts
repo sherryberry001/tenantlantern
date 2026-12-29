@@ -125,3 +125,8 @@ test('all tenants shows where to start and what they share', async ({ page }) =>
   const shared = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Same problem in several tenants' }) }); await expect(shared.getByText(/Open in \d of \d where it could be checked/).first()).toBeVisible();
   await shared.locator('ul > li').first().getByRole('link', { name: 'Kestrel Engineering' }).click(); await expect(page).toHaveURL(/\/findings\//); await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 });
+test('coming up lists what runs out and saves a calendar file', async ({ page }) => {
+  await open(page, BRIGHTWATER); await page.getByRole('link', { name: 'Coming up', exact: true }).first().click(); await expect(page.getByRole('heading', { level: 1, name: 'Coming up' })).toBeVisible(); await expect(page.getByText('Secret', { exact: true }).first()).toBeVisible();
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Calendar file' }).click()]), text = readFileSync(await file.path(), 'utf8'); expect(file.suggestedFilename()).toBe('coming-up.ics'); expect(text).toMatch(/^BEGIN:VCALENDAR\r\n/); expect(text).toContain('BEGIN:VEVENT');
+  await page.getByRole('link', { name: 'Year' }).click(); await expect(page).toHaveURL(/days=365/); await expect(page.getByRole('heading', { name: 'Later' })).toBeVisible();
+});

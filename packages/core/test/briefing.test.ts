@@ -29,6 +29,10 @@ describe('briefing', () => {
     expect(ask({}, {}, { worth, work: [work('ID-003', 'risk_accepted')] }).gain).toMatchObject({ id: 'private-groups', text: 'Gives 2 points.' });
     for (const x of [ask({}, {}), ask({}, {}, { worth: { 'unused-accounts': { points: 0, risks: 0 } } })]) { expect(x.gain).toBeNull(); expect(x.text).not.toContain('What if'); }
   });
+  it('puts late reviews, access that stayed and credentials in the text, and nothing when there is none', () => {
+    const t = ask({}, {}, { reviews: { late: ['Maya'], kept: [{ person: 'Leo', space: 'Finance' }] }, stops: [{ name: 'Payroll', when: 'runs out 5 January 2027, in 7 days' }] }).text; expect(t).toContain('- Leo in Finance'); expect(t).toContain('late with an access review:\n- Maya'); expect(t).toContain('- Payroll: runs out');
+    expect(ask({}, {}, { reviews: { late: [], kept: [] }, stops: [] }).text).toBe(ask({}, {}).text);
+  });
   it('only brings up access changes that matter', () => {
     const c = (priority: 'high' | 'low', who: string) => ({ id: who, priority, what: 'Role given', who, detail: 'Global Administrator', start: null }), b = ask({}, {}, { access: { since: '2026-12-28T09:00:00Z', changes: [c('high', 'Maya'), c('low', 'Leo')], gaps: ['Roles were only partly read.'] } });
     expect(b.access.map((x) => x.who)).toEqual(['Maya']); expect(b.text).toContain('changed since 28 December 2026'); expect(b.text).not.toContain('Leo'); expect(b.caveats).toContain('Roles were only partly read.');
