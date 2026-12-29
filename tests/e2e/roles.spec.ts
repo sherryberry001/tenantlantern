@@ -3,7 +3,7 @@ import { become, BRIGHTWATER, KESTREL, open } from './helpers';
 
 test('a viewer reads but cannot change, and cannot reach a tenant without access', async ({ page }) => {
   await become(page, 'Ravi Castellan');
-  await open(page, '/tenants'); await expect(page.getByRole('main').getByRole('link', { name: 'Brightwater Clinics' })).toBeVisible(); await expect(page.getByRole('main').getByText('Kestrel Engineering')).toHaveCount(0);
+  await open(page, '/tenants'); await expect(page.getByRole('main').getByRole('link', { name: 'Brightwater Clinics' }).first()).toBeVisible(); await expect(page.getByRole('heading', { name: 'Start here' })).toBeVisible(); await expect(page.getByRole('main').getByText('Kestrel Engineering')).toHaveCount(0);
   await open(page, BRIGHTWATER); await expect(page.getByRole('button', { name: 'Run assessment' })).toBeDisabled();
   await open(page, `${BRIGHTWATER}/findings/ID-001`); await expect(page.getByRole('button', { name: /Start work|Save plan|Add|Simulate/ })).toHaveCount(0);
   await open(page, `${BRIGHTWATER}/audit`); await expect(page.getByText('The audit log needs the analyst role.')).toBeVisible();

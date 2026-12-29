@@ -120,3 +120,8 @@ test('theme, sidebar and mobile menu work', async ({ page }) => {
   await page.getByRole('button', { name: 'Collapse sidebar' }).click(); await page.reload(); await expect(page.getByRole('button', { name: 'Expand sidebar' })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 800 }); await page.getByRole('button', { name: 'Open menu' }).click(); await page.getByRole('dialog', { name: 'Menu' }).getByRole('link', { name: 'Reports' }).click(); await expect(page).toHaveURL(/\/reports$/); await expect(page.getByRole('dialog', { name: 'Menu' })).toHaveCount(0);
 });
+test('all tenants shows where to start and what they share', async ({ page }) => {
+  await open(page, '/tenants'); const start = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Start here' }) }); await expect(start.locator('ol > li').first()).toBeVisible();
+  const shared = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Same problem in several tenants' }) }); await expect(shared.getByText(/Open in \d of \d where it could be checked/).first()).toBeVisible();
+  await shared.locator('ul > li').first().getByRole('link', { name: 'Kestrel Engineering' }).click(); await expect(page).toHaveURL(/\/findings\//); await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+});

@@ -36,10 +36,13 @@ const seen = (s: ResultStatus | null) => s !== null && s !== 'UNKNOWN' && s !== 
 const credit = (s: ResultStatus | null) => (s ? STATUS_CREDIT[s] ?? 1 : 1);
 const PROGRESS: Record<string, string> = { in_progress: 'In progress', awaiting_approval: 'Waiting for approval', approved: 'Approved, not done yet' };
 
+/** Accepted until a date that has not passed, or marked as not a problem. */
+export const isSettled = (w: { status: string; acceptedUntil: string | null } | undefined, today: string) => w?.status === 'false_positive' || (w?.status === 'risk_accepted' && (!w.acceptedUntil || w.acceptedUntil >= today));
+
 /** What changed and what to do next, for someone who does not read findings. Every line comes from a stored result. */
 export function briefing(d: BriefingInput): Briefing {
   const { today } = d, work = new Map(d.work.map((w) => [w.controlId, w])), result = new Map(d.now.results.map((r) => [r.controlId, r]));
-  const settled = (id: string) => { const w = work.get(id); return w?.status === 'false_positive' || (w?.status === 'risk_accepted' && (!w.acceptedUntil || w.acceptedUntil >= today)); };
+  const settled = (id: string) => isSettled(work.get(id), today);
   const out: Pick<Briefing, 'better' | 'worse' | 'found' | 'lost'> = { better: [], worse: [], found: [], lost: [] }; let up = 0, down = 0;
   for (const c of d.before ? compareResults(d.before.results, d.now.results) : []) {
     const m = CONTROL_BY_ID.get(c.controlId)!, r = result.get(c.controlId)!, item = (note: string): BriefingItem => ({ controlId: m.id, title: m.title, severity: m.severity, note }), step = Math.abs(credit(c.after) - credit(c.before)) * SEVERITY_WEIGHT[m.severity];

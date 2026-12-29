@@ -4,6 +4,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- All tenants has a Start here list: which tenant needs someone first, and why. A failed or old assessment, something that got worse, critical findings, late tasks and late access reviews
+- All tenants shows the same problem in several tenants, so that one fix can be used in each of them. What you have accepted is left out
+
 ## [0.13.0] - 2026-12-29
 
 ### Added
