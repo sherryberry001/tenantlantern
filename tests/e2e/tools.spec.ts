@@ -69,6 +69,12 @@ test('a plan can be printed, copied to a ticket and downloaded as a script', asy
   await page.emulateMedia({ media: 'print' }); await expect(page.getByText('Done by:')).toBeVisible(); await expect(page.getByRole('heading', { name: 'Script to review' })).toBeHidden(); await expect(page.getByRole('searchbox')).toHaveCount(0); await page.emulateMedia({ media: 'screen' });
   await page.getByRole('link', { name: 'If taken over' }).click(); await expect(page.getByText('Lists its sign-in methods')).toBeVisible();
 });
+test('the briefing says what changed and what to do next, and can be sent', async ({ page }) => {
+  await open(page, KESTREL); await page.getByRole('link', { name: 'Briefing', exact: true }).first().click(); await expect(page.getByRole('heading', { name: 'Do this next' })).toBeVisible();
+  const steps = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Do this next' }) }).locator('ol > li'); await expect(steps).toHaveCount(3); const first = (await steps.first().getByRole('link').textContent())!;
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download' }).click()]), text = readFileSync(await file.path(), 'utf8'); expect(text).toContain(`1. ${first}`); expect(text).toContain((await page.getByRole('heading', { level: 2 }).first().textContent())!);
+  await page.getByRole('link', { name: 'Quarter' }).click(); await expect(page).toHaveURL(/days=90/); await expect(page.getByRole('link', { name: 'Quarter' })).toHaveAttribute('aria-current', 'true');
+});
 test('unused access shows what to settle first and gives a script to review', async ({ page }) => {
   await open(page, `${KESTREL}/graph?view=unused`); await expect(page.getByRole('columnheader', { name: 'Settle first' })).toBeVisible(); expect(await page.locator('tbody tr').count()).toBeGreaterThan(0);
   const [file] = await Promise.all([page.waitForEvent('download'), page.locator('section').filter({ hasText: 'Where to start' }).getByRole('button', { name: 'Download' }).click()]); expect(file.suggestedFilename()).toBe('remove-unused-access.ps1'); expect(readFileSync(await file.path(), 'utf8')).toContain('SupportsShouldProcess');

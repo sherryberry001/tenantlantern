@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- Briefing: one page for someone who does not read findings. It says if the tenant is better or worse protected than a week, a month or a quarter ago, what changed, and the three things to do next. Print it or paste it in a mail. A check that could not be read is never shown as an improvement
+
 ## [0.8.0] - 2026-12-29
 
 ### Added

@@ -11,7 +11,8 @@ Last updated 29 December 2026. Version 0.8.0. Released as a public preview.
 - If they leave, if taken over, and compare two people. They only list, and change nothing. The script for closing an account is tested with stand-in cmdlets, not against a tenant. What each role can do comes from the Microsoft role reference, checked in December 2026
 - Access reviews: a list per owner as Excel and print, and a removal script from the answers. Lantern does not send the list, does not keep the answers and never runs the script. The script is tested with stand-in cmdlets, not against a tenant
 - Unused access: based on the last sign-in of the account. Microsoft does not say when a single team or role was last used, so an active person can have unused access that is not listed
-- Every page in the menu: dashboard, scanner, graph, remediation, identity, SharePoint, Copilot, licences, threats, compliance, Lantern AI, PowerShell studio, reports, automation, history, audit log, settings, tenants and control library
+- Briefing: access changes in it always cover the time between the two latest assessments, since older evidence is deleted
+- Every page in the menu: dashboard, briefing, scanner, graph, remediation, identity, SharePoint, Copilot, licences, threats, compliance, Lantern AI, PowerShell studio, reports, automation, history, audit log, settings, tenants and control library
 - Seven reports as PDF, CSV, JSON and print
 - Roles, access per tenant, and row level security in PostgreSQL
 - Jobs, schedules, retries, retention and notifications in the app
