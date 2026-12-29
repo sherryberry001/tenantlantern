@@ -4,6 +4,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- Copilot readiness, person by person: who is ready, what is in the way for the rest, and who already has Copilot with something to fix. Missing data gives not known, never ready
+- A suggested pilot group of 10, 25 or 50 people who are ready and come from as many teams as possible
+
 ## [0.15.0] - 2026-12-29
 
 ### Added

@@ -18,6 +18,7 @@ export * from './licensing';
 export * from './compare';
 export * from './briefing';
 export * from './coming-up';
+export * from './copilot-people';
 export * from './fleet';
 export * from './what-if';
 export * from './scripts';

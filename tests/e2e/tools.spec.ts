@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { readSheet, writeSheet } from '../../packages/core/src/xlsx';
-import { BRIGHTWATER, KESTREL, open, toast } from './helpers';
+import { ALDER, BRIGHTWATER, KESTREL, open, toast } from './helpers';
 
 test('tables filter, sort, page and export', async ({ page }) => {
   await open(page, `${BRIGHTWATER}/identity`);
@@ -129,4 +129,9 @@ test('coming up lists what runs out and saves a calendar file', async ({ page })
   await open(page, BRIGHTWATER); await page.getByRole('link', { name: 'Coming up', exact: true }).first().click(); await expect(page.getByRole('heading', { level: 1, name: 'Coming up' })).toBeVisible(); await expect(page.getByText('Secret', { exact: true }).first()).toBeVisible();
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Calendar file' }).click()]), text = readFileSync(await file.path(), 'utf8'); expect(file.suggestedFilename()).toBe('coming-up.ics'); expect(text).toMatch(/^BEGIN:VCALENDAR\r\n/); expect(text).toContain('BEGIN:VEVENT');
   await page.getByRole('link', { name: 'Year' }).click(); await expect(page).toHaveURL(/days=365/); await expect(page.getByRole('heading', { name: 'Later' })).toBeVisible();
+});
+test('copilot readiness goes person by person and suggests a pilot', async ({ page }) => {
+  await open(page, `${ALDER}/copilot`); await page.getByRole('link', { name: 'People', exact: true }).click(); const pilot = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Suggested pilot group' }) }); await expect(pilot.locator('ul > li')).toHaveCount(10);
+  await pilot.getByRole('link', { name: '25', exact: true }).click(); await expect(page).toHaveURL(/size=25/); await expect(pilot.locator('ul > li')).toHaveCount(25);
+  await page.getByLabel('Filter by status').selectOption('Fix first'); await expect(page.locator('tbody tr').first()).toContainText('Fix first');
 });
