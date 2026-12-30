@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-30
+
 ### Added
 
 - Monthly report for management: what is now in place, what is not any more, the three most important things, who does what, and the risks you have accepted. As a page, PDF, CSV and JSON
