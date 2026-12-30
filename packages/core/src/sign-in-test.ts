@@ -1,9 +1,10 @@
 import { policyAsks, policyOnly } from './policy-review';
+import { phishProof } from './sign-in-methods';
 import { policyReach, strong } from './sign-in-protection';
 import type { CaPolicy, DatasetKey, DatasetMap, Datasets } from './types';
 
 const read = <K extends DatasetKey>(d: Datasets, k: K) => { const x = d[k] as Datasets[K] | undefined; return x && ['ok', 'partial'].includes(x.status) ? (x.data as DatasetMap[K] | null) : null; };
-const PORTALS = 'MicrosoftAdminPortals', PHISH_PROOF = /fido2|passkey|windowsHello|x509/i;
+const PORTALS = 'MicrosoftAdminPortals';
 interface Way { title: string; /** null is any app without a policy of its own. */ app: string | null; client: string; flow?: string }
 const WAYS: Way[] = [
   { title: 'In a browser, to most apps', app: null, client: 'browser' }, { title: 'Outlook, Teams and other Office apps', app: 'Office365', client: 'mobileAppsAndDesktopClients' },
@@ -68,7 +69,7 @@ export function signInTest(d: Datasets, id: string): SignInTest | null {
 
   const mine = live.filter((x) => x.on && !depends(x.p)).map((x) => x.p), wantsMfa = mine.some((p) => p.grantControls.includes('mfa') || p.authenticationStrength);
   if (wantsMfa && m && !m.isMfaRegistered) watch.push('Has not registered MFA. Whoever has the password can be the first to do it');
-  else if (m && mine.some((p) => p.authenticationStrength && /phishing/i.test(p.authenticationStrength)) && !m.methods.some((x) => PHISH_PROOF.test(x))) watch.push('A policy asks for a phishing-resistant method, and Lantern found none on the account. The person can be locked out');
+  else if (m && mine.some((p) => p.authenticationStrength && /phishing/i.test(p.authenticationStrength)) && !phishProof(m)) watch.push('A policy asks for a phishing-resistant method, and Lantern found none on the account. The person can be locked out');
   if (wantsMfa && !m) gaps.push('It is not known whether the person has registered MFA.');
   if (d.roleAssignments.status !== 'ok') gaps.push('Not all admin roles could be read, so a policy for a role can be missing.');
   if (!all) gaps.push('Policies could not be read.');

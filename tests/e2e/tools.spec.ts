@@ -208,3 +208,8 @@ test('not protected leads to what happens when the person signs in', async ({ pa
   await expect(page.getByRole('link', { name: 'Signing in' })).toHaveAttribute('aria-current', 'true'); await expect(page.getByRole('listitem').filter({ hasText: 'In a browser, to most apps' })).toContainText('Password is enough');
   await expect(page.locator('tbody tr').first()).toContainText('Left out through the group MFA exceptions');
 });
+test('mfa methods gives a message for each group', async ({ page }) => {
+  await open(page, `${ALDER}/identity?view=methods`); await expect(page.getByText(/If you turn off text messages and calls today, \d+ people have no other way/)).toBeVisible();
+  const ask = page.getByRole('listitem').filter({ hasText: 'Register MFA:' }), [file] = await Promise.all([page.waitForEvent('download'), ask.getByRole('button', { name: 'Download' }).click()]), text = readFileSync(await file.path(), 'utf8'); expect(file.suggestedFilename()).toBe('mfa-register.txt'); expect(text).toMatch(/^Bcc: .+@alderfinch\.example/); expect(text).toContain('mysecurityinfo');
+  await page.getByLabel('Filter by level').selectOption('Phone only'); await expect(page.locator('tbody tr').first()).toContainText('Phone number'); await page.locator('tbody tr').first().getByRole('link').click(); await expect(page.getByRole('heading', { name: 'With the right password' })).toBeVisible();
+});

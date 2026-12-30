@@ -20,6 +20,7 @@ export * from './mail-domains';
 export type { DnsLookup } from './graph/mail-dns';
 export * from './ownership';
 export * from './policy-review';
+export * from './sign-in-methods';
 export * from './sign-in-test';
 export * from './takeover';
 export * from './account-plan';

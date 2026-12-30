@@ -3,11 +3,11 @@ import { type Change, compareResults } from './compare';
 import { coversAllUsers, daysSince, GLOBAL_ADMIN, isBaseline, isInactive, isPrivileged, n, requiresMfa, SYNC_ROLE } from './controls/helpers';
 import { runAssessment } from './engine';
 import { buildRiskGraph } from './risk-graph';
+import { phoneOnly } from './sign-in-methods';
 import { policyMembers } from './sign-in-protection';
 import { score } from './scoring';
 import type { AssessmentSettings, CaPolicy, ControlResult, DatasetKey, DatasetMap, Datasets, DirectoryUser } from './types';
 
-const PHONE = new Set(['mobilePhone', 'alternateMobilePhone', 'officePhone', 'sms', 'voice']);
 export const WHAT_IFS = {
   'mfa-everyone': { title: 'Require MFA for everyone', controlId: 'CA-001' },
   'mfa-admins': { title: 'Require MFA for administrators', controlId: 'CA-003' },
@@ -116,7 +116,7 @@ function mfaEffects(d: Datasets, people: DirectoryUser[], now: Date, days: numbe
     if (!m.isMfaRegistered && u.kind === 'shared') return row('Check first', 'medium', 'Shared by several people, and has no MFA method. Give everyone an account of their own first');
     if (!m.isMfaRegistered) return quiet ? row('Check first', 'medium', last === null ? 'No recorded sign-in. It can be a shared mailbox or used by a system' : `Not signed in for ${n(last, 'day')}, and no MFA method`)
       : row('Has to register', 'medium', u.userType === 'Guest' ? 'Registers with you, unless you trust MFA from the home organisation' : 'Has no MFA method, and cannot continue until one is added');
-    return row('Keeps working', 'muted', m.methods.length && m.methods.every((x) => PHONE.has(x)) ? 'Uses a phone number for MFA' : 'Is registered for MFA');
+    return row('Keeps working', 'muted', phoneOnly(m) ? 'Uses a phone number for MFA' : 'Is registered for MFA');
   });
   const count = (e: string) => rows.filter((r) => r.effect === e).length, must = count('Has to register'), ok = count('Keeps working'), check = rows.length - must - ok - marked;
   return { rows, keep, marked, must, summary: `${n(rows.length, 'account is', 'accounts are')} affected. Keep working: ${ok}. Have to register: ${must}. Need a check first: ${check}.${marked ? ` Left out: ${marked}.` : ''}`, blind: [NO_LOG, ...(read(d, 'mfaRegistration') ? [] : ['MFA registration could not be read, so nobody can be sorted.']), ...(read(d, 'roleAssignments') ? [] : ['Roles could not be read, so sync and emergency accounts are not pointed out.'])] };

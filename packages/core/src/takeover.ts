@@ -1,6 +1,7 @@
 import { accessOf } from './access';
 import type { LeaverStep } from './access-person';
 import { daysSince, isInactive } from './controls/helpers';
+import { phoneOnly } from './sign-in-methods';
 import { signInProtection } from './sign-in-protection';
 import type { DatasetKey, DatasetMap, Datasets, DirectoryUser, RoleAssignment } from './types';
 
@@ -34,7 +35,6 @@ const ROLE_CAN: Record<string, [Reach, string]> = {
 };
 /** An application with one of these can hand out roles or permissions, and so take over the tenant. */
 const ESCALATES = ['RoleManagement.ReadWrite.Directory', 'AppRoleAssignment.ReadWrite.All'];
-const PHONE = new Set(['mobilePhone', 'alternateMobilePhone', 'officePhone', 'sms', 'voice']);
 const RANK: Record<Reach, number> = { tenant: 0, wide: 1, own: 2 };
 const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
 const read = <K extends DatasetKey>(d: Datasets, k: K) => (['ok', 'partial'].includes(d[k].status) ? (d[k].data as DatasetMap[K] | null) : null);
@@ -60,7 +60,7 @@ function weaknesses(d: Datasets, u: DirectoryUser, reach: Reach, now: Date, inac
   if (!m) { if (u.accountEnabled) gaps.push('How this account uses MFA is not known.'); }
   else if (!m.isMfaRegistered) add(5, 'Has not registered MFA, so a password can be enough where no policy stops it');
   else {
-    if (m.methods.length && m.methods.every((x) => PHONE.has(x))) add(3, 'Has only a phone number as second step, which is easier to trick or take over');
+    if (phoneOnly(m)) add(3, 'Has only a phone number as second step, which is easier to trick or take over');
     if (reach !== 'own' && !m.isPasswordlessCapable) add(1, 'Has no passwordless method, although the account reaches a lot');
   }
   const risks = read(d, 'riskyUsers'), risk = risks?.find((r) => r.id === u.id && ['atRisk', 'confirmedCompromised'].includes(r.riskState));

@@ -4,6 +4,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- MFA methods, under Identity: what each person has registered, from nothing to phishing-resistant, and the next step for each. Also finds people whose only method is turned off in your settings, and says how many would lose MFA if you turned off text messages and calls
+- A ready message for each group: register MFA, move from text messages to the app, add a method that is allowed, and give administrators a passkey. The addresses are on the Bcc line, so nobody sees who else is missing MFA
+
+### Changed
+
+- Under Identity, Conditional Access is now called Policies, Applications is called Apps, and Risky users is called Risky
+
+### Fixed
+
+- What if and If taken over missed that someone only has a phone number for MFA, when an email address for password reset was registered too
+
 ## [0.31.0] - 2026-12-30
 
 ### Added
