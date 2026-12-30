@@ -33,7 +33,7 @@ export default async function Graph({ params, searchParams }: { params: Promise<
         <ReviewView records={records} canEdit={v.canEdit} datasets={v.datasets} base={v.base} tenantId={v.c.tenant.id} owner={sp.from} now={v.now} inactiveDays={v.settings.inactiveUserDays} />
       </> : changed ? <ChangesView before={earlier} after={{ at: v.now, datasets: v.datasets }} base={v.base} /> : access ? <>
         <DataGaps a={v.latest.assessment} keys={['users', 'roleAssignments', 'servicePrincipals', 'groups', 'siteSharing']} />
-        <AccessView datasets={v.datasets} base={v.base} type={sp.type} q={sp.q} from={sp.from} show={sp.show} other={sp.with} now={v.now} inactiveDays={v.settings.inactiveUserDays} />
+        <AccessView tenantId={v.c.tenant.id} canEdit={v.canEdit} datasets={v.datasets} base={v.base} type={sp.type} q={sp.q} from={sp.from} show={sp.show} other={sp.with} now={v.now} inactiveDays={v.settings.inactiveUserDays} />
         <div className="mt-4"><Notice>This is access through teams, Microsoft 365 groups and roles. Folders, files and SharePoint groups can have their own permissions, and Lantern does not read those. A team or group normally has a SharePoint site that its owners and members can open.</Notice></div>
       </> : <>
       <DataGaps a={v.latest.assessment} keys={['users', 'mfaRegistration', 'roleAssignments', 'applications', 'servicePrincipals', 'riskyUsers', 'groups', 'siteSharing', 'skus']} />

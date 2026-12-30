@@ -24,6 +24,6 @@ export function OwnersView({ datasets, base, now, inactiveDays }: { datasets: Da
       <details><summary className="cursor-pointer py-1 text-sm font-medium">Show the script</summary><pre tabIndex={0} role="region" aria-label="Script" className="mt-2 max-h-96 overflow-auto rounded-md border p-4 font-mono text-xs">{o.script}</pre></details>
       <p className="mt-2 text-sm text-ink-2">Remove the lines you do not want, and run it with -WhatIf first. Lantern never runs it.</p>
     </Panel>}
-    <Notice>An owner counts as active when the account is on and has signed in during the last {inactiveDays} days. Suggestions are members with a recent sign-in, and people who already own something come first. The first choice is spread, so that nobody gets everything. Lantern does not see who does the work in a team, so treat them as a start.</Notice>
+    <Notice>An owner counts as active when the account is on and has signed in during the last {inactiveDays} days. Suggestions are members with a recent sign-in, and people who already own something come first. The first choice is spread, so that nobody gets everything. Lantern does not see who does the work in a team, so treat them as a start. If a suggestion is a test account or used by a system, open the account and mark it.</Notice>
   </div>;
 }

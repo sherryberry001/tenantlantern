@@ -1,5 +1,5 @@
 'use server';
-import { CONTROL_BY_ID, ownerReview, TIERS, type PermissionTier, WHAT_IFS } from '@lantern/core';
+import { ACCOUNT_KINDS, CONTROL_BY_ID, ownerReview, TIERS, type AccountKind, type PermissionTier, WHAT_IFS } from '@lantern/core';
 import { and, eq, isNull, lt, sql } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
@@ -12,12 +12,13 @@ import { getDb } from './db';
 import { nextRun } from './jobs';
 import { log, reason } from './log';
 import { allow } from './rate-limit';
-import { activeJob, audit, datasetsOf, latest, saveSettings, settingsOf } from './repo';
+import { activeJob, assessment, audit, datasetsOf, latest, saveSettings, settingsOf } from './repo';
 import { checkTransition, WORK_LABEL } from './roles';
 import { need, Refused, requireTenant, requireViewer, session, type TenantContext } from './session';
 import type { Role } from '@/db/schema';
 
 export interface Result { ok?: true; error?: string }
+const MAX_KINDS = 2000;
 const isControl = (id: string) => CONTROL_BY_ID.has(id);
 const today = () => new Date().toISOString().slice(0, 10);
 const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -170,15 +171,27 @@ export async function clearReview(tenantId: string, owner: string): Promise<Resu
 
 /* ---------- Settings ---------- */
 const Num = (min: number, max: number, label: string) => z.coerce.number({ error: `${label} must be a number.` }).int().min(min, `${label} must be at least ${min}.`).max(max, `${label} can be at most ${max}.`);
-const patch = async (tx: Tx, c: TenantContext, fn: (s: TenantSettings) => TenantSettings, detail: string) => {
+const patch = async (tx: Tx, c: TenantContext, fn: (s: TenantSettings) => TenantSettings, detail: string, action = 'settings.changed') => {
   const [t] = await tx.select().from(tenants).where(eq(tenants.id, c.tenant.id)).for('update');
   await saveSettings(tx, c.tenant.id, fn(t!.settings));
-  await audit(tx, entry(c, 'settings.changed', detail));
+  await audit(tx, entry(c, action, detail));
 };
 export async function saveAssessmentSettings(tenantId: string, f: Record<string, string>): Promise<Result> {
   return act(tenantId, 'admin', async (tx, c) => {
     const v = z.object({ inactiveUserDays: Num(14, 730, 'Inactive accounts'), inactiveSiteDays: Num(30, 1095, 'Inactive sites'), credentialWarningDays: Num(1, 365, 'Credential warning'), maxGlobalAdmins: Num(2, 50, 'Global Administrators') }).parse(f);
     await patch(tx, c, (s) => ({ ...s, assessment: v }), 'Assessment limits');
+  });
+}
+/** An empty kind means an ordinary person. Changes nothing in Microsoft 365. */
+export async function saveAccountKind(tenantId: string, userId: string, kind: string): Promise<Result> {
+  return act(tenantId, 'analyst', async (tx, c) => {
+    const k = z.enum(['', ...Object.keys(ACCOUNT_KINDS)] as ['', AccountKind], { error: 'Choose one of the kinds in the list.' }).parse(kind), l = await assessment(tx), u = l && (await datasetsOf(tx, l.id))?.users.data?.find((x) => x.id === userId);
+    if (!u) throw new Refused('That account is not in the latest assessment.');
+    await patch(tx, c, (s) => {
+      const next = { ...s.accountKinds }; if (k) next[u.id] = k; else delete next[u.id];
+      if (Object.keys(next).length > MAX_KINDS) throw new Refused(`At most ${MAX_KINDS} accounts can be marked.`);
+      return { ...s, accountKinds: next };
+    }, `${u.displayName}: ${k ? ACCOUNT_KINDS[k].label : 'Person'}`, 'account.marked');
   });
 }
 export async function savePrices(tenantId: string, currency: string, prices: Record<string, string>): Promise<Result> {

@@ -28,6 +28,8 @@ export const CATEGORY_LABELS: Record<Category, string> = {
 
 /* ---------- Normalised evidence, independent of where it was collected ---------- */
 
+/** What an account is for, when it is not simply a person. Someone in Lantern decides this. It is never collected. */
+export type AccountKind = 'emergency' | 'service' | 'shared' | 'test';
 export interface DirectoryUser {
   id: string;
   displayName: string;
@@ -40,6 +42,8 @@ export interface DirectoryUser {
   assignedSkuIds: string[];
   /** Latest recorded sign-in. null means none is recorded, undefined means activity could not be read. */
   lastSignIn: string | null | undefined;
+  /** Only set by withKinds. */
+  kind?: AccountKind;
 }
 export interface MfaRegistration {
   id: string;

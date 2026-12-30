@@ -1,4 +1,4 @@
-import { appReview, emergencyAccess, signInProtection, daysUntil, HIGH_RISK_APP_PERMISSIONS, isInactive, isPrivileged } from '@lantern/core';
+import { ACCOUNT_KINDS, appReview, emergencyAccess, signInProtection, daysUntil, HIGH_RISK_APP_PERMISSIONS, isInactive, isPrivileged } from '@lantern/core';
 import { PageHeader } from '@lantern/ui';
 import { type Column, DataTable, type Row } from '@/components/data-table';
 import { EmergencyView } from '@/components/emergency-view';
@@ -21,7 +21,8 @@ export default async function Identity({ params, searchParams }: { params: Promi
   const state = (u: (typeof users)[number]) => (!u.accountEnabled ? 'Disabled' : u.externalUserState === 'PendingAcceptance' ? 'Invited' : idle(u) ? 'Inactive' : 'Active');
   const reg = (id: string) => (mfa.has(id) ? yes(mfa.get(id)!.isMfaRegistered) : null);
   const person: Column[] = [{ key: 'name', label: 'Name' }, { key: 'state', label: 'State', kind: 'pill', filter: true, tones: { Active: 'good', Inactive: 'medium', Invited: 'low' } }, { key: 'mfa', label: 'MFA registered', kind: 'pill', filter: true, tones: YN }, { key: 'last', label: 'Last sign-in', kind: 'date' }, { key: 'roles', label: 'Roles', kind: 'tags', hideOnMobile: true }];
-  const people = (list: typeof users): Row[] => list.map((u) => ({ id: u.id, href: reach(u), sub: u.userPrincipalName, cells: { name: u.displayName, state: state(u), mfa: reg(u.id), last: u.lastSignIn === undefined ? 'Not readable' : day(u.lastSignIn), roles: held.get(u.id) ?? [] } }));
+  if (users.some((u) => u.kind)) person.splice(1, 0, { key: 'kind', label: 'Used as', filter: true });
+  const people = (list: typeof users): Row[] => list.map((u) => ({ id: u.id, href: reach(u), sub: u.userPrincipalName, cells: { name: u.displayName, kind: u.kind ? ACCOUNT_KINDS[u.kind].label : 'Person', state: state(u), mfa: reg(u.id), last: u.lastSignIn === undefined ? 'Not readable' : day(u.lastSignIn), roles: held.get(u.id) ?? [] } }));
   const reach = (u: (typeof users)[number]) => `${v.base}/graph?view=access&from=${u.userType === 'Guest' ? 'guest' : 'user'}:${u.id}`;
   const priv = users.filter((u) => roles.some((r) => r.principalId === u.id && isPrivileged(r.roleId)));
   const views: Record<string, { label: string; keys: DatasetKey[]; columns: Column[]; rows: Row[] }> = {

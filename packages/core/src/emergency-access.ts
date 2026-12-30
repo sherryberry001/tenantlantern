@@ -15,7 +15,8 @@ const some = (xs: string[]) => { const q = xs.slice(0, 2).map((x) => `"${x}"`); 
 export type EmergencyState = 'Ready' | 'Nearly ready' | 'Not ready';
 export interface EmergencyAccount { id: string; name: string; email: string; state: EmergencyState; /** Why it is listed. */ why: string; /** What can lock this account out too. */ must: string[]; should: string[]; last: string | null | undefined }
 export interface EmergencyAccess {
-  accounts: EmergencyAccount[]; ready: number; /** Global Administrators that do not look like emergency accounts. */ others: number;
+  accounts: EmergencyAccount[]; ready: number; /** Global Administrators that are not listed. */ others: number;
+  /** Someone has said which accounts these are, so nothing is guessed. */ marked: boolean;
   /** Finds sign-ins with the accounts, for an alert in Azure Monitor. */ query: string | null; gaps: string[];
 }
 
@@ -28,11 +29,15 @@ export function emergencyAccess(d: Datasets, now: Date): EmergencyAccess | null 
   const users = read(d, 'users'), roles = read(d, 'roleAssignments'), policies = read(d, 'caPolicies'); if (!users || !roles || !policies) return null;
   const held = new Set(roles.filter((r) => r.roleId === GLOBAL_ADMIN && r.scope === '/').map((r) => r.principalId)), { applies } = policyReach(d), stops = policies.filter(canStop), mfa = read(d, 'mfaRegistration'), gaps: string[] = [];
   const admins = users.filter((u) => u.accountEnabled && u.userType !== 'Guest' && held.has(u.id));
-  const accounts = admins.flatMap((u: DirectoryUser): EmergencyAccount[] => {
+  const told = users.filter((u) => u.kind === 'emergency'), marked = told.length > 0;
+  const accounts = (marked ? told : admins.filter((u) => !u.kind)).flatMap((u: DirectoryUser): EmergencyAccount[] => {
     const hits = stops.map((p) => ({ p, ...applies(p, u) })), on = hits.filter((h) => h.on), dark = hits.filter((h) => h.on === null), idle = daysSince(u.lastSignIn, now), quiet = u.lastSignIn !== undefined && (idle === null || idle >= TEST_EVERY);
-    const free = hits.find((h) => h.out), why = NAMED.test(`${u.displayName} ${u.userPrincipalName}`) ? 'Listed because of its name' : free ? `Listed as an exception from "${free.p.displayName}"` : quiet ? 'Listed because nobody uses it' : null;
+    const free = hits.find((h) => h.out), why = marked ? 'Marked as an emergency account' : NAMED.test(`${u.displayName} ${u.userPrincipalName}`) ? 'Listed because of its name' : free ? `Listed as an exception from "${free.p.displayName}"` : quiet ? 'Listed because nobody uses it' : null;
     if (!why) return [];
     const must: string[] = [], should: string[] = [], m = mfa?.find((x) => x.id === u.id), domain = u.userPrincipalName.split('@').at(-1) ?? '';
+    if (!u.accountEnabled) must.push('Turn the account on. Nobody can sign in with it now');
+    if (u.userType === 'Guest') must.push('Use an account of your own. This one is a guest, and stops working with the other organisation');
+    if (!held.has(u.id)) must.push(d.roleAssignments.status === 'ok' ? 'Give it the role Global Administrator for good. Lantern found no such active role, so it cannot repair everything' : 'Check that it has the role Global Administrator. Not all roles could be read');
     if (on.length) must.push(`Make it an exception from ${some(on.map((h) => h.p.displayName))}. A mistake there locks this account out too`);
     if (dark.length) must.push(`Check whether ${some(dark.map((h) => h.p.displayName))} ${dark.length === 1 ? 'covers' : 'cover'} it. That could not be read`);
     if (u.onPremisesSyncEnabled) must.push('Use an account that only exists in the cloud. This one comes from your local Active Directory, and stops working with it');
@@ -49,7 +54,7 @@ export function emergencyAccess(d: Datasets, now: Date): EmergencyAccess | null 
   const order: EmergencyState[] = ['Ready', 'Nearly ready', 'Not ready'], ids = accounts.map((a) => a.id).filter((id) => GUID.test(id));
   accounts.sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state) || a.must.length + a.should.length - b.must.length - b.should.length || a.name.localeCompare(b.name));
   return {
-    accounts, ready: accounts.filter((a) => a.state !== 'Not ready').length, others: admins.length - accounts.length, gaps,
+    accounts, ready: accounts.filter((a) => a.state !== 'Not ready').length, others: admins.filter((u) => !accounts.some((a) => a.id === u.id)).length, marked, gaps,
     query: ids.length ? `// Every sign-in with an emergency account, also the ones that fail.\n// Use it in an Azure Monitor alert rule that fires when there is more than 0 results.\n// Remove the accounts that are not for emergencies.\nSigninLogs\n| where UserId in (${ids.map((id) => `"${id}"`).join(', ')})\n| project TimeGenerated, UserPrincipalName, IPAddress, Location, AppDisplayName, ResultType, ResultDescription\n` : null,
   };
 }

@@ -4,6 +4,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- Say what an account is for. Open a person under Access and choose emergency account, used by a system, shared by several people, or test account. It is saved in Lantern, not in Microsoft 365, and each change is in the audit log
+- The answers follow it. A marked account no longer counts as an active owner and is never suggested as one. An emergency account is planned as an exception from MFA policies and never called unused. An account that a system or several people use stays out of the script that removes unused access. The suggested Copilot pilot only has people in it
+- When you have marked your emergency accounts, Privileged lists those and stops guessing
+- Used as, a column and filter under Users and Guests when something is marked
+
+The score and the controls do not change when you mark an account.
+
 ## [0.27.0] - 2026-12-30
 
 ### Added

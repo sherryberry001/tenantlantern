@@ -1,4 +1,4 @@
-import type { AssessmentScores, AssessmentSettings, ControlResult, DatasetKey, Datasets, DatasetStatus, PermissionTier, PriceList } from '@lantern/core';
+import type { AccountKind, AssessmentScores, AssessmentSettings, ControlResult, DatasetKey, Datasets, DatasetStatus, PermissionTier, PriceList } from '@lantern/core';
 import { bigint, boolean, date, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 const ts = (n: string) => timestamp(n, { withTimezone: true, mode: 'date' });
@@ -14,6 +14,8 @@ export interface TenantSettings {
   tiers?: PermissionTier[];
   retentionDays?: number;
   notify?: { newFindings?: boolean; expiringCredentials?: boolean; failedJobs?: boolean; accessChanges?: boolean };
+  /** What someone has said that an account is for. User id to kind. */
+  accountKinds?: Record<string, AccountKind>;
   /** Demo tenants only: controls the visitor has fixed in the simulated environment. */
   demoFixes?: string[];
 }

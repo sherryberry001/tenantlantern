@@ -83,8 +83,8 @@ export function signInProtection(d: Datasets): SignInProtection | null {
     const best = full.find((h) => h.on && h.p.grantControls.includes('block')) ?? full.find((h) => h.on); if (best) return row('Protected', `"${best.p.displayName}" ${how(best.p)}`);
     const unsure = full.find((h) => h.on === null); if (unsure) return row('Not known', `It could not be read whether "${unsure.p.displayName}" covers this account`);
     const left = full.find((h) => h.out), test = hits.find((h) => h.p.state !== 'enabled' && !h.limits.length && h.on), part = live.find((h) => h.limits.length && h.on), maybe = live.find((h) => h.limits.length && h.on === null);
-    if (left) exceptions = true;
-    const cause = held.get(u.id)?.has(SYNC_ROLE) ? 'Syncs your local Active Directory and cannot do MFA. Leave it as an exception' : left ? `Exception from "${left.p.displayName}" ${left.out}` : test ? `"${test.p.displayName}" would cover it, but only reports` : null;
+    const emergency = u.kind === 'emergency'; if (left && !emergency) exceptions = true;
+    const cause = emergency ? 'Emergency account. Leave it as an exception, with a passkey' : held.get(u.id)?.has(SYNC_ROLE) ? 'Syncs your local Active Directory and cannot do MFA. Leave it as an exception' : left ? `Exception from "${left.p.displayName}" ${left.out}` : test ? `"${test.p.displayName}" would cover it, but only reports` : null;
     if (part) return row('Partly', [cause, `"${part.p.displayName}" ${how(part.p)}, but ${part.limits.join(' and ')}`].filter(Boolean).join('. '), cause ?? undefined);
     if (maybe) return row('Not known', `It could not be read whether "${maybe.p.displayName}" covers this account`);
     if (!defaults) return row('Not known', 'No policy covers it, and security defaults could not be read');

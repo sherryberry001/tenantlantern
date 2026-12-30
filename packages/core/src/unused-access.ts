@@ -1,3 +1,4 @@
+import { ACCOUNT_KINDS } from './account-kinds';
 import { daysSince, GLOBAL_ADMIN, isInactive, n } from './controls/helpers';
 import { removalScript } from './scripts';
 import type { DatasetKey, DatasetMap, Datasets, DirectoryUser } from './types';
@@ -37,10 +38,15 @@ export function unusedAccess(d: Datasets, now: Date, inactiveDays: number): Unus
   }
   const accounts: UnusedAccount[] = [], ready: Parameters<typeof removalScript>[0] = []; let count = 0;
   for (const u of all) {
-    const w = why(u), h = holds.get(u.id), guest = u.userType === 'Guest'; if (!w || (!h && !guest)) continue;
+    const w = why(u), h = holds.get(u.id), guest = u.userType === 'Guest'; if (!w || (!h && !guest) || (u.kind === 'emergency' && u.accountEnabled)) continue;
     const first: string[] = [], roles = [...(h?.roles.values() ?? [])].sort();
     if (h?.alone.length) first.push(`No other active owner of ${some(h.alone)}. Choose one first`);
     if (u.accountEnabled && guest && roles.length) first.push('An outside account with an admin role. Remove the role first');
+    else if (u.kind === 'emergency') first.push('Marked as an emergency account, but it is turned off. Turn it on, or remove the mark');
+    else if (u.accountEnabled && u.kind && h?.roles.has(GLOBAL_ADMIN)) first.push(`It is ${ACCOUNT_KINDS[u.kind].is}. Remove the admin role first`);
+    else if (u.kind === 'service') first.push('Used by a system. Ask whoever runs it before anything goes');
+    else if (u.kind === 'shared') first.push('Shared by several people. It can be in use without sign-ins, like a shared mailbox');
+    else if (u.accountEnabled && u.kind === 'test') first.push('A test account. Ask if the test is over');
     else if (u.accountEnabled && h?.roles.has(GLOBAL_ADMIN)) first.push('Is this your emergency account? Those are meant to be unused. If not, remove the role first');
     else if (u.accountEnabled && !guest) first.push(!u.lastSignIn ? 'Ask first. It can be a shared mailbox or used by a system' : (daysSince(u.lastSignIn, now) ?? 0) > 365 ? 'Ask first. Unused for more than a year' : 'Ask first. The person can be on leave');
     if (roles.length && !u.accountEnabled) first.push('Remove the roles too, so they do not come back with the account');

@@ -1,3 +1,4 @@
+import { ACCOUNT_KINDS } from './account-kinds';
 import { daysSince, isInactive, n } from './controls/helpers';
 import { addOwnersScript } from './scripts';
 import type { DatasetKey, DatasetMap, Datasets, DirectoryUser } from './types';
@@ -19,10 +20,10 @@ export function ownership(d: Datasets, now: Date, inactiveDays: number): Ownersh
   /** Why the owner does not count, or null when they do. Unknown activity is not a reason. */
   const lost = (id: string): string | null => {
     const u = users.get(id); if (!u) return d.users.status === 'ok' ? 'is gone' : null;
-    return !u.accountEnabled ? 'is turned off' : u.externalUserState === 'PendingAcceptance' ? 'has not accepted the invitation' : isInactive(u, now, inactiveDays) ? `has not signed in for ${inactiveDays} days` : null;
+    return !u.accountEnabled ? 'is turned off' : u.externalUserState === 'PendingAcceptance' ? 'has not accepted the invitation' : isInactive(u, now, inactiveDays) ? `has not signed in for ${inactiveDays} days` : u.kind ? `is ${ACCOUNT_KINDS[u.kind].is}` : null;
   };
   const planned = new Map<string, number>(), load = (u: DirectoryUser) => (owns.get(u.id) ?? 0) + (planned.get(u.id) ?? 0);
-  const suits = (u: DirectoryUser | undefined): u is DirectoryUser => !!u && u.accountEnabled && u.userType === 'Member' && !!u.lastSignIn && !isInactive(u, now, inactiveDays) && load(u) < ENOUGH;
+  const suits = (u: DirectoryUser | undefined): u is DirectoryUser => !!u && !u.kind && u.accountEnabled && u.userType === 'Member' && !!u.lastSignIn && !isInactive(u, now, inactiveDays) && load(u) < ENOUGH;
   const alone = new Map<string, OwnerRow[]>(); let hidden = 0;
   const rows = known.flatMap((g): OwnerRow[] => {
     const ids = [...new Set(g.ownerIds!)], here = ids.filter((o) => !lost(o)); if (here.length >= 2) return [];

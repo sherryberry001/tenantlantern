@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { readSheet, writeSheet } from '../../packages/core/src/xlsx';
-import { ALDER, BRIGHTWATER, KESTREL, open, toast } from './helpers';
+import { become, ALDER, BRIGHTWATER, KESTREL, open, toast } from './helpers';
 
 test('tables filter, sort, page and export', async ({ page }) => {
   await open(page, `${BRIGHTWATER}/identity`);
@@ -183,4 +183,14 @@ test('copilot readiness goes person by person and suggests a pilot', async ({ pa
   await open(page, `${ALDER}/copilot`); await page.getByRole('link', { name: 'People', exact: true }).click(); const pilot = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Suggested pilot group' }) }); await expect(pilot.locator('ul > li')).toHaveCount(10);
   await pilot.getByRole('link', { name: '25', exact: true }).click(); await expect(page).toHaveURL(/size=25/); await expect(pilot.locator('ul > li')).toHaveCount(25);
   await page.getByLabel('Filter by status').selectOption('Fix first'); await expect(page.locator('tbody tr').first()).toContainText('Fix first');
+});
+test('an account can be marked, the advice follows, and a viewer cannot change it', async ({ page }) => {
+  const panel = page.locator('section').filter({ has: page.getByRole('heading', { name: 'If everyone else is locked out' }) }), pick = page.getByLabel('This account is');
+  await open(page, `${ALDER}/identity?view=privileged`); await expect(panel).toContainText('Lantern guesses here'); const link = panel.locator('ul > li').first().getByRole('link').first(), name = (await link.textContent())!; await link.click();
+  await pick.selectOption('Emergency account'); await toast(page, 'Saved.'); await expect(page.getByText(/planned as an exception from MFA policies/)).toBeVisible(); const url = page.url();
+  await open(page, `${ALDER}/identity?view=privileged`); await expect(panel.locator('ul').first().getByRole('link')).toHaveText([name]); await expect(panel).toContainText('Marked as an emergency account');
+  await open(page, `${ALDER}/identity`); await page.getByLabel('Filter by used as').selectOption('Emergency account'); await expect(page.locator('tbody tr')).toHaveCount(1); await expect(page.locator('tbody tr')).toContainText(name);
+  await become(page, 'Ravi Castellan'); await open(page, url); await expect(page.getByText('Marked as: Emergency account')).toBeVisible(); await expect(pick).toHaveCount(0);
+  await become(page, 'Mira Sandoval'); await open(page, `${ALDER}/audit`); await expect(page.getByText(`${name}: Emergency account`).first()).toBeVisible();
+  await open(page, url); await pick.selectOption('A person'); await toast(page, 'Saved.'); await page.reload(); await expect(pick).toHaveValue('');
 });

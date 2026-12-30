@@ -7,7 +7,7 @@ export const COPILOT_STATES = { fix: { label: 'Fix first', tone: 'critical' }, t
 export type CopilotState = keyof typeof COPILOT_STATES;
 export interface CopilotPerson { id: string; name: string; email: string; state: CopilotState; hasCopilot: boolean; /** What to do first. Empty means that nothing was found, not that all is well. */ first: string[]; teams: number | null; owns: number; seen: number | null }
 export interface CopilotPeople {
-  people: CopilotPerson[]; /** Accounts without a paid licence, which are often shared mailboxes and admin accounts. */ skipped: number;
+  people: CopilotPerson[]; /** Accounts without a paid licence, which are often shared mailboxes and admin accounts. */ skipped: number; /** Marked as something else than a person. */ marked: number;
   /** Copilot licences nobody has. null when the tenant has none, or they could not be read. */ free: number | null;
   /** Teams and groups that everyone in the organisation can open, and Copilot with them. */ publicSpaces: number | null; median: number; gaps: string[];
 }
@@ -22,7 +22,7 @@ export function copilotPeople(d: Datasets, now: Date, settings: AssessmentSettin
   for (const r of roles ?? []) if (isPrivileged(r.roleId) && !role.has(r.principalId)) role.set(r.principalId, r.roleName);
   const inTeams = new Map<string, number>(), owns = new Map<string, number>(), unread = (groups ?? []).filter((g) => !g.memberIds).length;
   for (const g of groups ?? []) { for (const id of new Set([...(g.memberIds ?? []), ...(g.ownerIds ?? [])])) inTeams.set(id, (inTeams.get(id) ?? 0) + 1); for (const id of g.ownerIds ?? []) owns.set(id, (owns.get(id) ?? 0) + 1); }
-  const members = users.filter((u) => u.userType === 'Member' && u.accountEnabled), mine = members.filter((u) => u.assignedSkuIds.some((s) => !freeSkus.has(s)));
+  const everyone = users.filter((u) => u.userType === 'Member' && u.accountEnabled), members = everyone.filter((u) => !u.kind), mine = members.filter((u) => u.assignedSkuIds.some((s) => !freeSkus.has(s)));
   const counts = mine.map((u) => inTeams.get(u.id) ?? 0).sort((a, b) => a - b), median = counts[Math.floor(counts.length / 2)] ?? 0, wide = Math.max(10, median * 3);
   const people = mine.map((u): CopilotPerson => {
     const fix: string[] = [], tidy: string[] = [], open: string[] = [], registered = mfa.get(u.id), teams = groups ? inTeams.get(u.id) ?? 0 : null, seen = daysSince(u.lastSignIn, now);
@@ -41,7 +41,7 @@ export function copilotPeople(d: Datasets, now: Date, settings: AssessmentSettin
   const order: CopilotState[] = ['fix', 'tidy', 'unknown', 'ready'], cop = (skus ?? []).filter(isCopilotSku);
   // People who already have Copilot and need something come first: that is a problem today.
   people.sort((a, b) => Number(b.hasCopilot && b.state !== 'ready') - Number(a.hasCopilot && a.state !== 'ready') || order.indexOf(a.state) - order.indexOf(b.state) || a.name.localeCompare(b.name));
-  return { people, skipped: members.length - mine.length, free: cop.length ? cop.reduce((t, s) => t + Math.max(0, s.enabled - s.consumed), 0) : null, publicSpaces: groups ? groups.filter((g) => g.visibility === 'Public').length : null, median, gaps };
+  return { people, skipped: members.length - mine.length, marked: everyone.length - members.length, free: cop.length ? cop.reduce((t, s) => t + Math.max(0, s.enabled - s.consumed), 0) : null, publicSpaces: groups ? groups.filter((g) => g.visibility === 'Public').length : null, median, gaps };
 }
 
 export interface PilotGroup { people: CopilotPerson[]; covered: number; spaces: number }
