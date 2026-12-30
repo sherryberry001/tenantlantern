@@ -45,16 +45,12 @@ function limits(p: CaPolicy): string[] | null {
   ];
 }
 
-/** Who really has to pass more than a password, person by person. null when users or policies could not be read. */
-export function signInProtection(d: Datasets): SignInProtection | null {
-  const users = read(d, 'users'), policies = read(d, 'caPolicies'), defaults = read(d, 'securityDefaults'); if (!users || (!policies && !defaults?.isEnabled)) return null;
+/** Which policies apply to which account, and the roles that count for it. */
+export function policyReach(d: Datasets) {
   const members = new Map([...policyMembers(d)].map(([k, ids]) => [k, new Set(ids)])), names = new Map([...(read(d, 'groups') ?? []), ...(read(d, 'policyGroups') ?? [])].map((g) => [g.id, g.displayName]));
   const assignments = read(d, 'roleAssignments'), rolesKnown = d.roleAssignments.status === 'ok', held = new Map<string, Map<string, string>>();
   // Conditional Access does not use roles that only cover a part of the tenant.
   for (const r of assignments ?? []) if (r.scope === '/') { const x = held.get(r.principalId) ?? new Map<string, string>(); x.set(r.roleId, r.roleName); held.set(r.principalId, x); }
-  const mfa = new Map((read(d, 'mfaRegistration') ?? []).map((m) => [m.id, m.isMfaRegistered]));
-  const useful = (policies ?? []).filter((p) => p.state !== 'disabled' && strong(p)).flatMap((p) => { const l = limits(p); return !l || (l.length && p.grantControls.includes('block')) ? [] : [{ p, limits: l }]; });
-
   /** true, false, or null when it cannot be known. For an exception also the way out. */
   const applies = (p: CaPolicy, u: DirectoryUser): { on: boolean | null; out: string | null } => {
     const mine = held.get(u.id), guest = u.userType === 'Guest', external = !guest && /#EXT#/i.test(u.userPrincipalName), groups = (ids: string[]) => ids.find((g) => members.get(g)?.has(u.id)), dark = (ids: string[]) => ids.some((g) => !members.has(g));
@@ -68,6 +64,15 @@ export function signInProtection(d: Datasets): SignInProtection | null {
     const unsure = perhaps || dark(p.excludeGroups) || (!!p.excludeRoles?.length && !rolesKnown) || side(p.guests?.exclude) === null;
     return { on: unsure ? null : true, out: null };
   };
+  return { applies, held };
+}
+
+/** Who really has to pass more than a password, person by person. null when users or policies could not be read. */
+export function signInProtection(d: Datasets): SignInProtection | null {
+  const users = read(d, 'users'), policies = read(d, 'caPolicies'), defaults = read(d, 'securityDefaults'); if (!users || (!policies && !defaults?.isEnabled)) return null;
+  const { applies, held } = policyReach(d);
+  const mfa = new Map((read(d, 'mfaRegistration') ?? []).map((m) => [m.id, m.isMfaRegistered]));
+  const useful = (policies ?? []).filter((p) => p.state !== 'disabled' && strong(p)).flatMap((p) => { const l = limits(p); return !l || (l.length && p.grantControls.includes('block')) ? [] : [{ p, limits: l }]; });
 
   let exceptions = false;
   const rows = users.filter((u) => u.accountEnabled && u.externalUserState !== 'PendingAcceptance').map((u): ProtectionRow => {

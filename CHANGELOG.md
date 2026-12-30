@@ -4,6 +4,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- Emergency accounts, on Privileged under Identity: which accounts get you back in if a policy, your own domain or your local Active Directory locks everyone else out, and what is missing on each. Follows the guidance from Microsoft: two accounts, only in the cloud, outside the policies, with a passkey, tested every 90 days
+- A ready query for Azure Monitor that finds every sign-in with those accounts
+- If taken over now says when no policy asks the account for more than a password
+
 ## [0.24.0] - 2026-12-30
 
 ### Added

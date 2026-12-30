@@ -1,6 +1,7 @@
 import { accessOf } from './access';
 import type { LeaverStep } from './access-person';
 import { daysSince, isInactive } from './controls/helpers';
+import { signInProtection } from './sign-in-protection';
 import type { DatasetKey, DatasetMap, Datasets, DirectoryUser, RoleAssignment } from './types';
 
 /** tenant: can take control of everything. wide: reaches other people's data or accounts. own: only what the account itself uses. */
@@ -70,6 +71,8 @@ function weaknesses(d: Datasets, u: DirectoryUser, reach: Reach, now: Date, inac
   if (!policies) gaps.push('Conditional Access policies could not be read.');
   const out = policies?.filter((p) => p.state === 'enabled' && p.excludeUsers.includes(u.id)) ?? [];
   if (out.length) add(1, `Named as an exception in ${plural(out.length, 'sign-in policy').replace('policys', 'policies')}: ${out.slice(0, 3).map((p) => p.displayName).join(', ')}${out.length > 3 ? ' and more' : ''}`);
+  const sign = u.accountEnabled && !out.length ? signInProtection({ ...d, users: { ...d.users, data: [u] } })?.rows[0] : undefined;
+  if (sign?.protection === 'Not protected' || sign?.protection === 'Partly') add(4, sign.hole);
   return { weak: weak.sort((a, b) => b.weight - a.weight), gaps };
 }
 

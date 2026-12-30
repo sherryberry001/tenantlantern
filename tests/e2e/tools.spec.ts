@@ -110,6 +110,10 @@ test('not protected names the exception and leads to what if', async ({ page }) 
   await expect(page.locator('section').filter({ hasText: 'Where the holes are' })).toContainText('through the group MFA exceptions'); await expect(page.locator('tbody tr').first()).toContainText(/Not protected|Partly/);
   await page.getByRole('link', { name: 'What if the exceptions go' }).click(); await expect(page).toHaveURL(/change=clean-exceptions/); await expect(page.getByText(/accounts are affected/)).toBeVisible();
 });
+test('emergency accounts say what is missing and give a query for alerts', async ({ page }) => {
+  await open(page, `${ALDER}/identity?view=privileged`); const box = page.locator('section').filter({ hasText: 'If everyone else is locked out' }); await expect(box).toContainText(/ready/i);
+  const [file] = await Promise.all([page.waitForEvent('download'), box.getByRole('button', { name: 'Download' }).click()]); expect(file.suggestedFilename()).toBe('emergency-accounts.kql'); expect(readFileSync(await file.path(), 'utf8')).toMatch(/SigninLogs\n\| where UserId in \("[0-9a-f-]{36}"/);
+});
 test('unused access shows what to settle first and gives a script to review', async ({ page }) => {
   await open(page, `${KESTREL}/graph?view=unused`); await expect(page.getByRole('columnheader', { name: 'Settle first' })).toBeVisible(); expect(await page.locator('tbody tr').count()).toBeGreaterThan(0);
   const [file] = await Promise.all([page.waitForEvent('download'), page.locator('section').filter({ hasText: 'Where to start' }).getByRole('button', { name: 'Download' }).click()]); expect(file.suggestedFilename()).toBe('remove-unused-access.ps1'); expect(readFileSync(await file.path(), 'utf8')).toContain('SupportsShouldProcess');

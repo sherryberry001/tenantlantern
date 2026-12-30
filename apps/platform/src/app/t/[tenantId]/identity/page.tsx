@@ -1,6 +1,7 @@
-import { appReview, signInProtection, daysUntil, HIGH_RISK_APP_PERMISSIONS, isInactive, isPrivileged } from '@lantern/core';
+import { appReview, emergencyAccess, signInProtection, daysUntil, HIGH_RISK_APP_PERMISSIONS, isInactive, isPrivileged } from '@lantern/core';
 import { PageHeader } from '@lantern/ui';
 import { type Column, DataTable, type Row } from '@/components/data-table';
+import { EmergencyView } from '@/components/emergency-view';
 import { ProtectionView } from '@/components/protection-view';
 import { AppReviewView } from '@/components/app-review-view';
 import { DataGaps, day, Tabs } from '@/components/shared';
@@ -47,6 +48,7 @@ export default async function Identity({ params, searchParams }: { params: Promi
       {protecting ? <><DataGaps a={v.latest.assessment} keys={['users', 'caPolicies', 'policyGroups', 'securityDefaults', 'roleAssignments', 'mfaRegistration']} /><ProtectionView protection={protection} base={v.base} /></> : reviewing ? <><DataGaps a={v.latest.assessment} keys={['servicePrincipals', 'appSignIns', 'applications', 'roleAssignments']} /><AppReviewView review={review} base={v.base} inactiveDays={v.settings.inactiveUserDays} /></> : <>
       <DataGaps a={v.latest.assessment} keys={view.keys} />
       {view.rows.length > MAX && <p className="mb-2 text-sm text-ink-2">Showing the first {MAX.toLocaleString('en-US')} of {view.rows.length.toLocaleString('en-US')}.</p>}
+      {key === 'privileged' && <EmergencyView access={emergencyAccess(d, v.now)} base={v.base} />}
       <DataTable key={key + (sp.q ?? '')} name={`identity-${key}`} columns={view.columns} rows={view.rows.slice(0, MAX)} initialQuery={sp.q ?? ''} />
       </>}
     </>
