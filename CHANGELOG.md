@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.42.0] - 2026-12-30
+
 ### Added
 
 - Changes say who made them and when, from the audit log in Entra ID. The log is read with a permission that Lantern already has. What was done, by whom, when and the IDs of the objects are kept, and never the values
