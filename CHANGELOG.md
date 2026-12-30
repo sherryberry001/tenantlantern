@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-30
+
 ### Added
 
 - Outside companies, in the intelligence graph: which companies guests come from, whether anyone there still signs in, what they reach, and a message to the person who can say if you still work with them. Also a list of domains in use
