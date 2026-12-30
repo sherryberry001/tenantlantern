@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-30
+
 ### Added
 
 - App review, under Identity: every app from others than Microsoft that can reach a lot, in plain words, when it last signed in and what to do about it. The safest to remove come first, with a script that turns off sign-in and deletes nothing
