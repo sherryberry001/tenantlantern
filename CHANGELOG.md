@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-12-30
+
 ### Added
 
 - Follow up on questions, under Who to ask: mark a message as sent and as answered. After 14 days without an answer the text becomes a reminder. Someone who has answered comes back only when there is something new to ask
