@@ -222,3 +222,8 @@ test('the overview lists jobs that are ready, and each opens the right page', as
   await list.getByRole('link', { name: /one more owner/ }).click();
   await expect(page).toHaveURL(/graph\?view=owners/);
 });
+test('outside companies shows where guests come from, who to ask, and opens the guests', async ({ page }) => {
+  await open(page, `${ALDER}/findings/SP-003`); await page.getByRole('link', { name: 'Which companies' }).click(); await expect(page).toHaveURL(/view=outside/);
+  const ask = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Who to ask' }) }).locator('ul > li').first(), [file] = await Promise.all([page.waitForEvent('download'), ask.getByRole('button', { name: 'Download' }).click()]); expect(readFileSync(await file.path(), 'utf8')).toContain('Please answer for each one: keep, remove');
+  await page.getByRole('link', { name: 'oakenlaw.example' }).click(); await expect(page).toHaveURL(/view=guests/); await expect(page.locator('tbody tr')).toHaveCount(5); await expect(page.locator('tbody tr').first()).toContainText('oakenlaw.example');
+});
