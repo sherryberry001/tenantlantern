@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.40.0] - 2026-12-30
+
 ### Added
 
 - Ask everyone at once, under Reviews: one file with an Excel list and a message for each owner who has not been asked, and one button to mark them all as sent. Guests who own a team are left out

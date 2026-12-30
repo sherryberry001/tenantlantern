@@ -7,7 +7,7 @@ targetScope = 'resourceGroup'
 @maxLength(12)
 param name string
 param location string = resourceGroup().location
-@description('Full image reference, for example myregistry.azurecr.io/lantern:0.39.0')
+@description('Full image reference, for example myregistry.azurecr.io/lantern:0.40.0')
 param image string
 @description('Public address, such as https://lantern.contoso.com. It must match the redirect addresses in Entra ID.')
 param baseUrl string
