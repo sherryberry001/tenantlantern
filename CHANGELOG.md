@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-30
+
 ### Added
 
 - MFA methods, under Identity: what each person has registered, from nothing to phishing-resistant, and the next step for each. Also finds people whose only method is turned off in your settings, and says how many would lose MFA if you turned off text messages and calls
