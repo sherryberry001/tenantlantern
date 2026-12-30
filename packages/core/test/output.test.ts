@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { generateDatasets, PROFILES } from '@lantern/demo';
 import { describe, expect, it } from 'vitest';
-import { analyseLicences, buildReport, buildRiskGraph, CONTROL_BY_ID, generateScript, localAnswer, providerContext, redact, REPORT_KINDS, reportToCsv, runAssessment, SCRIPT_TEMPLATES, summarise, toCsv, validateAnswer, type ReportKind } from '../src/index';
+import { analyseLicences, buildReport, buildRiskGraph, CONTROL_BY_ID, generateScript, localAnswer, providerContext, redact, prioritise, REPORT_KINDS, reportToCsv, runAssessment, SCRIPT_TEMPLATES, summarise, toCsv, validateAnswer, type ReportKind } from '../src/index';
 
 const now = new Date('2026-12-28T09:00:00Z'), p = PROFILES[0]!, d = generateDatasets(p, now), results = runAssessment(d, now), chains = buildRiskGraph(d, now).chains;
 const ctx = { results, chains, assessedAt: now.toISOString() };
@@ -86,6 +86,19 @@ describe('reports', () => {
     const blind = results.map((r) => ({ ...r, status: 'UNKNOWN' as const, affected: [] })), r = buildReport('executive', { ...input, results: blind, chains: [] });
     expect(r.headline!.value).toBeNull(); expect(r.summary.join(' ')).toMatch(/could not be calculated.*could not be assessed/);
   });
+  it('the monthly report says what changed, who does what and what nobody has', () => {
+    const open = prioritise(results), [a, b2, c] = open.map((r) => r.controlId) as [string, string, string], before = { at: '2026-11-15T00:00:00.000Z', score: 20, coverage: 100, results: results.map((r) => (r.controlId === c ? { ...r, status: 'PASS' as const } : r.status === 'PASS' && r.controlId === 'CA-001' ? { ...r, status: 'FAIL' as const } : r)) };
+    const work = [{ controlId: a, status: 'in_progress', assignee: 'Maya', dueDate: '2020-01-01' }, { controlId: b2, status: 'risk_accepted', assignee: null, dueDate: null, acceptedUntil: '2099-01-01' }], r = buildReport('monthly', { ...input, before, remediation: work }), text = JSON.stringify(r);
+    const table = (h: RegExp) => { const i = r.blocks.findIndex((x) => x.type === 'heading' && h.test(x.text)), t = r.blocks[i + 1]; return i >= 0 && t?.type === 'table' ? t.rows : null; };
+    expect(table(/^No longer in place/)!.length).toBeGreaterThan(0); expect(table(/^Who does what/)).toEqual([[expect.any(String), 'Maya', '1 January 2020, late', 'In progress']]); expect(table(/^Risks you have accepted/)![0]![2]).toBe('1 January 2099'); expect(table(/^Most important now/)!.map((x) => x[3])).toEqual(['Maya', 'Nobody yet', 'Nobody yet']);
+    expect(r.summary.join(' ')).toContain('It was 20 on 15 November 2026.'); expect(r.summary.join(' ')).toContain('Decide who takes 2 of the 3'); expect(text).not.toMatch(/undefined|null of|\b[A-Z]{2,3}-\d{3}\b/);
+  });
+  it('the monthly report never invents a comparison, or a good month without data', () => {
+    const first = buildReport('monthly', { ...input, before: null }); expect(first.summary[0]).toContain('first assessment'); expect(JSON.stringify(first.blocks)).not.toMatch(/since/);
+    const near = buildReport('monthly', { ...input, before: { at: now.toISOString(), score: 20, coverage: 50, results } }).limitations.join(' '); expect(near).toContain('no stored assessment from a month before, so this compares with one from the same day.'); expect(near).toContain('not based on the same checks');
+    const blind = results.map((r) => ({ ...r, status: 'UNKNOWN' as const, affected: [] })), b = buildReport('monthly', { ...input, results: blind, chains: [], before: { at: '2026-11-15T00:00:00.000Z', score: 20, coverage: 100, results } }); expect(b.headline!.value).toBeNull(); expect(b.limitations.join(' ')).toContain('could not be read this time');
+  });
+  it('the monthly report says up front when part of the tenant could not be read', () => { const part = results.map((r, i) => (i % 3 ? r : { ...r, status: 'UNKNOWN' as const, affected: [] })); expect(buildReport('monthly', { ...input, results: part }).summary.at(-1)).toMatch(/^Only \d+% of the checks could be read/); expect(buildReport('monthly', input).summary.join(' ')).not.toContain('Only 100%'); });
   it('technical report lists every control', () => {
     const t = JSON.stringify(buildReport('technical', input)); for (const r of results) expect(t).toContain(r.controlId);
   });

@@ -142,6 +142,11 @@ test('one briefing covers all tenants and can be saved', async ({ page }) => {
   await page.getByRole('link', { name: /^All \d+ shared problems$/ }).click(); await expect(page).toHaveURL(/#shared$/); await page.getByText(/^Show \d+ more$/).click(); await expect(page.locator('#shared details li').first()).toBeVisible(); await page.goBack();
   await page.getByRole('link', { name: 'Quarter' }).click(); await expect(page).toHaveURL(/days=90/); await page.getByRole('main').getByRole('link', { name: 'Kestrel Engineering' }).first().click(); await expect(page).toHaveURL(/\/briefing\?days=90/);
 });
+test('the monthly report opens as a page and as a PDF', async ({ page }) => {
+  await open(page, `${BRIGHTWATER}/reports`); await page.getByRole('listitem').filter({ hasText: 'Monthly report for management' }).getByRole('link', { name: 'View' }).click(); await expect(page.getByRole('heading', { level: 1, name: 'Monthly report for management' })).toBeVisible();
+  for (const name of ['Most important now', 'Who does what', 'Risks you have accepted']) await expect(page.getByRole('heading', { name })).toBeVisible();
+  const pdf = await page.request.get(`/api${BRIGHTWATER}/reports/monthly.pdf`); expect(pdf.headers()['content-disposition']).toContain('monthly'); expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-');
+});
 test('coming up lists what runs out and saves a calendar file', async ({ page }) => {
   await open(page, BRIGHTWATER); await page.getByRole('link', { name: 'Coming up', exact: true }).first().click(); await expect(page.getByRole('heading', { level: 1, name: 'Coming up' })).toBeVisible(); await expect(page.getByText('Secret', { exact: true }).first()).toBeVisible();
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Calendar file' }).click()]), text = readFileSync(await file.path(), 'utf8'); expect(file.suggestedFilename()).toBe('coming-up.ics'); expect(text).toMatch(/^BEGIN:VCALENDAR\r\n/); expect(text).toContain('BEGIN:VEVENT');

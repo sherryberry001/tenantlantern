@@ -10,7 +10,7 @@ These are the endpoints the application uses itself. They need a signed-in sessi
 | `GET /api/t/{tenantId}/search?q={text}` | Matching objects, at least two characters |
 | `POST /api/t/{tenantId}/assistant` | An answer to `{"question":"..."}`. At most 20 a minute per person |
 
-Report kinds are `executive`, `technical`, `copilot`, `sharepoint`, `licensing`, `compliance` and `remediation`.
+Report kinds are `executive`, `monthly`, `technical`, `copilot`, `sharepoint`, `licensing`, `compliance` and `remediation`.
 
 A tenant that does not exist and a tenant you have no access to give the same 404. A POST request has to come from the same address as the application.
 

@@ -1,3 +1,4 @@
+import { briefing, type BriefingItem, type BriefingPoint, isSettled } from './briefing';
 import { CONTROL_BY_ID } from './controls';
 import { DATASETS } from './datasets';
 import type { LicenceAnalysis } from './licensing';
@@ -9,6 +10,7 @@ import { CATEGORY_LABELS } from './types';
 
 export const REPORT_KINDS = {
   executive: { title: 'Executive security report', description: 'Score, main risks and priorities on a few pages.' },
+  monthly: { title: 'Monthly report for management', description: 'What got better, what is left, who does what and what needs a decision. Short and without technical terms where possible.' },
   technical: { title: 'Technical assessment report', description: 'Every control with result, evidence and affected objects.' },
   copilot: { title: 'Copilot readiness report', description: 'Readiness by area and a prioritised improvement plan.' },
   sharepoint: { title: 'SharePoint governance report', description: 'Sharing, ownership and oversharing findings.' },
@@ -38,7 +40,8 @@ export interface RemediationRow { controlId: string; status: string; assignee: s
 export interface ReportInput {
   tenant: string; demo: boolean; assessedAt: string; generatedAt: string; currency: string;
   results: ControlResult[]; chains: RiskChain[]; datasetStatus: Partial<Record<DatasetKey, DatasetStatus>>;
-  licences: LicenceAnalysis | null; remediation: RemediationRow[];
+  licences: LicenceAnalysis | null; remediation: (RemediationRow & { acceptedUntil?: string | null })[];
+  /** About a month earlier, or the closest there is. Only the monthly report uses it. */ before?: BriefingPoint | null;
   /** Stored assessments up to and including this one, oldest first. */
   history: TrendValue[];
 }
@@ -54,6 +57,30 @@ const plan = (rs: ControlResult[]): Block => ({
   rows: rs.map((r, i) => { const c = CONTROL_BY_ID.get(r.controlId)!; return [String(i + 1), c.id, c.remediation.summary, c.remediation.effort, c.remediation.impact]; }),
 });
 
+const long = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const WORK: Record<string, string> = { open: 'Not started', in_progress: 'In progress', awaiting_approval: 'Waiting for approval', approved: 'Approved, not done yet' }, EFFORT: Record<string, string> = { low: 'Little', medium: 'Some', high: 'A lot' };
+/** For people who decide and pay, not for people who configure. Everything in it comes from stored results. */
+function monthly(d: ReportInput): Pick<ReportDocument, 'headline' | 'summary' | 'blocks'> & { limits: string[] } {
+  const today = d.generatedAt.slice(0, 10), s = score(d.results), work = d.remediation.map((w) => ({ ...w, acceptedUntil: w.acceptedUntil ?? null })), before = d.before ?? null, by = new Map(work.map((w) => [w.controlId, w])), blocks: Block[] = [];
+  const b = briefing({ tenant: d.tenant, today, now: { at: d.assessedAt, score: s.value, coverage: s.coverage, results: d.results }, before, chains: d.chains, work, access: null }), since = before ? long(before.at) : '', apart = before ? Math.round((Date.parse(d.assessedAt) - Date.parse(before.at)) / 86_400_000) : 0;
+  const isOpen = new Set(d.results.filter((r) => r.status === 'FAIL' || r.status === 'WARNING').map((r) => r.controlId)), MAX = 6;
+  const list = (heading: string, items: BriefingItem[], note: (i: BriefingItem) => string, levels = true) => { if (!items.length) return; blocks.push({ type: 'heading', text: heading }, { type: 'table', columns: levels ? ['What', 'Severity', 'Now'] : ['What', 'Now'], rows: items.slice(0, MAX).map((i) => (levels ? [i.title, i.severity, note(i)] : [i.title, note(i)])) }); if (items.length > MAX) blocks.push({ type: 'text', text: `And ${items.length - MAX} more.` }); };
+  blocks.push({ type: 'facts', items: [['Open findings', String(b.open)], ['Now in place', before ? String(b.better.length) : 'n/a'], ['No longer in place', before ? String(b.worse.length) : 'n/a'], ['Late tasks', String(b.overdue)]] });
+  if (d.history.filter((h) => h.security !== null).length > 1) blocks.push({ type: 'heading', text: 'Score over time' }, { type: 'trend', points: d.history.slice(-24) });
+  list(`Now in place, since ${since}`, b.better, (i) => i.note || 'Done', false); // a level on something that is fixed reads as an alarm
+  list(`No longer in place, since ${since}`, b.worse, (i) => i.note); list('Found now, could not be checked before', b.found, (i) => i.note);
+  if (b.next.length) blocks.push({ type: 'heading', text: 'Most important now' }, { type: 'table', columns: ['Do this', 'Why it matters', 'Work', 'Owner'], rows: b.next.map((x) => [x.title, `${x.note} ${x.why}`, EFFORT[x.effort] ?? x.effort, by.get(x.controlId)?.assignee ?? 'Nobody yet']) });
+  const doing = work.filter((w) => isOpen.has(w.controlId) && !isSettled(w, today) && (w.assignee || w.dueDate || w.status !== 'open')).sort((x, y) => (x.dueDate ?? '9').localeCompare(y.dueDate ?? '9') || x.controlId.localeCompare(y.controlId));
+  if (doing.length) blocks.push({ type: 'heading', text: 'Who does what' }, { type: 'table', columns: ['Task', 'Owner', 'Due', 'Progress'], rows: doing.slice(0, 12).map((w) => [CONTROL_BY_ID.get(w.controlId)!.remediation.summary, w.assignee ?? 'Nobody yet', w.dueDate ? `${long(w.dueDate)}${w.dueDate < today ? ', late' : ''}` : 'No date', WORK[w.status] ?? WORK.open!]) });
+  if (doing.length > 12) blocks.push({ type: 'text', text: `And ${doing.length - 12} more in Remediation.` });
+  const accepted = work.filter((w) => isOpen.has(w.controlId) && w.status === 'risk_accepted' && isSettled(w, today));
+  if (accepted.length) blocks.push({ type: 'heading', text: 'Risks you have accepted' }, { type: 'table', columns: ['Risk', 'What it says now', 'Accepted until'], rows: accepted.map((w) => [t(w.controlId), d.results.find((r) => r.controlId === w.controlId)!.summary, w.acceptedUntil ? long(w.acceptedUntil) : 'No end date']) });
+  const nobody = b.next.filter((x) => !by.get(x.controlId)?.assignee).length;
+  return { blocks, headline: { label: 'Security score', value: s.value }, summary: [b.headline, s.value === null ? 'The security score could not be calculated, because no check could be read.' : `The security score is ${s.value} of 100${before && before.score !== null ? before.score === s.value ? `, the same as on ${since}` : `. It was ${before.score} on ${since}` : ''}.`,
+      ...(b.next[0] ? [`Most important now: ${b.next[0].title}`] : ['Nothing is open in the data that could be read.']), ...(nobody ? [`Decide who takes ${nobody === b.next.length ? nobody === 1 ? 'it' : `the ${nobody} most important tasks` : `${nobody} of the ${b.next.length} most important tasks`}. Nobody has ${nobody === 1 ? 'it' : 'them'} yet.`] : []), ...(b.overdue ? [`${some(b.overdue, 'task is', 'tasks are')} late.`] : []), ...(s.value !== null && s.coverage < 100 ? [`Only ${s.coverage}% of the checks could be read. The rest is unknown, not safe.`] : [])],
+    limits: [...b.caveats.filter((c) => !c.startsWith('Changes in access') && !c.includes('of the checks by weight could be read. The rest')), ...(before && before.coverage !== s.coverage ? [`${before.coverage}% of the checks by weight could be read on ${since}, and ${s.coverage}% now, so the two scores are not based on the same checks.`] : []), ...(before && Math.abs(apart - 30) > 10 ? [`There is no stored assessment from a month before, so this compares with one from ${apart === 0 ? 'the same day' : `${some(apart, 'day', 'days')} before`}.`] : [])] };
+}
+
 export function buildReport(kind: ReportKind, d: ReportInput): ReportDocument {
   const s = score(d.results), sum = summarise(d.results), open = prioritise(d.results);
   const blind = d.results.filter((r) => r.status === 'UNKNOWN' || r.status === 'ERROR');
@@ -64,7 +91,8 @@ export function buildReport(kind: ReportKind, d: ReportInput): ReportDocument {
     value === null ? `The ${what} could not be calculated, because no control could be assessed.` : `The ${what} is ${value} of 100, based on ${coverage}% of the controls by weight.`,
     ...(first ? [`Start here: ${CONTROL_BY_ID.get(first.controlId)!.remediation.summary} (${first.controlId})`] : []),
   ];
-  let headline: ReportDocument['headline'] = null, summary: string[] = [];
+  let headline: ReportDocument['headline'] = null, summary: string[] = [], limits: string[] = [];
+  if (kind === 'monthly') { const m = monthly(d); headline = m.headline; summary = m.summary; limits = m.limits; b.push(...m.blocks); }
   if (kind === 'executive' || kind === 'technical') {
     const [head, ...next] = plain('security score', s.value, s.coverage, open[0]), top = d.chains[0];
     headline = { label: 'Security score', value: s.value };
@@ -114,7 +142,7 @@ export function buildReport(kind: ReportKind, d: ReportInput): ReportDocument {
     for (const f of ['NIST-CSF-2.0', 'ISO-27001-2022', 'GDPR'] as const) {
       b.push({ type: 'heading', text: f }, { type: 'table', columns: ['Reference', 'Control', 'Title', 'Status'], rows: d.results.flatMap((r) => CONTROL_BY_ID.get(r.controlId)!.frameworks.filter((x) => x.framework === f).map((x) => [x.ref, r.controlId, t(r.controlId), r.status])).sort((a, z) => a[0]!.localeCompare(z[0]!) || a[1]!.localeCompare(z[1]!)) });
     }
-  } else {
+  } else if (kind === 'remediation') {
     const work = new Map(d.remediation.map((r) => [r.controlId, r]));
     const count = (st: string) => String(d.remediation.filter((r) => r.status === st).length);
     b.push({ type: 'facts', items: [['Open findings', String(open.length)], ['In progress', count('in_progress')], ['Resolved', count('resolved')], ['Risk accepted', count('risk_accepted')]] },
@@ -124,7 +152,7 @@ export function buildReport(kind: ReportKind, d: ReportInput): ReportDocument {
   return {
     kind, title: REPORT_KINDS[kind].title, tenant: d.tenant, demo: d.demo, assessedAt: d.assessedAt, generatedAt: d.generatedAt, headline, summary, blocks: b,
     methodology: [`${PRODUCT.name} ${PRODUCT.version}, engine ${ENGINE_VERSION}.`, 'Score is earned weight divided by assessed weight. Weights: critical 10, high 6, medium 3, low 1. PASS earns full weight, WARNING half and FAIL none.', 'Controls that could not be assessed lower coverage. They are never counted as passed.'],
-    limitations: [...(d.demo ? ['This report contains synthetic demo data about a fictional organisation.'] : []), ...gaps, 'The assessment is a snapshot of configuration and activity at the time shown.', PRODUCT.disclaimer],
+    limitations: [...(d.demo ? ['This report contains synthetic demo data about a fictional organisation.'] : []), ...limits, ...gaps, 'The assessment is a snapshot of configuration and activity at the time shown.', PRODUCT.disclaimer],
   };
 }
 
