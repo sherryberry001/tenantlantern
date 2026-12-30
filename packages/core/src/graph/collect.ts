@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- raw Graph payloads are normalised here and nowhere else */
 import { DATASET_KEYS, DATASETS, type PermissionTier } from '../datasets';
-import type { Application, CaPolicy, DatasetKey, DatasetMap, Datasets, DirectoryUser, M365Group, PolicyGroup, RoleAssignment, ServicePrincipal, SharePointSettings, SiteSharing, SiteUsage } from '../types';
+import type { Application, CaPolicy, DatasetKey, DatasetMap, Datasets, DirectoryChange, DirectoryUser, M365Group, PolicyGroup, RoleAssignment, ServicePrincipal, SharePointSettings, SiteSharing, SiteUsage } from '../types';
+import { LOG_DAYS, usedActivities } from '../who-changed';
 import { type DnsLookup, readMailDomains } from './mail-dns';
 import { GraphClient, GraphError, mapLimit } from './client';
 
@@ -10,7 +11,10 @@ type Collectors = { [K in DatasetKey]: (g: GraphClient, dns?: DnsLookup) => Prom
 const MICROSOFT_TENANTS = new Set(['f8cdef31-a31e-4b4a-93e4-5f571e91255a', '72f988bf-86f1-41af-91ab-2d7cd011db47']);
 /** Resources whose application permissions we resolve: Graph, Exchange Online and SharePoint Online. */
 const RESOURCES = ['00000003-0000-0000-c000-000000000000', '00000002-0000-0ff1-ce00-000000000000', '00000003-0000-0ff1-ce00-000000000000'];
-const MAX_GROUPS = 1000, MAX_SITES = 200;
+const MAX_GROUPS = 1000, MAX_SITES = 200, MAX_EVENTS = 10_000;
+const AUDIT = ['Policy', 'AuthorizationPolicy', 'RoleManagement', 'ApplicationManagement', 'GroupManagement', 'UserManagement'].map((c) => `category eq '${c}'`).join(' or ');
+/** Properties that say which objects an event was about, besides its targets. */
+const ABOUT = new Set(['Group.ObjectID', 'ServicePrincipal.ObjectID', 'Role.ObjectID', 'Role.TemplateId']), GUID = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/gi;
 /** Larger groups keep their counts only. An incomplete list would look like missing access. */
 const MAX_MEMBERS = 5000;
 /** Graph returns at most this many owners when they are expanded. */
@@ -228,6 +232,15 @@ export const liveCollectors: Collectors = {
   async alerts(g) {
     const r = await g.list<any>("/security/alerts_v2?$filter=status ne 'resolved'&$top=200", { max: 2000 });
     return { partial: limited(r.complete, '2 000 alerts'), data: r.items.map((a) => ({ id: a.id, title: a.title, severity: a.severity, status: a.status, category: a.category ?? '', source: a.serviceSource ?? '', createdDateTime: a.createdDateTime, url: a.alertWebUrl ?? null })) };
+  },
+  async directoryChanges(g) {
+    const since = `${new Date(Date.now() - LOG_DAYS * 86_400_000).toISOString().slice(0, 19)}Z`;
+    const r = await g.list<any>(`/auditLogs/directoryAudits?$filter=activityDateTime ge ${since} and (${AUDIT})&$orderby=activityDateTime desc&$top=999`, { max: MAX_EVENTS });
+    return { partial: r.complete ? undefined : `Only the latest ${MAX_EVENTS.toLocaleString('en-US').replace(',', ' ')} events were read`, data: r.items.filter((e) => e.result === 'success').flatMap((e): DirectoryChange[] => {
+      const targets: any[] = e.targetResources ?? [], props: any[] = targets.flatMap((t) => t.modifiedProperties ?? []), user = e.initiatedBy?.user, app = e.initiatedBy?.app, person = !!(user?.id || user?.userPrincipalName);
+      const about = props.filter((p) => ABOUT.has(p.displayName)).flatMap((p) => `${p.oldValue ?? ''} ${p.newValue ?? ''}`.match(GUID) ?? []);
+      return usedActivities(String(e.activityDisplayName ?? ''), props.map((p) => p.displayName)).map((activity) => ({ at: e.activityDateTime, activity, app: !person, by: (person ? user.displayName || user.userPrincipalName : app?.displayName) || null, byId: (person ? user.id : app?.servicePrincipalId) || null, targets: [...new Set([...targets.map((t) => t.id), ...about].filter(Boolean))] }));
+    }) };
   },
 };
 

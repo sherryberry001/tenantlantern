@@ -1,4 +1,4 @@
-import type { Application, AppSignIn, CaPolicy, DatasetKey, Datasets, DirectoryUser, M365Group, MailDomain, PolicyGroup, MfaRegistration, RoleAssignment, ServicePrincipal, SiteSharing, SiteUsage } from '@lantern/core';
+import type { Application, AppSignIn, CaPolicy, DatasetKey, Datasets, DirectoryChange, DirectoryUser, M365Group, MailDomain, PolicyGroup, MfaRegistration, RoleAssignment, ServicePrincipal, SiteSharing, SiteUsage } from '@lantern/core';
 import { DATASET_KEYS } from '@lantern/core';
 import { HISTORY_STEPS, type DemoProfile } from './profiles';
 import { rng } from './random';
@@ -96,13 +96,13 @@ export function generateDatasets(p: DemoProfile, now: Date, step = HISTORY_STEPS
   if (left) give(left, ROLE.sp); if (invited) give(invited, ROLE.ua);
 
   /* Conditional Access */
-  const base: Omit<CaPolicy, 'id' | 'displayName' | 'grantControls'> = { state: 'enabled', includeUsers: ['All'], excludeUsers: [m(0).id], includeGroups: [], excludeGroups: [], includeRoles: [], includeApps: ['All'], excludeApps: [], clientAppTypes: ['all'], signInRiskLevels: [], userRiskLevels: [], transferMethods: [], grantOperator: 'OR', authenticationStrength: null, narrowed: false, limits: [], excludeRoles: [], guests: { include: null, exclude: null }, session: [], changed: at(200) };
+  const base: Omit<CaPolicy, 'id' | 'displayName' | 'grantControls'> = { state: 'enabled', includeUsers: ['All'], excludeUsers: [m(0).id], includeGroups: [], excludeGroups: [], includeRoles: [], includeApps: ['All'], excludeApps: [], clientAppTypes: ['all'], signInRiskLevels: [], userRiskLevels: [], transferMethods: [], grantOperator: 'OR', authenticationStrength: null, narrowed: false, limits: [], excludeRoles: [], guests: { include: null, exclude: null }, session: [], changed: at(200 - (HISTORY_STEPS - step) * 30) };
   const ca = (displayName: string, grantControls: string[], x: Partial<CaPolicy> = {}): CaPolicy => ({ ...base, id: r.uuid(), displayName, grantControls, ...x });
   const all = [
     ca('Require MFA for all users', ['mfa'], { excludeGroups: has('CA-006') ? ['c0ffee00-0000-4000-a000-000000000001'] : [], state: has('CA-001') ? 'disabled' : 'enabled' }),
     ca('Block legacy authentication', ['block'], { clientAppTypes: ['exchangeActiveSync', 'other'], state: has('CA-002') ? 'disabled' : 'enabled' }),
     ca('Require strong MFA for administrators', [], { includeUsers: [], includeRoles: [ROLE.ga[0], ROLE.ex[0], ROLE.sp[0]], authenticationStrength: 'Phishing-resistant MFA', state: has('CA-003') ? 'disabled' : 'enabled' }),
-    ca('Require compliant device for Office', ['compliantDevice'], { includeApps: ['Office365'], state: has('CA-004') ? 'enabledForReportingButNotEnforced' : 'enabled' }),
+    ca('Require compliant device for Office', past ? ['compliantDevice'] : ['compliantDevice', 'domainJoinedDevice'], { includeApps: ['Office365'], ...(past ? {} : { changed: at(6) }), state: has('CA-004') ? 'enabledForReportingButNotEnforced' : 'enabled' }),
     ca('Block device code flow', ['block'], { transferMethods: ['deviceCodeFlow'], state: has('CA-005') ? 'disabled' : 'enabled' }),
     ca('Require MFA for risky sign-ins', ['mfa'], { signInRiskLevels: ['high', 'medium'], state: has('CA-007') ? 'disabled' : 'enabled' }),
   ];
@@ -167,16 +167,24 @@ export function generateDatasets(p: DemoProfile, now: Date, step = HISTORY_STEPS
     { domain: spare, mx: [], spf: has('EM-001') ? [] : ['v=spf1 -all'], spfLookups: 0, dmarc: has('EM-003') ? null : { record: 'v=DMARC1; p=reject', on: spare }, dkim: [] },
   ];
 
+  // Who did what since the step before. No random numbers. Not everything is in the log, just like in a real tenant.
+  const event = (days: number, activity: string, by: DirectoryUser | string, ...targets: string[]): DirectoryChange => ({ at: at(days), activity, ...(typeof by === 'string' ? { by, byId: null, app: true } : { by: by.userPrincipalName, byId: by.id, app: false }), targets });
+  const directoryChanges: DirectoryChange[] = past ? [] : [
+    event(4, 'Add member to role', m(0), m(11).id, ROLE.gr[0]), event(6, 'Update conditional access policy', m(1), all[3]!.id), event(9, 'Update authorization policy', m(2)), event(12, 'Add app role assignment to service principal', m(10), servicePrincipals[7]!.id),
+    ...policyGroups.flatMap((g) => (g.memberIds?.length ? [event(3, 'Add member to group', m(9), g.memberIds.at(-1)!, g.id)] : [])),
+    ...groups.flatMap((g, i) => { const owner = users.find((u) => u.id === g.ownerIds?.[0]), own = g.memberIds!.filter((x) => !g.guestIds.includes(x)); return owner && i % 4 === 1 ? own.slice(-2).map((x, k) => event(5 + i, 'Add member to group', k ? 'Microsoft Teams Services' : owner, x, g.id)) : []; }),
+  ].sort((a, b) => b.at.localeCompare(a.at));
+
   const data: { [K in DatasetKey]: Datasets[K]['data'] } = {
     organisation: { id: p.id, displayName: p.name, domains: [p.domain, spare] }, mailDomains,
     users, mfaRegistration: mfa, roleAssignments: roles, caPolicies: all, policyGroups, securityDefaults: { isEnabled: false },
     authorizationPolicy: {
-      allowInvitesFrom: has('ID-006') ? 'everyone' : 'adminsAndGuestInviters',
+      allowInvitesFrom: has('ID-006') ? (past ? 'adminsGuestInvitersAndAllMembers' : 'everyone') : 'adminsAndGuestInviters',
       guestUserRoleId: has('ID-007') ? '10dae51f-b6af-4016-8d66-8c2a99b929b3' : '2af84b1e-32c8-42b7-82bc-daa82404023b',
       allowedToCreateApps: has('APP-002'),
       permissionGrantPolicies: [has('APP-001') ? 'ManagePermissionGrantsForSelf.microsoft-user-default-legacy' : 'ManagePermissionGrantsForSelf.microsoft-user-default-low'],
     },
-    applications, servicePrincipals, appSignIns, riskyUsers, skus,
+    applications, servicePrincipals, appSignIns, riskyUsers, skus, directoryChanges,
     sharepointSettings: { sharingCapability: has('SP-001') ? 'externalUserAndGuestSharing' : 'externalUserSharingOnly', isResharingByExternalUsersEnabled: has('SP-002'), sharingDomainRestrictionMode: has('SP-003') ? 'none' : 'allowList', isLegacyAuthProtocolsEnabled: has('SP-004'), idleSignOutEnabled: !has('SP-011') },
     siteUsage, groups, siteSharing,
     secureScore: [{ date: at(1), currentScore: has('MO-001') ? Math.min(pts, 130) : Math.max(pts, 160), maxScore: max, comparativeAverage: 52 }],

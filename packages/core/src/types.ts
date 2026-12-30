@@ -238,6 +238,19 @@ export interface MailDomain {
   dkim: string[];
 }
 
+/** One event in the Entra audit log that can explain a change. Values before and after are never kept. */
+export interface DirectoryChange {
+  at: string;
+  activity: string;
+  /** Name or sign-in name from the log. */
+  by: string | null;
+  byId: string | null;
+  /** An app did it. It can have acted for a person. */
+  app: boolean;
+  /** IDs of the objects it was about. */
+  targets: string[];
+}
+
 export interface DatasetMap {
   organisation: Organisation;
   /** Missing in assessments older than 0.26. */
@@ -262,6 +275,8 @@ export interface DatasetMap {
   siteSharing: SiteSharing[];
   secureScore: SecureScore[];
   alerts: SecurityAlert[];
+  /** Missing in assessments older than 0.42. */
+  directoryChanges: DirectoryChange[];
 }
 export type DatasetKey = keyof DatasetMap;
 

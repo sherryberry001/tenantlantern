@@ -43,9 +43,11 @@ export function policyOnly(p: CaPolicy): string {
     ...(p.signInRiskLevels.length ? [`when the sign-in risk is ${join(p.signInRiskLevels, 'or')}`] : []), ...(p.userRiskLevels.length ? [`when the user risk is ${join(p.userRiskLevels, 'or')}`] : []), ...(p.limits?.map((l) => `for ${l}`) ?? []),
   ]);
 }
-function describe(d: Datasets, p: CaPolicy): string {
-  const users = new Map((read(d, 'users') ?? []).map((u) => [u.id, u.displayName])), groups = new Map([...(read(d, 'groups') ?? []), ...(read(d, 'policyGroups') ?? [])].map((g) => [g.id, g.displayName]));
-  const roles = new Map([...Object.entries(PRIVILEGED_ROLES), ...Object.entries(OTHER_ROLES), ...(read(d, 'roleAssignments') ?? []).map((r) => [r.roleId, r.roleName] as const)]), apps = new Map((read(d, 'servicePrincipals') ?? []).map((s) => [s.appId, s.displayName]));
+/** Turns IDs into names. When several have a name for the same ID, the last one wins. */
+function namer(...ds: Datasets[]) {
+  const all = <K extends 'users' | 'groups' | 'policyGroups' | 'roleAssignments' | 'servicePrincipals'>(k: K) => ds.flatMap((d) => (read(d, k) ?? []) as DatasetMap[K][number][]);
+  const users = new Map(all('users').map((u) => [u.id, u.displayName])), groups = new Map([...all('groups'), ...all('policyGroups')].map((g) => [g.id, g.displayName]));
+  const roles = new Map([...Object.entries(PRIVILEGED_ROLES), ...Object.entries(OTHER_ROLES), ...all('roleAssignments').map((r) => [r.roleId, r.roleName] as const)]), apps = new Map(all('servicePrincipals').map((s) => [s.appId, s.displayName]));
   // Names that are not known are counted, never shown as an ID.
   const named = (ids: string[], names: Map<string, string>, one: string, many?: string) => { const known = ids.filter((i) => names.has(i)).map((i) => names.get(i)!), dark = ids.length - known.length; return [...few(known, one, many), ...(dark ? [`${n(dark, one, many)} without a known name`] : [])]; };
   const who = (u: string[], g: string[], r: string[], guests: 'all' | 'some' | null | undefined) => [
@@ -53,12 +55,45 @@ function describe(d: Datasets, p: CaPolicy): string {
     ...(g.length ? [`the ${g.length === 1 ? 'group' : 'groups'} ${join(named(g, groups, 'group'))}`] : []), ...(r.length ? [`people with the ${r.length === 1 ? 'role' : 'roles'} ${join(named(r, roles, 'role'))}`] : []),
   ];
   const where = (xs: string[]) => join([...xs.filter((x) => APP[x]).map((x) => APP[x]!), ...named(xs.filter((x) => !APP[x]), apps, 'app')]);
+  return { who, where };
+}
+const sessionText = (p: CaPolicy) => (p.session?.length ? join(p.session) : '');
+function policyAction(p: CaPolicy): string {
   const asks = policyAsks(p);
-  const session = p.session?.length ? join(p.session) : '', action = p.grantControls.includes('block') ? 'Blocks sign-in' : asks ? `Asks for ${asks}` : session ? 'Limits the session' : 'Asks for nothing';
+  return p.grantControls.includes('block') ? 'Blocks sign-in' : asks ? `Asks for ${asks}` : sessionText(p) ? 'Limits the session' : 'Asks for nothing';
+}
+function describe(d: Datasets, p: CaPolicy): string {
+  const { who, where } = namer(d), session = sessionText(p), action = policyAction(p);
   const inside = coversAllUsers(p) ? 'everyone' : join(who(p.includeUsers, p.includeGroups, p.includeRoles, p.guests?.include)) || (p.guests === undefined && p.narrowed ? 'guests or others that were not read' : 'nobody'), outside = join(who(p.excludeUsers, p.excludeGroups, p.excludeRoles ?? [], p.guests?.exclude));
   const place = p.includeApps.includes('All') ? 'in every app' : p.includeApps.includes('None') ? 'in no app' : p.includeApps.length ? `in ${where(p.includeApps)}` : 'for an action or a context that Lantern does not read';
   const only = policyOnly(p);
   return [`${action} for ${inside}${outside ? `, except ${outside}` : ''}, ${place}${p.excludeApps.length ? `, but not in ${where(p.excludeApps)}` : ''}`, only ? `Only ${only}` : '', session ? `Session: ${session}` : ''].filter(Boolean).join('. ') + '.';
+}
+
+/**
+ * What is different between two versions of a policy, in words. Exceptions for accounts and groups are left out,
+ * since they are told apart from the rest. Fields that one version lacks are not a change.
+ */
+export function policyDiff(before: Datasets, o: CaPolicy, after: Datasets, p: CaPolicy): { text: string; weaker: boolean } | null {
+  const { who, where } = namer(before, after), out: string[] = []; let weaker = false;
+  const less = (a: string[], b: string[]) => a.filter((x) => !b.includes(x)), both = <T,>(a: T | undefined, b: T | undefined) => a !== undefined && b !== undefined;
+  const say = (text: string, bad = false) => { out.push(text); weaker ||= bad; };
+  const timed = both(o.session, p.session), action = (q: CaPolicy) => policyAction(timed ? q : { ...q, session: [] }), all = coversAllUsers(p), [x, y] = [action(o), action(p)];
+  if (x !== y) say(`Was: ${x}. Now: ${y}`, true);
+  const people = (a: CaPolicy, b: CaPolicy) => { const u = less(a.includeUsers, b.includeUsers), t = [...(u.includes('All') ? ['everyone'] : []), ...who(u, less(a.includeGroups, b.includeGroups), less(a.includeRoles, b.includeRoles), both(a.guests, b.guests) && a.guests!.include !== b.guests!.include ? a.guests!.include : null)]; return join(t); };
+  const gone = people(o, p), more = people(p, o);
+  if (more) say(`Now also for ${more}`); if (gone) say(`No longer for ${gone}`, !all);
+  const apps = (xs: string[]) => join([...(xs.includes('All') ? ['every app'] : []), ...(xs.some((a) => a !== 'All' && a !== 'None') ? [where(xs.filter((a) => a !== 'All' && a !== 'None'))] : [])]);
+  const inMore = apps(less(p.includeApps, o.includeApps)), inLess = apps(less(o.includeApps, p.includeApps)), outMore = apps(less(p.excludeApps, o.excludeApps)), outLess = apps(less(o.excludeApps, p.excludeApps));
+  if (inMore) say(`Now also in ${inMore}`); if (inLess) say(`No longer in ${inLess}`, !p.includeApps.includes('All'));
+  if (outMore) say(`New exception for ${outMore}`, true); if (outLess) say(`No exception any more for ${outLess}`);
+  if (both(o.excludeRoles, p.excludeRoles)) { const a = join(who([], [], less(p.excludeRoles!, o.excludeRoles!), null)), b = join(who([], [], less(o.excludeRoles!, p.excludeRoles!), null)); if (a) say(`New exception for ${a}`, true); if (b) say(`No exception any more for ${b}`); }
+  if (both(o.guests, p.guests) && o.guests!.exclude !== p.guests!.exclude) { const a = join(who([], [], [], p.guests!.exclude)), b = join(who([], [], [], o.guests!.exclude)); say(a ? `New exception for ${a}` : `No exception any more for ${b}`, !!a); }
+  // Without the limits of both versions, only what both have is compared.
+  const known = both(o.limits, p.limits), only = (q: CaPolicy) => policyOnly(known ? q : { ...q, limits: [] }), f = only(o), t = only(p);
+  if (f !== t) say(`Was used ${f ? `only ${f}` : 'always'}. Now ${t ? `only ${t}` : 'always'}`, !!t);
+  if (timed && sessionText(o) !== sessionText(p)) say(`Session was: ${sessionText(o) || 'no limits'}. Now: ${sessionText(p) || 'no limits'}`);
+  return out.length ? { text: `${out.join('. ')}.`, weaker } : null;
 }
 
 const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));

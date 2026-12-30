@@ -4,6 +4,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- Changes say who made them and when, from the audit log in Entra ID. The log is read with a permission that Lantern already has. What was done, by whom, when and the IDs of the objects are kept, and never the values
+- Changes in tenant settings: who can invite guests, what guests can see, app registration and consent, security defaults, and sharing in SharePoint and OneDrive
+- A changed Conditional Access policy is explained: what it asked for, whom and where before, and now. A policy that got weaker while it is on has high priority
+- An exception that was removed from a policy is shown
+
+### Changed
+
+- The briefing names who made the changes to check
+
 ## [0.41.0] - 2026-12-30
 
 ### Added

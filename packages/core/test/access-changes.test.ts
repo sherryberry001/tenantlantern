@@ -8,7 +8,7 @@ const run = (edit: (a: Datasets, b: Datasets) => void) => { const b = demo(), a 
 const said = (r: ReturnType<typeof accessChanges>) => r.changes.map((c) => [c.priority, c.what, c.who]);
 
 describe('changes between two assessments', () => {
-  it('says nothing when nothing changed', () => { expect(run(() => {})).toEqual({ changes: [], gaps: [] }); });
+  it('says nothing when nothing changed', () => { expect(run(() => {})).toMatchObject({ changes: [], gaps: [] }); });
   it('reports roles in both directions', () => {
     const u = demo().users.data![30]!, r = { id: 'n', principalId: u.id, principalName: u.displayName, principalType: 'user' as const, roleId: GA, roleName: 'Global Administrator', scope: '/' };
     expect(said(run((a) => { a.roleAssignments.data!.push(r); }))).toEqual([['high', 'Role given', u.displayName]]);

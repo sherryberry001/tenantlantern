@@ -7,6 +7,8 @@ export * from './scoring';
 export * from './risk-graph';
 export * from './access';
 export * from './access-changes';
+export * from './tenant-settings';
+export * from './who-changed';
 export * from './access-person';
 export * from './access-review';
 export * from './review-status';

@@ -17,7 +17,7 @@ Leave a permission out and the controls that need it show as Unknown. They never
 | Permission | Tier | Used for |
 |---|---|---|
 | `Application.Read.All` | Core | App registrations, Enterprise applications and granted permissions |
-| `AuditLog.Read.All` | Core | Users and sign-in activity, Authentication method registration, Application sign-in activity |
+| `AuditLog.Read.All` | Core | Users and sign-in activity, Authentication method registration, Application sign-in activity, Audit log of changes in Entra ID |
 | `Directory.Read.All` | Core | Groups in Conditional Access policies, Enterprise applications and granted permissions, Microsoft 365 groups |
 | `LicenseAssignment.Read.All` | Core | Subscriptions |
 | `Organization.Read.All` | Core | Organisation, Email records in public DNS |
@@ -55,6 +55,7 @@ Leave a permission out and the controls that need it show as Unknown. They never
 | Sharing links in document libraries | `GET /groups/{id}/sites/root, /sites/{id}/drive/root/children` | `Sites.Read.All` | None |
 | Microsoft Secure Score | `GET /security/secureScores` | `SecurityEvents.Read.All` | None |
 | Microsoft security alerts | `GET /security/alerts_v2` | `SecurityAlert.Read.All` | A Microsoft Defender product that produces alerts |
+| Audit log of changes in Entra ID | `GET /auditLogs/directoryAudits` | `AuditLog.Read.All` | None |
 
 ## Good to know
 
@@ -67,3 +68,4 @@ Leave a permission out and the controls that need it show as Unknown. They never
 - **SharePoint site usage report.** If the tenant hides names in usage reports, site names and owners are anonymised and this is reported as partial. Microsoft can also leave out the site addresses. Lantern then shows the start of the site ID and the owner.
 - **Microsoft 365 groups.** Lantern stores who owns and belongs to each group, so that it can show who reaches what. Groups with more than 5 000 members keep their counts only.
 - **Sharing links in document libraries.** Sites.Read.All also allows an app to read file content. Lantern only requests item names and sharing metadata, but the permission itself is broad, so this tier is off by default. Only the top level of the default library is scanned.
+- **Audit log of changes in Entra ID.** Used to say who made a change. Lantern keeps what was done, by whom, when and the IDs of the objects, for the kinds of changes it shows. Values before and after are not kept. Microsoft saves the log for 30 days, or 7 without Entra ID P1. Changes in SharePoint settings and DNS are not in it.

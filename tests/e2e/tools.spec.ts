@@ -210,7 +210,8 @@ test('an account can be marked, the advice follows, and a viewer cannot change i
   await open(page, url); await pick.selectOption('A person'); await toast(page, 'Saved.'); await page.reload(); await expect(pick).toHaveValue('');
 });
 test('changes tells about a new sender and opens the email domains', async ({ page }) => {
-  await open(page, `${BRIGHTWATER}/graph?view=changes`); await page.getByLabel('Filter by change').selectOption('New sender allowed'); const row = page.locator('tbody tr'); await expect(row).toHaveCount(1); await expect(row).toContainText('include:_spf.newsletter.example');
+  await open(page, `${BRIGHTWATER}/graph?view=changes`); await page.getByLabel('Filter by change').selectOption('Policy settings changed'); await expect(page.locator('tbody tr')).toHaveCount(1); await expect(page.locator('tbody tr')).toContainText('Was: Asks for a compliant device. Now: Asks for a compliant device or a device joined to your domain.'); await expect(page.getByRole('columnheader', { name: 'Changed by' })).toBeVisible(); await expect(page.locator('tbody tr')).not.toContainText('Not in the log');
+  await page.getByLabel('Filter by change').selectOption('New sender allowed'); const row = page.locator('tbody tr'); await expect(row).toHaveCount(1); await expect(row).toContainText('include:_spf.newsletter.example');
   await row.getByRole('link').click(); await expect(page.getByRole('heading', { level: 1, name: 'Email domains' })).toBeVisible();
 });
 test('conditional access is explained in words and can be saved', async ({ page }) => {

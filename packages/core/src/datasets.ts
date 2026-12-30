@@ -118,6 +118,11 @@ export const DATASETS: Record<DatasetKey, DatasetMeta> = {
     permissions: ['SecurityAlert.Read.All'], licence: 'A Microsoft Defender product that produces alerts', tier: 'risk',
     docs: learn('security-list-alerts_v2'),
   },
+  directoryChanges: {
+    key: 'directoryChanges', label: 'Audit log of changes in Entra ID', endpoint: 'GET /auditLogs/directoryAudits',
+    permissions: ['AuditLog.Read.All'], tier: 'core', docs: learn('directoryaudit-list'),
+    note: 'Used to say who made a change. Lantern keeps what was done, by whom, when and the IDs of the objects, for the kinds of changes it shows. Values before and after are not kept. Microsoft saves the log for 30 days, or 7 without Entra ID P1. Changes in SharePoint settings and DNS are not in it.',
+  },
 };
 export const DATASET_KEYS = Object.keys(DATASETS) as DatasetKey[];
 
