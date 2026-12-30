@@ -91,6 +91,9 @@ export function generateDatasets(p: DemoProfile, now: Date, step = HISTORY_STEPS
     Object.assign(row, { isAdmin: true, isMfaRegistered: !none, isMfaCapable: !none, isPasswordlessCapable: !none && strong, methods: none ? [] : strong ? ['fido2SecurityKey', 'microsoftAuthenticatorPush'] : ['microsoftAuthenticatorPush'] });
   }
   if (has('PA-006') && guests[0]) give(guests[0], ROLE.ex);
+  // Someone who left, and an invitation nobody opened. Both still have the role.
+  const left = has('PA-007') ? members.find((u, i) => i > 14 && !u.accountEnabled) : undefined, invited = has('PA-006') ? guests.find((u) => u.externalUserState === 'PendingAcceptance') : undefined;
+  if (left) give(left, ROLE.sp); if (invited) give(invited, ROLE.ua);
 
   /* Conditional Access */
   const base: Omit<CaPolicy, 'id' | 'displayName' | 'grantControls'> = { state: 'enabled', includeUsers: ['All'], excludeUsers: [m(0).id], includeGroups: [], excludeGroups: [], includeRoles: [], includeApps: ['All'], excludeApps: [], clientAppTypes: ['all'], signInRiskLevels: [], userRiskLevels: [], transferMethods: [], grantOperator: 'OR', authenticationStrength: null, narrowed: false, limits: [], excludeRoles: [], guests: { include: null, exclude: null }, session: [], changed: at(200) };

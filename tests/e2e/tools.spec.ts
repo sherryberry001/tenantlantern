@@ -227,3 +227,8 @@ test('outside companies shows where guests come from, who to ask, and opens the 
   const ask = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Who to ask' }) }).locator('ul > li').first(), [file] = await Promise.all([page.waitForEvent('download'), ask.getByRole('button', { name: 'Download' }).click()]); expect(readFileSync(await file.path(), 'utf8')).toContain('Please answer for each one: keep, remove');
   await page.getByRole('link', { name: 'oakenlaw.example' }).click(); await expect(page).toHaveURL(/view=guests/); await expect(page.locator('tbody tr')).toHaveCount(5); await expect(page.locator('tbody tr').first()).toContainText('oakenlaw.example');
 });
+test('admin roles come with advice, and a script for roles nobody can use', async ({ page }) => {
+  await open(page, `${ALDER}/identity?view=privileged`); const box = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Who should keep the role' }) }); await expect(box).toContainText('cannot use the role');
+  const [file] = await Promise.all([page.waitForEvent('download'), box.getByRole('button', { name: 'Download' }).click()]); expect(file.suggestedFilename()).toBe('remove-dead-roles.ps1'); expect(readFileSync(await file.path(), 'utf8')).toContain('SupportsShouldProcess');
+  await page.getByLabel('Filter by advice').selectOption('Remove now'); await expect(page.locator('tbody tr')).toHaveCount(1); await expect(page.locator('tbody tr')).toContainText('The account is turned off');
+});

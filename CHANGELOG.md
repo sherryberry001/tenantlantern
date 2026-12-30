@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- Admin role review, under Identity, Privileged: one piece of advice for each administrator, such as an invitation that was never accepted, a smaller role that may be enough, or an account that is also used for mail. With a script that takes the roles from accounts that cannot sign in, and checks each account again first
+
 ## [0.34.0] - 2026-12-30
 
 ### Added

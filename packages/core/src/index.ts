@@ -22,6 +22,7 @@ export * from './outside';
 export * from './ownership';
 export * from './policy-review';
 export * from './ready-jobs';
+export * from './role-review';
 export * from './sign-in-methods';
 export * from './sign-in-test';
 export * from './takeover';

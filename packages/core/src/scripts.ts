@@ -293,6 +293,35 @@ foreach ($id in $apps) {
 if ($failed) { Write-Warning "$failed failed." }`);
 }
 
+/** Takes the admin roles from accounts that cannot sign in. Each account is checked again when it runs, so one that came back is left alone. */
+export function deadRolesScript(users: string[]): string | null {
+  const safe = [...new Set(users)].filter((u) => GUID.test(u)); if (!safe.length) return null;
+  const permissions = ['User.Read.All', 'RoleManagement.ReadWrite.Directory'];
+  return scriptCode({ title: 'Remove admin roles from accounts that cannot sign in', kind: 'change', modules: ['Microsoft.Graph.Users', 'Microsoft.Graph.Identity.Governance'], permissions, impact: 'The accounts below lose their admin roles. They are turned off, or were invited and never accepted. The accounts stay.', rollback: 'Give the role again in the Entra admin center. The script prints every role it removes.' }, `${param}${connect(permissions)}
+# Delete the lines you do not want to change.
+$users = @(
+${safe.map((u) => `    '${u}'`).join('\n')}
+)
+$failed = 0
+foreach ($id in $users) {
+    try {
+        $user = Get-MgUser -UserId $id -Property Id, DisplayName, UserPrincipalName, AccountEnabled, ExternalUserState
+        $name = "$($user.DisplayName) ($($user.UserPrincipalName))"
+        if ($user.AccountEnabled -ne $false -and $user.ExternalUserState -ne 'PendingAcceptance') { Write-Warning "$name can sign in now, so it was left alone."; continue }
+        $assigned = @(Get-MgRoleManagementDirectoryRoleAssignment -Filter "principalId eq '$id'" -All)
+    } catch { $failed++; Write-Warning "Account $id could not be read: $($_.Exception.Message)"; continue }
+    foreach ($row in $assigned) {
+        if (-not $PSCmdlet.ShouldProcess($name, "Remove role $($row.RoleDefinitionId) in scope $($row.DirectoryScopeId)")) { continue }
+        try {
+            Remove-MgRoleManagementDirectoryRoleAssignment -UnifiedRoleAssignmentId $row.Id -Confirm:$false
+            Write-Host "Removed role $($row.RoleDefinitionId) in scope $($row.DirectoryScopeId) from $name"
+        } catch { $failed++; Write-Warning "Role $($row.RoleDefinitionId) was not removed from \${name}: $($_.Exception.Message)" }
+    }
+}
+if ($failed) { Write-Warning "$failed failed." }
+Write-Host 'Roles that come through a group, and eligible roles in Privileged Identity Management, are not changed.'`);
+}
+
 export interface AccountScript { user: string; turnOff: boolean; roles: string[]; groups: { group: string; owner: boolean; member: boolean }[]; /** Also lists what a stranger can have added. */ inspect: boolean }
 /** Closes one account. Only GUIDs reach the code. Every step runs on its own, so one failure does not stop the rest. */
 export function accountScript(a: AccountScript): string | null {

@@ -4,6 +4,7 @@ import { emergencyAccess } from './emergency-access';
 import { mailReview } from './mail-domains';
 import { ownership } from './ownership';
 import { policyReview } from './policy-review';
+import { roleReview } from './role-review';
 import { type MethodAsk, signInMethods } from './sign-in-methods';
 import { signInProtection } from './sign-in-protection';
 import type { AssessmentSettings, Datasets } from './types';
@@ -22,6 +23,7 @@ export function readyJobs(d: Datasets, now: Date, settings: AssessmentSettings):
   const days = settings.inactiveUserDays, out: ReadyJob[] = [], add = (key: string, title: string, why: string, have: ReadyJob['have'], path: string) => out.push({ key, title, why, have, path });
   const e = emergencyAccess(d, now), methods = signInMethods(d, now, days), ask = (key: MethodAsk['key'], title: (people: string) => string) => { const a = methods?.asks.find((x) => x.key === key); if (a) add(key, title(n(a.people.length, 'person', 'people')), a.why, 'Message', '/identity?view=methods'); };
   if (e && e.ready < 2) add('emergency', e.ready ? 'Prepare a second emergency account' : 'Prepare an emergency account', e.ready ? 'One can get you back in if everyone else is locked out. Microsoft recommends two.' : 'No account is ready to get you back in if a policy locks everyone out.', 'Checklist', '/identity?view=privileged');
+  const dead = roleReview(d, now, days); if (dead?.script) add('roles', `Remove admin roles from ${n(dead.scripted, 'account')} that cannot use them`, 'Turned off, or invited and never accepted. The role waits for whoever gets in.', 'Script', '/identity?view=privileged');
   ask('register', (p) => `Ask ${p} to register MFA`);
   // An account that should be an exception, or looks like an emergency account, is not a job here.
   const leave = new Set(e?.accounts.map((a) => a.id)), holes = signInProtection(d)?.rows.filter((r) => ['Not protected', 'Partly'].includes(r.protection) && !r.hole.includes('Leave it as an exception') && !leave.has(r.id)) ?? [], admins = holes.filter((r) => r.roles.length).length;
