@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.43.0] - 2026-12-31
+
 ### Added
 
 - Changes are saved, so they can be looked up after the evidence is gone: what changed, who did it and when it was found. Kept for a year, or for the retention time. At most 2,000 per assessment, the most important first
