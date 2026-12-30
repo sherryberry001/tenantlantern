@@ -232,3 +232,9 @@ test('admin roles come with advice, and a script for roles nobody can use', asyn
   const [file] = await Promise.all([page.waitForEvent('download'), box.getByRole('button', { name: 'Download' }).click()]); expect(file.suggestedFilename()).toBe('remove-dead-roles.ps1'); expect(readFileSync(await file.path(), 'utf8')).toContain('SupportsShouldProcess');
   await page.getByLabel('Filter by advice').selectOption('Remove now'); await expect(page.locator('tbody tr')).toHaveCount(1); await expect(page.locator('tbody tr')).toContainText('The account is turned off');
 });
+test('open to everyone shows what to close first and who to ask', async ({ page }) => {
+  await open(page, `${ALDER}/findings/SP-007`); await page.getByRole('link', { name: 'Which to close first' }).click(); await expect(page).toHaveURL(/sharepoint\?view=open/);
+  await page.getByLabel('Filter by advice').selectOption('Close first'); await expect(page.locator('tbody tr').filter({ hasText: 'Board Papers' })).toContainText('The name points to the board and management');
+  const ask = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Who to ask' }) }).locator('ul > li').first(), [file] = await Promise.all([page.waitForEvent('download'), ask.getByRole('button', { name: 'Download' }).click()]); expect(readFileSync(await file.path(), 'utf8')).toContain('keep it public, make it private');
+  await expect(page.getByRole('link', { name: 'Find an owner' })).toBeVisible();
+});

@@ -2,6 +2,7 @@ import { appReview } from './app-review';
 import { n } from './controls/helpers';
 import { emergencyAccess } from './emergency-access';
 import { mailReview } from './mail-domains';
+import { openSpaces } from './open-spaces';
 import { ownership } from './ownership';
 import { policyReview } from './policy-review';
 import { roleReview } from './role-review';
@@ -30,6 +31,7 @@ export function readyJobs(d: Datasets, now: Date, settings: AssessmentSettings):
   if (holes.length) add('protection', `Close the sign-in gaps for ${n(holes.length, 'account')}`, `${common(holes.map((r) => r.hole))}.${admins ? ` With an admin role: ${admins}.` : ''}`, 'List', '/identity?view=protection');
   ask('allowed', (p) => `Ask ${p} to change MFA method`); ask('admins', (p) => `Ask ${p} with an admin role to add a passkey`);
   const mail = mailReview(d); if (mail?.steps.length) add('mail', `Publish ${n(mail.steps.length, 'DNS record')}`, `Fake mail in your name is not fully stopped for ${n(mail.open, 'domain')}.`, 'DNS text', '/email');
+  const open = openSpaces(d, now, days), asked = open?.asks.reduce((t, a) => t + a.spaces.length, 0) ?? 0; if (open?.asks.length) add('open', `Ask ${n(open.asks.length, 'owner')} about teams that everyone can open`, `${n(asked, 'team or group is', 'teams and groups are')} public, so Copilot can use the files for anyone here.`, 'Message', '/sharepoint?view=open');
   const apps = appReview(d, now, days)?.start; if (apps) add('apps', `Turn off ${n(apps.apps, 'app')} that nobody seems to use`, 'Unused apps can still reach a lot of data. Turning one on again is easy.', 'Script', '/identity?view=app-review');
   const wrong = policyReview(d, now)?.rows.filter((p) => p.issues.some((i) => i.level !== 'low')) ?? []; if (wrong.length) add('policies', `Look at ${n(wrong.length, 'policy', 'policies')}`, `${wrong[0]!.name}: ${wrong[0]!.issues.find((i) => i.level !== 'low')!.text}.`, 'List', '/identity?view=access');
   const unused = unusedAccess(d, now, days)?.start; if (unused) add('unused', `Remove ${n(unused.accounts, 'account')} from teams`, 'Accounts that are turned off, and guests who do not sign in, still have their place.', 'Script', '/graph?view=unused');

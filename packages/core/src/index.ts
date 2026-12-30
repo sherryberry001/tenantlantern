@@ -18,6 +18,7 @@ export * from './emergency-access';
 export * from './mail-changes';
 export * from './mail-domains';
 export type { DnsLookup } from './graph/mail-dns';
+export * from './open-spaces';
 export * from './outside';
 export * from './ownership';
 export * from './policy-review';

@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- Open to everyone, under SharePoint: which public teams and groups to close first, which are probably meant for all, a message to one owner of each, and a script for the sensitive ones. The subject is read from the name in English, Swedish, Norwegian, Danish and German
+
 ## [0.35.0] - 2026-12-30
 
 ### Added
