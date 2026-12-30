@@ -244,3 +244,8 @@ test('who to ask puts all questions to one person in one message', async ({ page
   expect(text).toContain('Subject: 3 questions about Microsoft 365'); expect(text).toContain('Driver Handbook'); await first.getByText('Read the message').click(); await expect(first.getByRole('region')).toContainText('Hi Amara Reyes');
   await expect(page.getByText(/One message each instead of \d+ in total/)).toBeVisible();
 });
+test('messages can be in Swedish, and only for that tenant', async ({ page }) => {
+  await open(page, `${KESTREL}/ask`); const pick = page.getByLabel('Messages in'), first = page.locator('section').filter({ has: page.getByRole('heading', { name: 'One message each' }) }).locator('pre').first(); await expect(first).toContainText('Hi ');
+  await pick.selectOption('Svenska'); await toast(page, 'Saved.'); await expect(first).toContainText('Jag går igenom vårt Microsoft 365'); await page.reload(); await expect(pick).toHaveValue('sv');
+  await open(page, `${ALDER}/ask`); await expect(pick).toHaveValue('en'); await open(page, `${KESTREL}/ask`); await pick.selectOption('English'); await toast(page, 'Saved.'); await expect(first).toContainText('Hi ');
+});

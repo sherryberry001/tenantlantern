@@ -1,4 +1,5 @@
 import { isInactive, n } from './controls/helpers';
+import { type Lang, outsideLetter } from './letters';
 import type { DatasetKey, DatasetMap, Datasets, DirectoryUser } from './types';
 
 const read = <K extends DatasetKey>(d: Datasets, k: K) => (['ok', 'partial'].includes(d[k].status) ? (d[k].data as DatasetMap[K] | null) : null);
@@ -19,10 +20,9 @@ export function homeDomain(upn: string): string | null {
   const m = /_([^_@#]+\.[^_@#.]+)#EXT#@/i.exec(upn); return m ? m[1]!.toLowerCase() : null;
 }
 const isOutside = (u: DirectoryUser) => u.userType === 'Guest' || /#EXT#@/i.test(u.userPrincipalName);
-const list = (xs: string[], max: number) => `${xs.slice(0, max).join(', ')}${xs.length > max ? ` and ${xs.length - max} more` : ''}`;
 
 /** The companies that people from outside come from, what they reach, and who to ask about them. null when users could not be read. */
-export function outsideCompanies(d: Datasets, now: Date, inactiveDays: number): Outside | null {
+export function outsideCompanies(d: Datasets, now: Date, inactiveDays: number, lang: Lang = 'en'): Outside | null {
   const all = read(d, 'users'); if (!all) return null;
   const users = new Map(all.map((u) => [u.id, u])), groups = read(d, 'groups'), roles = new Set((read(d, 'roleAssignments') ?? []).map((r) => r.principalId)), gaps: string[] = [];
   const by = new Map<string, DirectoryUser[]>(); for (const u of all) if (isOutside(u)) { const k = homeDomain(u.userPrincipalName) ?? ''; by.set(k, [...(by.get(k) ?? []), u]); }
@@ -66,10 +66,7 @@ export function outsideCompanies(d: Datasets, now: Date, inactiveDays: number): 
   if (d.roleAssignments.status !== 'ok') gaps.push('Not all admin roles could be read, so an outside account with a role can be missed.');
   return {
     rows, people: rows.reduce((t, r) => t + r.people, 0), gaps, domains: rows.filter((r) => r.kind === 'Company' && r.state === 'In use').map((r) => r.name).sort(),
-    asks: [...letters].map(([id, own]) => { const name = users.get(id)!.displayName, parts = [...own].sort((a, b) => order(a.row) - order(b.row) || b.people.length - a.people.length || a.row.name.localeCompare(b.row.name)); return { id, name, companies: parts.map((p) => p.row.name), message: letter(name, parts, inactiveDays) }; }).sort((a, b) => b.companies.length - a.companies.length || a.name.localeCompare(b.name)),
+    asks: [...letters].map(([id, own]) => { const name = users.get(id)!.displayName, parts = [...own].sort((a, b) => order(a.row) - order(b.row) || b.people.length - a.people.length || a.row.name.localeCompare(b.row.name)); return { id, name, companies: parts.map((p) => p.row.name), message: outsideLetter(lang, name, parts.map((p) => ({ name: p.row.name, kind: p.row.kind, state: p.row.state, people: p.people, teams: p.teams })), inactiveDays) }; }).sort((a, b) => b.companies.length - a.companies.length || a.name.localeCompare(b.name)),
   };
 }
 interface Part { row: OutsideCompany; teams: string[]; people: string[] }
-const letter = (name: string, parts: Part[], days: number) => [`Hi ${name},`, '', `People from outside our company can open teams in Microsoft 365. You own the teams below, so you may know if these people still need them.`, '',
-  ...parts.flatMap(({ row: r, teams, people }) => [`${r.kind === 'Private mail' ? `Private addresses at ${r.name}` : r.kind === 'Other' ? 'Unknown company' : r.name}`, `- People: ${list(people, 10)}`, `- Teams: ${list(teams, 10)}`, ...(r.state === 'Nobody signs in' ? [`- Nobody there has signed in for ${days} days`] : r.state === 'Waiting' ? ['- Nobody there has accepted the invitation'] : []), '']),
-  'Please answer for each one: keep, remove, or keep only some of the people. Nothing changes until you have answered.', ''].join('\n');

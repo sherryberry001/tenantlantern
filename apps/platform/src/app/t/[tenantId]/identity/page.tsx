@@ -45,7 +45,7 @@ export default async function Identity({ params, searchParams }: { params: Promi
   items.splice(items.findIndex((i) => i.key === 'apps') + 1, 0, { key: 'app-review', label: 'App review', count: review?.rows.length ?? 0 });
   const protection = signInProtection(d), protecting = sp.view === 'protection';
   items.splice(items.findIndex((i) => i.key === 'access') + 1, 0, { key: 'protection', label: 'Not protected', count: protection ? protection.rows.length - protection.count.Protected : 0 });
-  const methods = signInMethods(d, v.now, v.settings.inactiveUserDays), asking = sp.view === 'methods';
+  const methods = signInMethods(d, v.now, v.settings.inactiveUserDays, v.lang), asking = sp.view === 'methods';
   items.splice(items.findIndex((i) => i.key === 'access'), 0, { key: 'methods', label: 'MFA methods', count: methods?.asks.reduce((t, a) => t + a.people.length, 0) ?? 0 });
   const key = sp.view && Object.hasOwn(views, sp.view) ? sp.view : 'users', view = views[key]!;
   return (

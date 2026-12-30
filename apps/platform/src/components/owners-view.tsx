@@ -1,4 +1,4 @@
-import { type Datasets, ownership } from '@lantern/core';
+import { type Datasets, type Lang, ownership } from '@lantern/core';
 import { Empty, Notice, Panel } from '@lantern/ui';
 import { UserPlus } from 'lucide-react';
 import Link from 'next/link';
@@ -6,8 +6,8 @@ import { CodeActions } from './code-actions';
 import { DataTable } from './data-table';
 
 const MAX_ROWS = 5000, SHOWN = 6;
-export function OwnersView({ datasets, base, now, inactiveDays }: { datasets: Datasets; base: string; now: Date; inactiveDays: number }) {
-  const o = ownership(datasets, now, inactiveDays), access = (from: string) => `${base}/graph?${new URLSearchParams({ view: 'access', from })}`;
+export function OwnersView({ datasets, base, now, inactiveDays, lang }: { lang: Lang; datasets: Datasets; base: string; now: Date; inactiveDays: number }) {
+  const o = ownership(datasets, now, inactiveDays, lang), access = (from: string) => `${base}/graph?${new URLSearchParams({ view: 'access', from })}`;
   if (!o) return <Empty icon={UserPlus} title="Users or groups could not be read">Lantern needs both to know who owns what.</Empty>;
   const nobody = o.rows.filter((r) => r.state === 'Nobody').length;
   return <div className="space-y-4">

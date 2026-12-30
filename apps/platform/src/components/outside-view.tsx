@@ -1,4 +1,4 @@
-import { type Datasets, outsideCompanies } from '@lantern/core';
+import { type Datasets, type Lang, outsideCompanies } from '@lantern/core';
 import { Empty, Notice, Panel } from '@lantern/ui';
 import { Building2 } from 'lucide-react';
 import Link from 'next/link';
@@ -8,8 +8,8 @@ import { day } from './shared';
 
 const MAX_ROWS = 5000, SHOWN = 6;
 const count = (n: number, one: string, many: string) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
-export function OutsideView({ datasets, base, now, inactiveDays }: { datasets: Datasets; base: string; now: Date; inactiveDays: number }) {
-  const o = outsideCompanies(datasets, now, inactiveDays);
+export function OutsideView({ datasets, base, now, inactiveDays, lang }: { lang: Lang; datasets: Datasets; base: string; now: Date; inactiveDays: number }) {
+  const o = outsideCompanies(datasets, now, inactiveDays, lang);
   if (!o) return <Empty icon={Building2} title="Users could not be read">Lantern needs them to know who comes from outside.</Empty>;
   const quiet = o.rows.filter((r) => r.state === 'Nobody signs in').length, mail = o.rows.filter((r) => r.kind === 'Private mail').reduce((t, r) => t + r.people, 0), ask = (a: (typeof o.asks)[number]) => <li key={a.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3"><div className="min-w-0 flex-1 basis-64"><Link href={`${base}/graph?${new URLSearchParams({ view: 'access', from: `user:${a.id}` })}`} className="font-medium hover:underline">{a.name}</Link><p className="text-sm text-ink-2">{a.companies.slice(0, 5).join(', ')}{a.companies.length > 5 && ` and ${a.companies.length - 5} more`}</p></div><CodeActions code={a.message} filename={`outside-${a.id.slice(0, 8)}.txt`} /></li>;
   return <div className="space-y-4">

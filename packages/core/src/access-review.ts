@@ -1,3 +1,4 @@
+import { type Lang, reviewLetter } from './letters';
 import { daysSince, isInactive } from './controls/helpers';
 import { removalScript } from './scripts';
 import type { DatasetKey, DatasetMap, Datasets, DirectoryUser, M365Group } from './types';
@@ -104,7 +105,4 @@ export function readAnswers(r: OwnerReview, file: Uint8Array): ReviewAnswers | n
 }
 
 /** A short text the administrator can send together with the list. */
-export function reviewMessage(r: OwnerReview, date: string): string {
-  const n = r.spaces.length;
-  return [`Hi ${r.owner.name},`, '', `You own ${n === 1 ? `"${r.spaces[0]!.name}"` : `${n} teams and groups`} in Microsoft 365. Please check who has access.`, '', 'Open the attached list. For each person, choose yes under "Keep" if they still need access, and no if they do not. The column "Worth a question" shows where to look first.', '', `The list shows the access on ${date}. Nothing changes until we have your answer. Please send the list back to me.`, ''].join('\n');
-}
+export const reviewMessage = (r: OwnerReview, date: Date | string, lang: Lang = 'en') => reviewLetter(lang, r.owner.name, r.spaces.map((s) => s.name), date);

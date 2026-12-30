@@ -25,16 +25,16 @@ export default async function Graph({ params, searchParams }: { params: Promise<
       <Tabs base={`${v.base}/graph`} current={outside ? 'outside' : owners ? 'owners' : unused ? 'unused' : reviews ? 'reviews' : changed ? 'changes' : access ? 'access' : 'risks'} items={[{ key: 'risks', label: 'Risks' }, { key: 'access', label: 'Access' }, { key: 'changes', label: 'Changes' }, { key: 'unused', label: 'Unused' }, { key: 'owners', label: 'Owners' }, { key: 'outside', label: 'Outside' }, { key: 'reviews', label: 'Reviews' }]} />
       {outside ? <>
         <DataGaps a={v.latest.assessment} keys={['users', 'groups', 'roleAssignments']} />
-        <OutsideView datasets={v.datasets} base={v.base} now={v.now} inactiveDays={v.settings.inactiveUserDays} />
+        <OutsideView lang={v.lang} datasets={v.datasets} base={v.base} now={v.now} inactiveDays={v.settings.inactiveUserDays} />
       </> : owners ? <>
         <DataGaps a={v.latest.assessment} keys={['users', 'groups']} />
-        <OwnersView datasets={v.datasets} base={v.base} now={v.now} inactiveDays={v.settings.inactiveUserDays} />
+        <OwnersView lang={v.lang} datasets={v.datasets} base={v.base} now={v.now} inactiveDays={v.settings.inactiveUserDays} />
       </> : unused ? <>
         <DataGaps a={v.latest.assessment} keys={['users', 'groups', 'roleAssignments']} />
         <UnusedView datasets={v.datasets} base={v.base} now={v.now} inactiveDays={v.settings.inactiveUserDays} />
       </> : reviews ? <>
         <DataGaps a={v.latest.assessment} keys={['users', 'groups']} />
-        <ReviewView records={records} canEdit={v.canEdit} datasets={v.datasets} base={v.base} tenantId={v.c.tenant.id} owner={sp.from} now={v.now} inactiveDays={v.settings.inactiveUserDays} />
+        <ReviewView lang={v.lang} records={records} canEdit={v.canEdit} datasets={v.datasets} base={v.base} tenantId={v.c.tenant.id} owner={sp.from} now={v.now} inactiveDays={v.settings.inactiveUserDays} />
       </> : changed ? <ChangesView before={earlier} after={{ at: v.now, datasets: v.datasets }} base={v.base} /> : access ? <>
         <DataGaps a={v.latest.assessment} keys={['users', 'roleAssignments', 'servicePrincipals', 'groups', 'siteSharing']} />
         <AccessView tenantId={v.c.tenant.id} canEdit={v.canEdit} datasets={v.datasets} base={v.base} type={sp.type} q={sp.q} from={sp.from} show={sp.show} other={sp.with} now={v.now} inactiveDays={v.settings.inactiveUserDays} />

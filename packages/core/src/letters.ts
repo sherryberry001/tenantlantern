@@ -1,0 +1,93 @@
+/** Every text that Lantern writes for someone to send, in the languages it knows. The person who gets it may never have seen Lantern. */
+export type Lang = 'en' | 'sv';
+export const LANGUAGES: Record<Lang, string> = { en: 'English', sv: 'Svenska' };
+export const isLang = (x: unknown): x is Lang => typeof x === 'string' && Object.hasOwn(LANGUAGES, x);
+
+export type MfaKey = 'register' | 'allowed' | 'phone' | 'admins';
+export type QuestionKey = MfaKey | 'role' | 'open' | 'outside' | 'owners';
+export interface OutsidePart { name: string; kind: 'Company' | 'Private mail' | 'Other'; state: string; people: string[]; teams: string[] }
+
+const PAGE = 'https://aka.ms/mysecurityinfo';
+const list = (xs: string[], max: number, lang: Lang) => `${xs.slice(0, max).join(', ')}${xs.length > max ? (lang === 'sv' ? ` och ${xs.length - max} till` : ` and ${xs.length - max} more`) : ''}`;
+const or = (xs: string[], word: string) => xs.join(', ').replace(/, ([^,]*)$/, (_, last: string) => ` ${word} ${last}`);
+const greet = (lang: Lang, name: string) => [`${lang === 'sv' ? 'Hej' : 'Hi'}${name ? ` ${name}` : ''},`, ''];
+const day = (x: Date | string, lang: Lang, year = false) => new Date(x).toLocaleDateString(lang === 'sv' ? 'sv-SE' : 'en-GB', { day: 'numeric', month: 'long', ...(year ? { year: 'numeric' } : {}), timeZone: 'UTC' });
+
+/** To the only active owner of one or more teams. */
+export function ownerLetter(lang: Lang, name: string, rows: { name: string; suggested: string[] }[]): string {
+  const one = rows.length === 1, line = (r: (typeof rows)[number]) => `- ${r.name}${r.suggested.length ? (lang === 'sv' ? `. Kanske ${or(r.suggested, 'eller')}` : `. Perhaps ${or(r.suggested, 'or')}`) : ''}`;
+  return [...greet(lang, name), ...(lang === 'sv'
+    ? [`Du är den enda aktiva ägaren av ${one ? 'det här teamet eller den här gruppen' : 'de här teamen och grupperna'} i Microsoft 365. Om du är borta eller byter jobb kan ingen släppa in eller ta bort folk.`, '', ...rows.map(line), '', `Be en person till ${one ? '' : 'i varje '}att bli ägare och lägg till personen i teamets inställningar, eller tala om för mig vem det ska vara. Behövs något inte längre kan du säga det i stället.`]
+    : [`You are the only active owner of ${one ? 'this team or group' : 'these teams and groups'} in Microsoft 365. If you are away or change jobs, nobody can let people in or remove them.`, '', ...rows.map(line), '', 'Please ask one more person in each to be an owner, and add them under Manage team, or tell me who it should be. If something is no longer needed, tell me that instead.']), ''].join('\n');
+}
+
+/** To the owner of public teams. */
+export function openLetter(lang: Lang, name: string, teams: string[]): string {
+  const one = teams.length === 1;
+  return [...greet(lang, name), ...(lang === 'sv'
+    ? [`Du äger ${one ? 'ett team eller en grupp som är offentlig' : 'team eller grupper som är offentliga'} i Microsoft 365. Det betyder att alla i organisationen kan öppna filerna där, och att Copilot kan använda dem i svar till vem som helst här.`, '', ...teams.map((t) => `- ${t}`), '', `Ska det vara så? ${one ? 'Svara med något av det här' : 'Svara för varje rad'}: låt det vara offentligt, gör det privat, eller ta bort det om ingen behöver det.`, '', 'Om det blir privat kan bara medlemmarna öppna det. Andra kan be om att få vara med. Du kan ändra det själv i Teams, i teamets inställningar.']
+    : [`You own ${one ? 'a team or group that is' : 'teams or groups that are'} public in Microsoft 365. That means everyone in the organisation can open the files there, and Copilot can use them in answers to anyone here.`, '', ...teams.map((t) => `- ${t}`), '', 'Is that how it should be? Please answer for each one: keep it public, make it private, or delete it because nobody needs it.', '', 'If it becomes private, only the members can open it. Others can ask to join. You can change it yourself in Teams, under Edit team.']), ''].join('\n');
+}
+
+/** To the owner of teams with people from other companies. */
+export function outsideLetter(lang: Lang, name: string, parts: OutsidePart[], days: number): string {
+  const sv = lang === 'sv', who = (p: OutsidePart) => (p.kind === 'Private mail' ? `${sv ? 'Privata adresser hos' : 'Private addresses at'} ${p.name}` : p.kind === 'Other' ? (sv ? 'Okänt företag' : 'Unknown company') : p.name);
+  const note = (p: OutsidePart) => (p.state === 'Nobody signs in' ? [sv ? `- Ingen där har loggat in på ${days} dagar` : `- Nobody there has signed in for ${days} days`] : p.state === 'Waiting' ? [sv ? '- Ingen där har tackat ja till inbjudan' : '- Nobody there has accepted the invitation'] : []);
+  return [...greet(lang, name), sv ? 'Personer utanför företaget kan öppna team i Microsoft 365. Du äger teamen här nedanför, så du kanske vet om de fortfarande behöver det.' : 'People from outside our company can open teams in Microsoft 365. You own the teams below, so you may know if these people still need them.', '',
+    ...parts.flatMap((p) => [who(p), `- ${sv ? 'Personer' : 'People'}: ${list(p.people, 10, lang)}`, `- ${sv ? 'Team' : 'Teams'}: ${list(p.teams, 10, lang)}`, ...note(p), '']),
+    sv ? 'Svara för varje företag: behåll, ta bort, eller behåll bara några av personerna. Inget ändras förrän du har svarat.' : 'Please answer for each one: keep, remove, or keep only some of the people. Nothing changes until you have answered.', ''].join('\n');
+}
+
+const MFA: Record<Lang, Record<MfaKey, [subject: string, lines: string[]]>> = {
+  en: {
+    register: ['Add a second step to your work account', ['Your work account is only protected by a password. Please add a second step. It takes a few minutes, and you need your phone.', '', `1. Go to ${PAGE} and sign in.`, '2. Choose Add sign-in method, and then Microsoft Authenticator.', '3. Follow the steps on the screen.', '', 'If you are asked to approve a sign-in that you did not start, say no and tell me.']],
+    allowed: ['Your second step needs an update', ['The second step on your work account is of a kind that we no longer allow. Please add a new one before you are stopped at sign-in.', '', `1. Go to ${PAGE} and sign in.`, '2. Choose Add sign-in method, and then Microsoft Authenticator.', '3. Follow the steps on the screen. If you cannot get in, tell me.']],
+    admins: ['Add a passkey to your admin account', ['Your account has an admin role, so it needs a second step that cannot be tricked out of you on a fake page. Please add a passkey or a security key.', '', `1. Go to ${PAGE} and sign in.`, '2. Choose Add sign-in method, and then Passkey or Security key.', '3. Follow the steps on the screen.', '', 'If the choice is not there, tell me. It then has to be turned on first.']],
+    phone: ['Change to a safer second step', ['You get a text message or a call when you sign in. An app is safer, and easier to use. Please change to it.', '', `1. Go to ${PAGE} and sign in.`, '2. Choose Add sign-in method, and then Microsoft Authenticator.', '3. When it works, make it your default method.']],
+  },
+  sv: {
+    register: ['Lägg till ett andra steg på ditt jobbkonto', ['Ditt jobbkonto skyddas bara av ett lösenord. Lägg till ett andra steg. Det tar några minuter och du behöver din telefon.', '', `1. Gå till ${PAGE} och logga in.`, '2. Välj att lägga till en inloggningsmetod och sedan Microsoft Authenticator.', '3. Följ stegen på skärmen.', '', 'Om du får en fråga om att godkänna en inloggning som du inte har startat, säg nej och hör av dig till mig.']],
+    allowed: ['Ditt andra steg behöver bytas', ['Det andra steget på ditt jobbkonto är av en sort som vi inte längre tillåter. Lägg till ett nytt innan du blir stoppad vid inloggningen.', '', `1. Gå till ${PAGE} och logga in.`, '2. Välj att lägga till en inloggningsmetod och sedan Microsoft Authenticator.', '3. Följ stegen på skärmen. Om du inte kommer in, hör av dig till mig.']],
+    admins: ['Lägg till en nyckel på ditt adminkonto', ['Ditt konto har en administratörsroll. Därför behöver det ett andra steg som ingen kan lura av dig på en falsk sida. Lägg till en nyckel (passkey) eller en säkerhetsnyckel.', '', `1. Gå till ${PAGE} och logga in.`, '2. Välj att lägga till en inloggningsmetod och sedan nyckel (passkey) eller säkerhetsnyckel.', '3. Följ stegen på skärmen.', '', 'Om valet inte finns, hör av dig till mig. Då måste det slås på först.']],
+    phone: ['Byt till ett säkrare andra steg', ['Du får ett sms eller ett samtal när du loggar in. En app är säkrare och enklare att använda. Byt till den.', '', `1. Gå till ${PAGE} och logga in.`, '2. Välj att lägga till en inloggningsmetod och sedan Microsoft Authenticator.', '3. När det fungerar, gör den till din standardmetod.']],
+  },
+};
+/** The same text to many. Bcc, so that nobody sees who else is missing MFA. */
+export function mfaMail(lang: Lang, key: MfaKey, to: string[]): string {
+  const [subject, lines] = MFA[lang][key]; return [`Bcc: ${to.join('; ')}`, `Subject: ${subject}`, '', ...greet(lang, ''), ...lines, ''].join('\n');
+}
+export const mfaText = (lang: Lang, key: MfaKey) => MFA[lang][key][1].join('\n');
+
+/** Asks a Global Administrator if the other roles are enough. */
+export function roleText(lang: Lang, others: string[]): string {
+  const one = others.length === 1, all = others.join(', ');
+  return lang === 'sv' ? `Du är Global administratör, och du har också ${one ? 'en mindre roll' : `${others.length} mindre roller`}: ${all}. Behöver du fortfarande vara Global administratör, eller räcker ${one ? 'den mindre' : 'de mindre'}? Om du behöver den, berätta vad du använder den till.`
+    : `You are Global Administrator, and you also have ${one ? '1 smaller role' : `${others.length} smaller roles`}: ${all}. Do you still need to be Global Administrator, or ${one ? 'is the smaller one' : 'are the smaller ones'} enough? If you need it, tell me what for.`;
+}
+
+const HEAD: Record<Lang, Record<QuestionKey, string>> = {
+  en: { register: 'Add a second step to your account', allowed: 'Change your second step', admins: 'Add a passkey', phone: 'Move from text messages to an app', role: 'Your admin role', open: 'Teams that everyone can open', outside: 'People from outside', owners: 'Share the ownership' },
+  sv: { register: 'Lägg till ett andra steg på kontot', allowed: 'Byt ditt andra steg', admins: 'Lägg till en nyckel (passkey)', phone: 'Byt från sms till en app', role: 'Din administratörsroll', open: 'Team som alla kan öppna', outside: 'Personer utanför företaget', owners: 'Dela på ägarskapet' },
+};
+/** One message with everything there is to ask one person. */
+export function questionsLetter(lang: Lang, to: { name: string; email: string }, parts: { key: QuestionKey; body: string }[]): string {
+  const sv = lang === 'sv', many = parts.length > 1, c = parts.length;
+  return [`To: ${to.email}`, `Subject: ${sv ? `${many ? `${c} frågor` : 'En fråga'} om Microsoft 365` : `${many ? `${c} questions` : 'A question'} about Microsoft 365`}`, '', ...greet(lang, to.name),
+    sv ? `Jag går igenom vårt Microsoft 365 och behöver din hjälp med ${many ? `${c} saker` : 'en sak'}.` : `I am going through our Microsoft 365, and I need your help with ${many ? `${c} things` : 'one thing'}.`, '',
+    ...parts.flatMap((p, i) => [`${many ? `${i + 1}. ` : ''}${HEAD[lang][p.key].toLocaleUpperCase(sv ? 'sv-SE' : 'en-GB')}`, '', p.body, '']), sv ? 'Tack' : 'Thank you', ''].join('\n');
+}
+/** The text of a letter without its greeting. */
+export const letterBody = (letter: string) => letter.slice(letter.indexOf(',\n\n') + 3).trim();
+
+/** Goes with the Excel list. The list itself is in English, so its words are quoted as they are. */
+export function reviewLetter(lang: Lang, name: string, spaces: string[], date: Date | string): string {
+  const what = spaces.length === 1 ? `"${spaces[0]}"` : null, on = day(date, lang, true);
+  return [...greet(lang, name), ...(lang === 'sv'
+    ? [`Du äger ${what ?? `${spaces.length} team och grupper`} i Microsoft 365. Kontrollera vilka som har åtkomst.`, '', 'Öppna den bifogade listan. Välj yes under "Keep" för varje person som fortfarande behöver åtkomst, och no för dem som inte gör det. Kolumnen "Worth a question" visar var du bör titta först.', '', `Listan visar åtkomsten den ${on}. Inget ändras förrän vi har fått ditt svar. Skicka tillbaka listan till mig.`]
+    : [`You own ${what ?? `${spaces.length} teams and groups`} in Microsoft 365. Please check who has access.`, '', 'Open the attached list. For each person, choose yes under "Keep" if they still need access, and no if they do not. The column "Worth a question" shows where to look first.', '', `The list shows the access on ${on}. Nothing changes until we have your answer. Please send the list back to me.`]), ''].join('\n');
+}
+export function reviewReminder(r: { ownerName: string; dueDate: string | null; sentAt: string | null }, lang: Lang = 'en'): string {
+  return [...greet(lang, r.ownerName), ...(lang === 'sv'
+    ? [`${r.sentAt ? `Den ${day(r.sentAt, lang)} skickade jag` : 'Jag har skickat'} en lista över vilka som har åtkomst till dina team och grupper i Microsoft 365.${r.dueDate ? ` Svaret skulle ha kommit den ${day(r.dueDate, lang)}.` : ''}`, '', 'Välj yes eller no för varje person och skicka tillbaka listan. Om du inte längre äger teamen, berätta vem som gör det.']
+    : [`${r.sentAt ? `On ${day(r.sentAt, lang)} I sent you a list` : 'I sent you a list'} of the people who have access to your teams and groups in Microsoft 365.${r.dueDate ? ` The answer was due on ${day(r.dueDate, lang)}.` : ''}`, '', 'Please choose yes or no for each person and send the list back. If you no longer own these teams, tell me who does.']), ''].join('\n');
+}

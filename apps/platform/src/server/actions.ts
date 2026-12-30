@@ -1,5 +1,5 @@
 'use server';
-import { ACCOUNT_KINDS, CONTROL_BY_ID, ownerReview, TIERS, type AccountKind, type PermissionTier, WHAT_IFS } from '@lantern/core';
+import { ACCOUNT_KINDS, CONTROL_BY_ID, isLang, ownerReview, TIERS, type AccountKind, type PermissionTier, WHAT_IFS } from '@lantern/core';
 import { and, eq, isNull, lt, sql } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
@@ -180,6 +180,13 @@ export async function saveAssessmentSettings(tenantId: string, f: Record<string,
   return act(tenantId, 'admin', async (tx, c) => {
     const v = z.object({ inactiveUserDays: Num(14, 730, 'Inactive accounts'), inactiveSiteDays: Num(30, 1095, 'Inactive sites'), credentialWarningDays: Num(1, 365, 'Credential warning'), maxGlobalAdmins: Num(2, 50, 'Global Administrators') }).parse(f);
     await patch(tx, c, (s) => ({ ...s, assessment: v }), 'Assessment limits');
+  });
+}
+/** The language of the messages people copy. Changes nothing in the app itself. */
+export async function saveMessageLanguage(tenantId: string, lang: string): Promise<Result> {
+  return act(tenantId, 'analyst', async (tx, c) => {
+    if (!isLang(lang)) throw new Refused('Choose one of the languages in the list.');
+    await patch(tx, c, (s) => ({ ...s, messageLanguage: lang }), `Messages in ${lang === 'sv' ? 'Swedish' : 'English'}`);
   });
 }
 /** An empty kind means an ordinary person. Changes nothing in Microsoft 365. */

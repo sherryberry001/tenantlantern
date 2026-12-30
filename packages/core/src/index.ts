@@ -16,6 +16,7 @@ export * from './sign-in-protection';
 export * from './account-kinds';
 export * from './emergency-access';
 export * from './mail-changes';
+export * from './letters';
 export * from './mail-domains';
 export type { DnsLookup } from './graph/mail-dns';
 export * from './open-spaces';

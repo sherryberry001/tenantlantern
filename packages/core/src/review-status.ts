@@ -43,8 +43,3 @@ export function reviewScript(d: Datasets, r: ReviewRecord): string | null {
   return rows.length ? removalScript(rows) : null;
 }
 
-/** For an owner who has not answered in time. */
-export const reviewReminder = (r: { ownerName: string; dueDate: string | null; sentAt: string | null }) => {
-  const date = (x: string) => new Date(x).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
-  return [`Hi ${r.ownerName},`, '', `${r.sentAt ? `On ${date(r.sentAt)} I sent you a list` : 'I sent you a list'} of the people who have access to your teams and groups in Microsoft 365.${r.dueDate ? ` The answer was due on ${date(r.dueDate)}.` : ''}`, '', 'Please choose yes or no for each person and send the list back. If you no longer own these teams, tell me who does.', ''].join('\n');
-};

@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- Messages in Swedish. Choose the language under Who to ask, and every message Lantern prepares for the tenant follows: questions, MFA, owners, open teams, outside companies, access reviews and reminders. The app itself is still in English
+
 ## [0.37.0] - 2026-12-30
 
 ### Added

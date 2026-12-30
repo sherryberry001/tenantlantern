@@ -1,4 +1,5 @@
 import { isInactive, n } from './controls/helpers';
+import { type Lang, openLetter } from './letters';
 import { generateScript } from './scripts';
 import type { DatasetKey, DatasetMap, Datasets, M365Group } from './types';
 
@@ -28,7 +29,7 @@ export interface OpenSpaces { rows: OpenSpace[]; total: number; staff: number | 
 export const topicOf = (name: string): string | null => TOPICS.find(([, r]) => r.test(name))?.[0] ?? null;
 
 /** Teams and groups that everyone in the organisation can open, and so can Copilot for them. null when groups could not be read. */
-export function openSpaces(d: Datasets, now: Date, inactiveDays: number): OpenSpaces | null {
+export function openSpaces(d: Datasets, now: Date, inactiveDays: number, lang: Lang = 'en'): OpenSpaces | null {
   const groups = read(d, 'groups'); if (!groups) return null;
   const users = read(d, 'users'), byId = new Map((users ?? []).map((u) => [u.id, u])), staff = d.users.status === 'ok' && users ? users.filter((u) => u.accountEnabled && u.userType === 'Member' && !u.kind).length : null, gaps: string[] = [];
   const site = new Map((read(d, 'siteSharing') ?? []).flatMap((s) => (s.groupId ? [[s.groupId, s.siteId] as const] : []))), files = new Map((read(d, 'siteUsage') ?? []).map((s) => [s.id, s.fileCount]));
@@ -60,8 +61,6 @@ export function openSpaces(d: Datasets, now: Date, inactiveDays: number): OpenSp
   const first = rows.filter((r) => r.advice === 'Close first'), script = first.length ? generateScript('SP-007', first.map((r) => ({ type: 'group' as const, id: r.id, name: r.name })))?.code ?? null : null;
   return {
     rows, total: groups.length, staff, count: Object.fromEntries(OPEN_ADVICE.map((a) => [a, rows.filter((r) => r.advice === a).length])) as Record<OpenAdvice, number>, script, scripted: script ? first.length : 0, gaps,
-    asks: [...mine].map(([id, own]) => { const name = byId.get(id)!.displayName, xs = [...own].sort(order); return { id, name, spaces: xs.map((x) => x.name), message: letter(name, xs) }; }).sort((a, b) => b.spaces.length - a.spaces.length || a.name.localeCompare(b.name)),
+    asks: [...mine].map(([id, own]) => { const name = byId.get(id)!.displayName, xs = [...own].sort(order); return { id, name, spaces: xs.map((x) => x.name), message: openLetter(lang, name, xs.map((x) => x.name)) }; }).sort((a, b) => b.spaces.length - a.spaces.length || a.name.localeCompare(b.name)),
   };
 }
-const letter = (name: string, rows: OpenSpace[]) => [`Hi ${name},`, '', `You own ${rows.length === 1 ? 'a team or group that is' : 'teams or groups that are'} public in Microsoft 365. That means everyone in the organisation can open the files there, and Copilot can use them in answers to anyone here.`, '',
-  ...rows.map((r) => `- ${r.name}`), '', `Is that how it should be? Please answer for each one: keep it public, make it private, or delete it because nobody needs it.`, '', 'If it becomes private, only the members can open it. Others can ask to join. You can change it yourself in Teams, under Edit team.', ''].join('\n');

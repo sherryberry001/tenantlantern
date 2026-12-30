@@ -1,5 +1,6 @@
 import { ACCOUNT_KINDS } from './account-kinds';
 import { daysSince, isInactive, n } from './controls/helpers';
+import { type Lang, ownerLetter } from './letters';
 import { addOwnersScript } from './scripts';
 import type { DatasetKey, DatasetMap, Datasets, DirectoryUser } from './types';
 
@@ -13,7 +14,7 @@ export interface LonelyOwner { id: string; name: string; email: string; spaces: 
 export interface Ownership { rows: OwnerRow[]; total: number; /** Two or more owners on paper, but fewer who are still active. */ hidden: number; alone: LonelyOwner[]; script: string | null; scripted: number; gaps: string[] }
 
 /** Teams and groups with fewer than two owners who are still around. null when users or groups could not be read. */
-export function ownership(d: Datasets, now: Date, inactiveDays: number): Ownership | null {
+export function ownership(d: Datasets, now: Date, inactiveDays: number, lang: Lang = 'en'): Ownership | null {
   const all = read(d, 'users'), groups = read(d, 'groups'); if (!all || !groups) return null;
   const users = new Map(all.map((u) => [u.id, u])), known = groups.filter((g) => g.ownerIds), owns = new Map<string, number>(), gaps: string[] = [];
   for (const g of known) for (const o of g.ownerIds!) owns.set(o, (owns.get(o) ?? 0) + 1);
@@ -49,8 +50,6 @@ export function ownership(d: Datasets, now: Date, inactiveDays: number): Ownersh
   const pick = rows.flatMap((r) => (r.suggested[0] ? [{ group: r.id, user: r.suggested[0].id }] : [])), script = addOwnersScript(pick);
   return {
     rows, total: known.length, hidden, script, scripted: script ? pick.length : 0, gaps,
-    alone: [...alone].map(([id, r]) => { const u = users.get(id); return { id, name: u?.displayName ?? id, email: u?.userPrincipalName ?? '', spaces: r.map((x) => x.name), message: letter(u?.displayName ?? '', r) }; }).sort((a, b) => b.spaces.length - a.spaces.length || a.name.localeCompare(b.name)),
+    alone: [...alone].map(([id, r]) => { const u = users.get(id); return { id, name: u?.displayName ?? id, email: u?.userPrincipalName ?? '', spaces: r.map((x) => x.name), message: ownerLetter(lang, u?.displayName ?? '', r.map((x) => ({ name: x.name, suggested: x.suggested.map((y) => y.name) }))) }; }).sort((a, b) => b.spaces.length - a.spaces.length || a.name.localeCompare(b.name)),
   };
 }
-const letter = (name: string, rows: OwnerRow[]) => [`Hi ${name},`.replace(' ,', ','), '', `You are the only active owner of ${rows.length === 1 ? 'this team or group' : 'these teams and groups'} in Microsoft 365. If you are away or change jobs, nobody can let people in or remove them.`, '',
-  ...rows.map((r) => `- ${r.name}${r.suggested.length ? `. Perhaps ${r.suggested.map((s) => s.name).join(', ').replace(/, ([^,]*)$/, ' or $1')}` : ''}`), '', 'Please ask one more person in each to be an owner, and add them under Manage team, or tell me who it should be. If something is no longer needed, tell me that instead.', ''].join('\n');

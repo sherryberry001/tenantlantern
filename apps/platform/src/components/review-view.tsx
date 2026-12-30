@@ -1,4 +1,4 @@
-import { type Datasets, ownerReview, REVIEW_STATES, reviewMessage, reviewOverview, type ReviewRecord, reviewReminder, reviewScript, type ReviewSpace, type ReviewState, reviewStatus } from '@lantern/core';
+import { type Datasets, type Lang, ownerReview, REVIEW_STATES, reviewMessage, reviewOverview, type ReviewRecord, reviewReminder, reviewScript, type ReviewSpace, type ReviewState, reviewStatus } from '@lantern/core';
 import { buttonClass, cn, Empty, Notice, Panel, Pill } from '@lantern/ui';
 import { ClipboardCheck, Download } from 'lucide-react';
 import Link from 'next/link';
@@ -13,12 +13,12 @@ const count = (n: number, one: string, many: string) => `${n.toLocaleString('en-
 const TONES = Object.fromEntries(Object.values(REVIEW_STATES).map((s) => [s.label, s.tone])), long = (d: Date | string) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const Gaps = ({ gaps }: { gaps: string[] }) => gaps.length > 0 && <Notice tone="medium" title="This list is not complete">{gaps.map((g) => <span key={g} className="block">{g}</span>)}</Notice>;
 
-export function ReviewView({ datasets, base, tenantId, owner, now, inactiveDays, records, canEdit }: { records: ReviewRecord[]; canEdit: boolean; datasets: Datasets; base: string; tenantId: string; owner?: string; now: Date; inactiveDays: number }) {
+export function ReviewView({ datasets, base, tenantId, owner, now, inactiveDays, records, canEdit, lang }: { lang: Lang; records: ReviewRecord[]; canEdit: boolean; datasets: Datasets; base: string; tenantId: string; owner?: string; now: Date; inactiveDays: number }) {
   const access = (from: string) => `${base}/graph?${new URLSearchParams({ view: 'access', from })}`, review = (from: string) => `${base}/graph?${new URLSearchParams({ view: 'reviews', from })}`;
   const today = new Date().toISOString().slice(0, 10), record = new Map(records.map((x) => [x.owner, x])), status = (id: string) => reviewStatus(datasets, now, record.get(id), today);
   const r = owner ? ownerReview(datasets, owner, now, inactiveDays) : null;
   if (r) {
-    const people = r.spaces.reduce((n, s) => n + s.people.length, 0), check = r.spaces.reduce((n, s) => n + s.toCheck, 0), date = long(now), mine = record.get(r.owner.id), s = status(r.owner.id), late = s.state === 'late' && mine, script = mine && ['to_remove', 'still_there'].includes(s.state) ? reviewScript(datasets, mine) : null, message = late ? reviewReminder(mine) : reviewMessage(r, date), dates = [mine?.sentAt && `Sent ${long(mine.sentAt)}`, mine?.dueDate && !mine.answeredAt && `answer by ${long(mine.dueDate)}`, mine?.answeredAt && `answered ${long(mine.answeredAt)}`].filter(Boolean).join(', ');
+    const people = r.spaces.reduce((n, s) => n + s.people.length, 0), check = r.spaces.reduce((n, s) => n + s.toCheck, 0), date = long(now), mine = record.get(r.owner.id), s = status(r.owner.id), late = s.state === 'late' && mine, script = mine && ['to_remove', 'still_there'].includes(s.state) ? reviewScript(datasets, mine) : null, message = late ? reviewReminder(mine, lang) : reviewMessage(r, now, lang), dates = [mine?.sentAt && `Sent ${long(mine.sentAt)}`, mine?.dueDate && !mine.answeredAt && `answer by ${long(mine.dueDate)}`, mine?.answeredAt && `answered ${long(mine.answeredAt)}`].filter(Boolean).join(', ');
     return <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0"><Link href={`${base}/graph?view=reviews`} className="no-print inline-block py-1 text-sm text-ink-2 hover:underline">All owners</Link><h2 className="text-xl font-semibold">Access review for {r.owner.name}</h2><p className="text-ink-2">{count(r.spaces.length, 'team or group', 'teams and groups')}, {count(people, 'membership', 'memberships')}, {check} worth a question. Access on {date}.</p></div>

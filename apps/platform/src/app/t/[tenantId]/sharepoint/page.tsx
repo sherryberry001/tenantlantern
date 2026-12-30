@@ -14,7 +14,7 @@ export default async function SharePoint({ params, searchParams }: { params: Pro
   const siteRows: Row[] = sites.map((x) => { const l = links.get(x.id), days = x.lastActivity ? (v.now.getTime() - Date.parse(x.lastActivity)) / 864e5 : Infinity; return { id: x.id, sub: x.url, cells: { name: x.name, owner: x.owner, state: days >= v.settings.inactiveSiteDays ? 'Inactive' : 'Active', last: day(x.lastActivity), files: x.fileCount, anon: l ? l.anonymousItems : 'Not scanned', org: l ? l.organisationItems : 'Not scanned' } }; });
   if (!links.size) for (const c of siteCols) if (c.key === 'anon' || c.key === 'org') c.kind = 'text';
   const key = ['sites', 'groups', 'open'].includes(sp.view ?? '') ? sp.view! : 'overview';
-  const open = openSpaces(d, v.now, v.settings.inactiveUserDays);
+  const open = openSpaces(d, v.now, v.settings.inactiveUserDays, v.lang);
   return (
     <>
       <PageHeader title="SharePoint governance" lead="Sharing, ownership and lifecycle for sites and Microsoft 365 groups." />
