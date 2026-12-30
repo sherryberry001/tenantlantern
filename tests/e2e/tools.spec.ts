@@ -47,6 +47,12 @@ test('an account to protect first shows what a takeover reaches', async ({ page 
   await expect(page.getByRole('heading', { name: 'What it reaches' })).toBeVisible(); await expect(page.getByRole('heading', { name: 'End its sessions' })).toBeVisible(); await expect(page.getByText('Lantern found no known weakness')).toHaveCount(0);
   await page.getByRole('link', { name: 'Changes view' }).click(); await expect(page.getByText(/^Between .*changes?/)).toBeVisible();
 });
+test('all owners can be asked at once, and only those who have not been asked', async ({ page }) => {
+  await open(page, `${BRIGHTWATER}/graph?view=reviews`); const box = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Ask everyone at once' }) }), link = box.getByRole('link', { name: /^Download \d+ lists$/ }), n = Number((await link.textContent())!.match(/\d+/)![0]);
+  const [file] = await Promise.all([page.waitForEvent('download'), link.click()]); expect(file.suggestedFilename()).toMatch(/^access-reviews-.*\.zip$/); expect(readFileSync(await file.path()).subarray(0, 2).toString()).toBe('PK');
+  await become(page, 'Ravi Castellan'); await open(page, `${BRIGHTWATER}/graph?view=reviews`); await expect(link).toBeVisible(); await expect(page.getByRole('button', { name: /^Mark all/ })).toHaveCount(0); await become(page, 'Mira Sandoval');
+  await open(page, `${BRIGHTWATER}/graph?view=reviews`); await box.getByRole('button', { name: `Mark all ${n} as sent` }).click(); await toast(page, 'Marked as sent.'); await expect(box).toHaveCount(0); expect((await page.request.get(`/api${BRIGHTWATER}/access-review?owner=all`)).status()).toBe(404);
+});
 test('an access review gives each owner a list to answer', async ({ page }) => {
   await open(page, `${KESTREL}/graph?view=reviews`); const row = page.locator('tbody tr').first(), name = (await row.getByRole('link').textContent())!; await row.getByRole('link').click();
   await expect(page.getByRole('heading', { name: `Access review for ${name}` })).toBeVisible(); await expect(page.getByRole('columnheader', { name: 'Keep', exact: true })).toHaveCount(0);
@@ -62,6 +68,9 @@ test('an access review gives each owner a list to answer', async ({ page }) => {
   await open(page, `${KESTREL}/graph?view=reviews`); await page.locator('tbody tr').filter({ hasText: name }).getByRole('link').click(); await page.getByRole('button', { name: 'Clear status' }).click(); await toast(page, 'Status cleared.');
   await page.getByLabel('Choose the answered list').setInputFiles({ name: 'photo.xlsx', mimeType: 'application/octet-stream', buffer: Buffer.from('nothing') }); await expect(page.getByText('This is not an answered Lantern list.')).toBeVisible();
   await page.emulateMedia({ media: 'print' }); await expect(page.getByRole('columnheader', { name: 'Keep', exact: true }).first()).toBeVisible(); await expect(page.getByText('Message to the owner')).toBeHidden(); await page.emulateMedia({ media: 'screen' });
+  await page.getByLabel('Messages in').selectOption('Svenska'); await toast(page, 'Saved.'); await expect(page.getByText('Välj ja under "Behåll"')).toBeVisible();
+  const [swedish] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Download Excel list' }).click()]); expect(readSheet(readFileSync(await swedish.path()), ['Behåll (ja eller nej)', 'Referens'])).toHaveLength(people);
+  await page.getByLabel('Messages in').selectOption('English'); await toast(page, 'Saved.'); await expect(page.getByText('choose yes under "Keep"')).toBeVisible();
   await open(page, `${KESTREL}/graph?view=reviews&from=user:nobody`); await expect(page.getByText('That person owns nothing in the latest assessment')).toBeVisible();
   expect((await page.request.get(`/api${KESTREL}/access-review?owner=user:nobody`)).status()).toBe(404);
   await open(page, `${KESTREL}/audit`); await expect(page.locator('tbody').getByText('review.exported').first()).toBeVisible();

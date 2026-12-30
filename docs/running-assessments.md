@@ -51,7 +51,7 @@ If an application has a credential that lasts longer, Lantern says so. It cannot
 
 Open **Intelligence graph**, then **Reviews**.
 
-1. Choose an owner. Download the list and send it with the message. Lantern sends nothing.
+1. Choose an owner. Download the list and send it with the message. Lantern sends nothing. With many owners, choose **Download lists** under **Ask everyone at once**. You get one file with a list and a message for each. Owners who are guests are left out, so open those yourself.
 2. Choose a date and **Mark as sent**. After that date the owner is shown as late, with a reminder to copy.
 3. Open the answered list and choose **Save the answers**. The file and the comments stay in your browser. Lantern keeps the counts and who to remove.
 4. Read the script and run it yourself, with `-WhatIf` first.

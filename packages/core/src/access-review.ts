@@ -1,4 +1,5 @@
-import { type Lang, reviewLetter } from './letters';
+import { strToU8, zipSync } from 'fflate';
+import { type Lang, REVIEW_SHEET, reviewLetter, reviewSubject, reviewWord } from './letters';
 import { daysSince, isInactive } from './controls/helpers';
 import { removalScript } from './scripts';
 import type { DatasetKey, DatasetMap, Datasets, DirectoryUser, M365Group } from './types';
@@ -61,22 +62,29 @@ export function reviewOverview(d: Datasets, now: Date, inactiveDays: number): Re
   return { owners: [...owners.values()].map(({ who, ...o }) => ({ ...o, people: who.size })).sort((a, b) => b.toCheck - a.toCheck || b.spaces - a.spaces || byName(a, b)), unowned: unowned.sort((a, b) => b.people - a.people || byName(a, b)), gaps };
 }
 
-/** The list one owner has to answer. null when the person does not own anything, or cannot sign in. */
-export function ownerReview(d: Datasets, owner: string, now: Date, inactiveDays: number): OwnerReview | null {
-  const groups = read(d, 'groups'), { users, people } = reviewer(d, now, inactiveDays), raw = owner.slice(owner.indexOf(':') + 1), u = users.get(raw);
-  if (!groups || !u?.accountEnabled || id(u) !== owner) return null;
-  const mine = groups.filter((g) => g.ownerIds?.includes(raw)); if (!mine.length) return null;
-  const unread = mine.filter((g) => !g.memberIds).map((g) => g.displayName), gaps = activityGap(d);
-  if (d.groups.status === 'partial') gaps.push('Not all teams and groups could be read, so some can be missing here.');
-  if (unread.length) gaps.push(`Only the owners are listed for these, since the members could not be read: ${some(unread)}.`);
-  return { owner: { id: owner, name: u.displayName, email: u.userPrincipalName }, gaps, spaces: mine.map((g): ReviewSpace => { const p = people(g, raw); return { id: `group:${g.id}`, name: g.displayName, type: g.isTeam ? 'Team' : 'Group', public: g.visibility === 'Public', people: p, toCheck: p.filter((x) => x.check.length).length }; }).sort((a, b) => b.toCheck - a.toCheck || byName(a, b)) };
+/** The lists of several owners. Reads users and groups once, however many owners are asked for. */
+export function ownerReviews(d: Datasets, now: Date, inactiveDays: number): (owner: string) => OwnerReview | null {
+  const { users, people } = reviewer(d, now, inactiveDays), owned = new Map<string, M365Group[]>(), general = activityGap(d);
+  for (const g of read(d, 'groups') ?? []) for (const x of new Set(g.ownerIds)) { const l = owned.get(x); if (l) l.push(g); else owned.set(x, [g]); }
+  return (owner) => {
+    const raw = owner.slice(owner.indexOf(':') + 1), u = users.get(raw), mine = owned.get(raw);
+    if (!mine || !u?.accountEnabled || id(u) !== owner) return null;
+    const unread = mine.filter((g) => !g.memberIds).map((g) => g.displayName), gaps = [...general];
+    if (d.groups.status === 'partial') gaps.push('Not all teams and groups could be read, so some can be missing here.');
+    if (unread.length) gaps.push(`Only the owners are listed for these, since the members could not be read: ${some(unread)}.`);
+    return { owner: { id: owner, name: u.displayName, email: u.userPrincipalName }, gaps, spaces: mine.map((g): ReviewSpace => { const p = people(g, raw); return { id: `group:${g.id}`, name: g.displayName, type: g.isTeam ? 'Team' : 'Group', public: g.visibility === 'Public', people: p, toCheck: p.filter((x) => x.check.length).length }; }).sort((a, b) => b.toCheck - a.toCheck || byName(a, b)) };
+  };
 }
+/** The list one owner has to answer. null when the person does not own anything, or cannot sign in. */
+export const ownerReview = (d: Datasets, owner: string, now: Date, inactiveDays: number): OwnerReview | null => ownerReviews(d, now, inactiveDays)(owner);
 
-const KEEP = 'Keep (yes or no)', REFERENCE = 'Reference', COMMENT = 'Comment';
-const COLUMNS: SheetColumn[] = [{ title: 'Team or group', width: 30 }, { title: 'Name', width: 28 }, { title: 'Account', width: 38 }, { title: 'Type', width: 10 }, { title: 'Access', width: 10 }, { title: 'Worth a question', width: 40 }, { title: KEEP, width: 18, choices: ['yes', 'no'], input: true }, { title: COMMENT, width: 40, input: true }, { title: REFERENCE, width: 12, hidden: true }];
+const columns = (t: (typeof REVIEW_SHEET)[Lang]): SheetColumn[] => [{ title: t.space, width: 30 }, { title: t.name, width: 28 }, { title: t.account, width: 38 }, { title: t.type, width: 10 }, { title: t.access, width: 10 }, { title: t.check, width: 40 }, { title: t.keep, width: 20, choices: [t.yes, t.no], error: t.error, input: true }, { title: t.comment, width: 40, input: true }, { title: t.reference, width: 12, hidden: true }];
 const reference = (s: ReviewSpace, p: ReviewPerson) => `${s.id.slice(6)}/${p.id}`;
 /** One row per person and team, with cells for the answer. The hidden reference is how an answer finds its way back. */
-export const reviewToXlsx = (r: OwnerReview) => writeSheet('Access review', COLUMNS, r.spaces.flatMap((s) => s.people.map((p) => [s.name, p.name, p.email, p.type, p.access, p.check.join('. '), '', '', reference(s, p)])));
+export function reviewToXlsx(r: OwnerReview, lang: Lang = 'en'): Uint8Array {
+  const t = REVIEW_SHEET[lang], w = (x: string) => reviewWord(lang, x);
+  return writeSheet(t.title, columns(t), r.spaces.flatMap((s) => s.people.map((p) => [s.name, p.type === 'Unknown' ? t.unknown : p.name, p.email, w(p.type), w(p.access), p.check.map(w).join('. '), '', '', reference(s, p)])));
+}
 
 export interface AnswerRow { key: string; space: string; person: string; email: string; comment: string }
 export interface ReviewAnswers { remove: AnswerRow[]; keep: number; unclear: (AnswerRow & { said: string })[]; unanswered: number; unknown: number; script: string | null }
@@ -86,11 +94,14 @@ const YES = ['yes', 'y', 'ja', 'j', 'true', 'keep'], NO = ['no', 'n', 'nej', 'ne
  * and neither does a row that is not in the current review, whatever the file says.
  */
 export function readAnswers(r: OwnerReview, file: Uint8Array): ReviewAnswers | null {
-  const rows = readSheet(file, [KEEP, REFERENCE]); if (!rows) return null;
+  // The list is read in the language it was made in, whatever the tenant uses now.
+  let t: (typeof REVIEW_SHEET)[Lang] = REVIEW_SHEET.en, rows: ReturnType<typeof readSheet> = null;
+  for (const x of Object.values(REVIEW_SHEET)) { rows = readSheet(file, [x.keep, x.reference]); if (rows) { t = x; break; } }
+  if (!rows) return null;
   const current = new Map(r.spaces.flatMap((s) => s.people.map((p) => [reference(s, p), { s, p }] as const))), said = new Map<string, { answers: Set<string>; comment: string }>(); let unknown = 0;
   for (const x of rows) {
-    const k = x[REFERENCE]!; if (!current.has(k)) { if (k || x[KEEP]) unknown++; continue; }
-    const e = said.get(k) ?? { answers: new Set<string>(), comment: '' }; if (x[KEEP]) e.answers.add(x[KEEP]); e.comment ||= x[COMMENT] ?? ''; said.set(k, e);
+    const k = x[t.reference]!; if (!current.has(k)) { if (k || x[t.keep]) unknown++; continue; }
+    const e = said.get(k) ?? { answers: new Set<string>(), comment: '' }; const a = x[t.keep]; if (a) e.answers.add(a); e.comment ||= x[t.comment] ?? ''; said.set(k, e);
   }
   const out: ReviewAnswers = { remove: [], keep: 0, unclear: [], unanswered: 0, unknown, script: null }, gone: Parameters<typeof removalScript>[0] = [];
   for (const [key, { s, p }] of current) {
@@ -106,3 +117,20 @@ export function readAnswers(r: OwnerReview, file: Uint8Array): ReviewAnswers | n
 
 /** A short text the administrator can send together with the list. */
 export const reviewMessage = (r: OwnerReview, date: Date | string, lang: Lang = 'en') => reviewLetter(lang, r.owner.name, r.spaces.map((s) => s.name), date);
+
+/** How many lists fit in one file. */
+export const MAX_LISTS = 200;
+/** The owners who can be asked together. A guest who owns a team is left to a person to decide about, since the list has names and addresses in it. */
+export const ownersToAsk = (o: ReviewOverview, asked: ReadonlySet<string>) => o.owners.filter((x) => !x.guest && x.people > 0 && !asked.has(x.id));
+/** One zip file with a list and a message for each owner. */
+export function reviewBundle(reviews: OwnerReview[], date: Date | string, lang: Lang = 'en'): Uint8Array {
+  const files: Record<string, Uint8Array> = {}, used = new Set<string>();
+  for (const r of reviews) {
+    const base = r.owner.name.normalize().replace(/[\\/:*?"<>|\x00-\x1f\x7f]+/g, ' ').replace(/\s+/g, ' ').slice(0, 80).replace(/^[ .]+|[ .]+$/g, '') || 'owner'; let name = base;
+    for (let i = 2; used.has(name.toLowerCase()); i++) name = `${base} ${i}`;
+    used.add(name.toLowerCase()); files[`${name}.xlsx`] = reviewToXlsx(r, lang);
+    // Windows line breaks, so that Notepad and Outlook show the text as it was written.
+    files[`${name}.txt`] = strToU8(`To: ${r.owner.email}\nSubject: ${reviewSubject(lang)}\n\n${reviewMessage(r, date, lang)}`.replace(/\n/g, '\r\n'));
+  }
+  return zipSync(files, { level: 0 });
+}

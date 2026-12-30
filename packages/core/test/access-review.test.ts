@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { generateDatasets, PROFILES } from '@lantern/demo';
 import { describe, expect, it } from 'vitest';
-import { type Datasets, ownerReview, readAnswers, removalScript, reviewMessage, reviewOverview, reviewToXlsx, readSheet, writeSheet } from '../src/index';
+import { type Datasets, type Lang, MAX_LISTS, ownerReview, ownerReviews, ownersToAsk, readAnswers, REVIEW_SHEET, reviewBundle, reviewWord, removalScript, reviewMessage, reviewOverview, reviewToXlsx, readSheet, writeSheet } from '../src/index';
 
 const now = new Date('2026-12-29T09:00:00Z'), demo = () => structuredClone(generateDatasets(PROFILES[0]!, now)), DAYS = 90;
 const user = (d: Datasets, id: string) => d.users.data!.find((u) => u.id === id)!;
@@ -54,6 +54,23 @@ describe('the list that travels to the owner and back', () => {
   it('only takes a clear no as a removal', () => {
     const a = answer([[ref(0), 'No', 'Left in May'], [ref(1), ' YES '], [ref(2), 'maybe'], [ref(3), 'nej'], [ref(4), ''], [ref(5), 'yes'], [ref(5), 'no']]);
     expect(a.remove.map((x) => [x.key, x.comment])).toEqual([[ref(0), 'Left in May'], [ref(3), '']]); expect(a.keep).toBe(1); expect(a.unclear.map((x) => x.said)).toEqual(['maybe', 'yes and no']); expect(a.unanswered).toBe(total - 5); expect(a.script).toContain(s.people[0]!.id); expect(a.script).not.toContain(s.people[2]!.id);
+  });
+  it('speaks Swedish to the owner, and reads the answer whatever language it was sent in', () => {
+    const t = REVIEW_SHEET.sv, rows = readSheet(reviewToXlsx(r, 'sv'), [t.keep, t.reference])!; expect(rows).toHaveLength(total); expect(new Set(rows.map((x) => x[t.type]))).not.toContain('Guest'); expect(['Ägare', 'Medlem']).toContain(rows[0]![t.access]);
+    const back = (lang: Lang, yes: string, no: string, form: 'NFC' | 'NFD' = 'NFC') => { const w = REVIEW_SHEET[lang]; return readAnswers(r, writeSheet('x', [w.reference, w.keep, w.comment].map((title) => ({ title: title.normalize(form), width: 9 })), [[ref(0), no, 'Slutat'], [ref(1), yes], [ref(2), 'kanske']]))!; };
+    for (const a of [back('sv', 'ja', 'Nej'), back('sv', 'ja', 'nej', 'NFD'), back('en', 'yes', 'no')]) { expect(a.remove.map((x) => [x.key, x.comment])).toEqual([[ref(0), 'Slutat']]); expect(a).toMatchObject({ keep: 1, unanswered: total - 3 }); expect(a.unclear.map((x) => x.said)).toEqual(['kanske']); }
+    expect(readAnswers(r, reviewToXlsx(r, 'sv'))).toMatchObject({ remove: [], keep: 0, unanswered: total, unknown: 0 });
+  });
+  it('has a Swedish word for everything the list can say', () => {
+    const said = new Set(PROFILES.flatMap((p) => { const x = generateDatasets(p, now), one = ownerReviews(x, now, DAYS); return reviewOverview(x, now, DAYS)!.owners.flatMap((y) => one(y.id)!.spaces.flatMap((z) => z.people.flatMap((q) => [q.type, q.access, ...q.check]))); }));
+    for (const w of [...said, 'Unknown', 'Account turned off', 'Guest who never accepted the invitation', 'No recorded sign-in', 'Lantern could not read this account']) if (w !== 'Person') { expect(reviewWord('sv', w)).not.toBe(w); expect(reviewWord('en', w)).toBe(w); }
+    const m = reviewMessage(r, now, 'sv'); expect(m).toContain('Välj ja under "Behåll"'); expect(m).toContain(`"${REVIEW_SHEET.sv.check}"`);
+  });
+  it('puts a list and a message for each owner in one file, with safe names', async () => {
+    const { strFromU8, unzipSync } = await import('fflate'), over = reviewOverview(d, now, DAYS)!, ask = ownersToAsk(over, new Set([o.id])), one = ownerReviews(d, now, DAYS); expect(ask.some((x) => x.id === o.id || x.guest || !x.people)).toBe(false); expect(MAX_LISTS).toBeGreaterThan(1);
+    const files = unzipSync(reviewBundle(ask.map((x) => one(x.id)!), now)); expect(Object.keys(files)).toHaveLength(ask.length * 2);
+    for (const x of ask) { expect(one(x.id)).toEqual(ownerReview(d, x.id, now, DAYS)); expect(strFromU8(files[`${x.name}.txt`]!)).toContain(`To: ${x.email}\r\n`); expect(readAnswers(one(x.id)!, files[`${x.name}.xlsx`]!)).toMatchObject({ unknown: 0, keep: 0 }); }
+    const named = (name: string) => ({ ...r, owner: { ...r.owner, name } }); expect(Object.keys(unzipSync(reviewBundle(['../../etc: x', 'Åsa', 'åsa', '...', ''].map(named), now, 'sv'))).filter((x) => x.endsWith('.txt'))).toEqual(['etc x.txt', 'Åsa.txt', 'åsa 2.txt', 'owner.txt', 'owner 2.txt']);
   });
   it('ignores rows that are not in this review', () => {
     const other = reviewOverview(d, now, DAYS)!.owners.find((x) => x.id !== o.id && !r.spaces.some((y) => ownerReview(d, x.id, now, DAYS)!.spaces.some((z) => z.id === y.id)))!, x = ownerReview(d, other.id, now, DAYS)!.spaces.find((y) => y.people.length)!;

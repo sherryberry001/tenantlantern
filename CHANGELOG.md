@@ -4,6 +4,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- Ask everyone at once, under Reviews: one file with an Excel list and a message for each owner who has not been asked, and one button to mark them all as sent. Guests who own a team are left out
+- The Excel list for access reviews can be in Swedish. It follows the language of the messages. Answers are read whatever language the list was made in
+
 ## [0.39.0] - 2026-12-30
 
 ### Added

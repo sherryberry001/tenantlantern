@@ -1,5 +1,5 @@
 'use server';
-import { ACCOUNT_KINDS, CONTROL_BY_ID, isLang, MAX_ASKED, ownerReview, questionsByPerson, withKinds, TIERS, type AccountKind, type PermissionTier, WHAT_IFS } from '@lantern/core';
+import { ACCOUNT_KINDS, CONTROL_BY_ID, isLang, MAX_ASKED, MAX_LISTS, ownerReview, ownersToAsk, reviewOverview, questionsByPerson, withKinds, TIERS, type AccountKind, type PermissionTier, WHAT_IFS } from '@lantern/core';
 import { and, eq, isNull, lt, sql } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
@@ -153,6 +153,17 @@ export async function markReviewSent(tenantId: string, owner: string, due: strin
   });
 }
 /** Keeps the numbers and who to remove. The file and the comments never leave the browser. */
+/** Everyone in a downloaded bundle. Owners who already have a status are left as they are. */
+export async function markReviewsSent(tenantId: string, owners: string[], due: string): Promise<Result> {
+  return act(tenantId, 'analyst', async (tx, c) => {
+    const dueDate = Day.parse(due), wanted = new Set(z.array(z.string().max(100)).min(1).max(MAX_LISTS).parse(owners)), l = await latest(tx), d = l && (await datasetsOf(tx, l.assessment.id)), o = d && reviewOverview(d, l.assessment.assessedAt, settingsOf(c.tenant.settings).inactiveUserDays), now = new Date();
+    if (dueDate < today()) throw new Refused('Choose a date from today and on.');
+    const rows = o ? ownersToAsk(o, new Set()).filter((x) => wanted.has(x.id)) : [];
+    const added = rows.length ? await tx.insert(accessReviews).values(rows.map((x) => ({ tenantId: c.tenant.id, owner: x.id, ownerName: x.name, sentAt: now, dueDate, updatedAt: now }))).onConflictDoNothing().returning({ owner: accessReviews.owner }) : [];
+    if (!added.length) throw new Refused('These owners already have a status, or own nothing now.');
+    await audit(tx, entry(c, 'review.sent', `${added.length} owners`));
+  });
+}
 export async function saveReviewAnswers(tenantId: string, owner: string, input: { remove: string[]; keep: number; unclear: number; unanswered: number }): Promise<Result> {
   return act(tenantId, 'analyst', async (tx, c) => {
     const Count = z.number().int().min(0), v = z.object({ remove: z.array(z.string().max(100)).max(50_000), keep: Count, unclear: Count, unanswered: Count }).parse(input), r = await reviewOf(tx, c, owner), now = new Date();

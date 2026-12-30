@@ -80,15 +80,27 @@ export function questionsLetter(lang: Lang, to: { name: string; email: string },
 /** The text of a letter without its greeting. */
 export const letterBody = (letter: string) => letter.slice(letter.indexOf(',\n\n') + 3).trim();
 
-/** Goes with the Excel list. The list itself is in English, so its words are quoted as they are. */
+/** The words in the Excel list. A new language needs no change where the answers are read, since every language is tried. */
+export const REVIEW_SHEET = {
+  en: { title: 'Access review', space: 'Team or group', name: 'Name', account: 'Account', type: 'Type', access: 'Access', check: 'Worth a question', keep: 'Keep (yes or no)', comment: 'Comment', reference: 'Reference', yes: 'yes', no: 'no', error: ['Not a valid answer', 'Choose yes or no.'], unknown: 'Account not in the user list', words: {} },
+  sv: { title: 'Åtkomstgranskning', space: 'Team eller grupp', name: 'Namn', account: 'Konto', type: 'Typ', access: 'Åtkomst', check: 'Värt en fråga', keep: 'Behåll (ja eller nej)', comment: 'Kommentar', reference: 'Referens', yes: 'ja', no: 'nej', error: ['Svaret går inte att använda', 'Välj ja eller nej.'], unknown: 'Kontot finns inte i användarlistan', words: { Person: 'Person', Guest: 'Gäst', Unknown: 'Okänt', Owner: 'Ägare', Member: 'Medlem', 'Account turned off': 'Kontot är avstängt', 'Guest who never accepted the invitation': 'Gäst som aldrig har tackat ja till inbjudan', 'Guest from outside': 'Gäst utifrån', 'No recorded sign-in': 'Ingen inloggning registrerad', 'Lantern could not read this account': 'Kontot kunde inte läsas' } },
+} satisfies Record<Lang, { error: [string, string]; words: Record<string, string> } & Record<string, unknown>>;
+/** A type, an access or a reason in the language of the list. */
+export function reviewWord(lang: Lang, s: string): string {
+  if (lang === 'en') return s;
+  const days = /^Not signed in for (\d+) days$/.exec(s)?.[1]; return days ? `Inte inloggad på ${days} dagar` : ((REVIEW_SHEET[lang].words as Record<string, string>)[s] ?? s);
+}
+
+/** Goes with the Excel list, and uses the same words. */
 export function reviewLetter(lang: Lang, name: string, spaces: string[], date: Date | string): string {
   const what = spaces.length === 1 ? `"${spaces[0]}"` : null, on = day(date, lang, true);
   return [...greet(lang, name), ...(lang === 'sv'
-    ? [`Du äger ${what ?? `${spaces.length} team och grupper`} i Microsoft 365. Kontrollera vilka som har åtkomst.`, '', 'Öppna den bifogade listan. Välj yes under "Keep" för varje person som fortfarande behöver åtkomst, och no för dem som inte gör det. Kolumnen "Worth a question" visar var du bör titta först.', '', `Listan visar åtkomsten den ${on}. Inget ändras förrän vi har fått ditt svar. Skicka tillbaka listan till mig.`]
+    ? [`Du äger ${what ?? `${spaces.length} team och grupper`} i Microsoft 365. Kontrollera vilka som har åtkomst.`, '', 'Öppna den bifogade listan. Välj ja under "Behåll" för varje person som fortfarande behöver åtkomst, och nej för dem som inte gör det. Kolumnen "Värt en fråga" visar var du bör titta först.', '', `Listan visar åtkomsten den ${on}. Inget ändras förrän vi har fått ditt svar. Skicka tillbaka listan till mig.`]
     : [`You own ${what ?? `${spaces.length} teams and groups`} in Microsoft 365. Please check who has access.`, '', 'Open the attached list. For each person, choose yes under "Keep" if they still need access, and no if they do not. The column "Worth a question" shows where to look first.', '', `The list shows the access on ${on}. Nothing changes until we have your answer. Please send the list back to me.`]), ''].join('\n');
 }
+export const reviewSubject = (lang: Lang) => (lang === 'sv' ? 'Vilka ska ha åtkomst till dina team?' : 'Who should have access to your teams?');
 export function reviewReminder(r: { ownerName: string; dueDate: string | null; sentAt: string | null }, lang: Lang = 'en'): string {
   return [...greet(lang, r.ownerName), ...(lang === 'sv'
-    ? [`${r.sentAt ? `Den ${day(r.sentAt, lang)} skickade jag` : 'Jag har skickat'} en lista över vilka som har åtkomst till dina team och grupper i Microsoft 365.${r.dueDate ? ` Svaret skulle ha kommit den ${day(r.dueDate, lang)}.` : ''}`, '', 'Välj yes eller no för varje person och skicka tillbaka listan. Om du inte längre äger teamen, berätta vem som gör det.']
+    ? [`${r.sentAt ? `Den ${day(r.sentAt, lang)} skickade jag` : 'Jag har skickat'} en lista över vilka som har åtkomst till dina team och grupper i Microsoft 365.${r.dueDate ? ` Svaret skulle ha kommit den ${day(r.dueDate, lang)}.` : ''}`, '', 'Svara för varje person i listan och skicka tillbaka listan. Om du inte längre äger teamen, berätta vem som gör det.']
     : [`${r.sentAt ? `On ${day(r.sentAt, lang)} I sent you a list` : 'I sent you a list'} of the people who have access to your teams and groups in Microsoft 365.${r.dueDate ? ` The answer was due on ${day(r.dueDate, lang)}.` : ''}`, '', 'Please choose yes or no for each person and send the list back. If you no longer own these teams, tell me who does.']), ''].join('\n');
 }
