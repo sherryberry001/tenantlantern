@@ -238,3 +238,9 @@ test('open to everyone shows what to close first and who to ask', async ({ page 
   const ask = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Who to ask' }) }).locator('ul > li').first(), [file] = await Promise.all([page.waitForEvent('download'), ask.getByRole('button', { name: 'Download' }).click()]); expect(readFileSync(await file.path(), 'utf8')).toContain('keep it public, make it private');
   await expect(page.getByRole('link', { name: 'Find an owner' })).toBeVisible();
 });
+test('who to ask puts all questions to one person in one message', async ({ page }) => {
+  await open(page, ALDER); await page.getByRole('link', { name: 'One message per person' }).click(); await expect(page.getByRole('heading', { level: 1, name: 'Who to ask' })).toBeVisible();
+  const first = page.locator('section').filter({ has: page.getByRole('heading', { name: 'One message each' }) }).getByRole('listitem').filter({ hasText: 'Amara Reyes' }).first(), [file] = await Promise.all([page.waitForEvent('download'), first.getByRole('button', { name: 'Download' }).click()]), text = readFileSync(await file.path(), 'utf8');
+  expect(text).toContain('Subject: 3 questions about Microsoft 365'); expect(text).toContain('Driver Handbook'); await first.getByText('Read the message').click(); await expect(first.getByRole('region')).toContainText('Hi Amara Reyes');
+  await expect(page.getByText(/One message each instead of \d+ in total/)).toBeVisible();
+});

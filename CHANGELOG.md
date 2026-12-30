@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- Who to ask: every question to owners and administrators, about open teams, people from outside, ownership, roles and MFA, put together in one message for each person. People with a message of their own are left out of the group messages
+
 ## [0.36.0] - 2026-12-30
 
 ### Added
