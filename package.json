@@ -1,6 +1,6 @@
 {
   "name": "tenantlantern",
-  "version": "0.24.0",
+  "version": "0.25.0",
   "license": "Apache-2.0",
   "private": true,
   "description": "Evidence-based Microsoft 365 security, governance and Copilot readiness assessments.",
