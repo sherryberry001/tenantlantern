@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-30
+
 ### Added
 
 - Not protected, under Identity: person by person, whether an enforced policy always asks for more than a password, and if not, exactly why. An exception by name, through a group or through a role, a policy that only reports, or one that only covers some apps. The reasons are counted, so you see which one to close first
