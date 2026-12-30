@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-30
+
 ### Added
 
 - Owners, under Intelligence graph: teams and groups that depend on one person, or on nobody. An owner who has left, is turned off or has stopped signing in does not count, so it also finds teams that look fine on paper
