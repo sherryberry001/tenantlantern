@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-30
+
 ### Added
 
 - Signing in, on every person under Access: what happens when the person signs in from a browser, from Office apps, to the admin portals, from an old mail program, or with a code typed on another device. Blocked, asked for more, or let in with only a password
