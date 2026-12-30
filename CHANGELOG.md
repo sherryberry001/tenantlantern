@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-30
+
 ### Added
 
 - Changes, under Intelligence graph, now covers your email domains. It tells when mail goes to another server, when a new service may send mail as you, when SPF, DKIM or DMARC gets weaker or stops working, when DMARC reports go to another address, and when a domain is added or removed
