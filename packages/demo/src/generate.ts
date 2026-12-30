@@ -1,4 +1,4 @@
-import type { Application, AppSignIn, CaPolicy, DatasetKey, Datasets, DirectoryUser, M365Group, PolicyGroup, MfaRegistration, RoleAssignment, ServicePrincipal, SiteSharing, SiteUsage } from '@lantern/core';
+import type { Application, AppSignIn, CaPolicy, DatasetKey, Datasets, DirectoryUser, M365Group, MailDomain, PolicyGroup, MfaRegistration, RoleAssignment, ServicePrincipal, SiteSharing, SiteUsage } from '@lantern/core';
 import { DATASET_KEYS } from '@lantern/core';
 import { HISTORY_STEPS, type DemoProfile } from './profiles';
 import { rng } from './random';
@@ -156,8 +156,15 @@ export function generateDatasets(p: DemoProfile, now: Date, step = HISTORY_STEPS
   const max = 280, pts = Math.round(max * (0.4 + step * 0.035 + fixes.length * 0.008));
   const open = has('MO-002');
 
+  // One domain for mail, and one that was bought to protect the name.
+  const spare = p.domain.replace('.example', '-group.example'), spf = 'v=spf1 include:spf.protection.outlook.com';
+  const mailDomains: MailDomain[] = [
+    { domain: p.domain, mx: [`${p.domain.replace('.', '-')}.mail.protection.outlook.com`], spf: [has('EM-001') ? `${spf} ?all` : `${spf} -all`], spfLookups: 2, dmarc: has('EM-003') ? { record: `v=DMARC1; p=none; rua=mailto:dmarc@${p.domain}`, on: p.domain } : { record: 'v=DMARC1; p=reject', on: p.domain }, dkim: has('EM-002') ? [] : ['selector1', 'selector2'] },
+    { domain: spare, mx: [], spf: has('EM-001') ? [] : ['v=spf1 -all'], spfLookups: 0, dmarc: has('EM-003') ? null : { record: 'v=DMARC1; p=reject', on: spare }, dkim: [] },
+  ];
+
   const data: { [K in DatasetKey]: Datasets[K]['data'] } = {
-    organisation: { id: p.id, displayName: p.name, domains: [p.domain] },
+    organisation: { id: p.id, displayName: p.name, domains: [p.domain, spare] }, mailDomains,
     users, mfaRegistration: mfa, roleAssignments: roles, caPolicies: all, policyGroups, securityDefaults: { isEnabled: false },
     authorizationPolicy: {
       allowInvitesFrom: has('ID-006') ? 'everyone' : 'adminsAndGuestInviters',

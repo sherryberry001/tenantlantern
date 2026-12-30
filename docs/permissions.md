@@ -20,7 +20,7 @@ Leave a permission out and the controls that need it show as Unknown. They never
 | `AuditLog.Read.All` | Core | Users and sign-in activity, Authentication method registration, Application sign-in activity |
 | `Directory.Read.All` | Core | Groups in Conditional Access policies, Enterprise applications and granted permissions, Microsoft 365 groups |
 | `LicenseAssignment.Read.All` | Core | Subscriptions |
-| `Organization.Read.All` | Core | Organisation |
+| `Organization.Read.All` | Core | Organisation, Email records in public DNS |
 | `Policy.Read.All` | Core | Conditional Access policies, Groups in Conditional Access policies, Security defaults, Authorization policy |
 | `Reports.Read.All` | Core | SharePoint site usage report |
 | `RoleManagement.Read.Directory` | Core | Directory role assignments |
@@ -36,6 +36,7 @@ Leave a permission out and the controls that need it show as Unknown. They never
 | Data | Request | Permissions | Extra licence |
 |---|---|---|---|
 | Organisation | `GET /organization` | `Organization.Read.All` | None |
+| Email records in public DNS | `GET /organization, then DNS lookups of MX, TXT and CNAME` | `Organization.Read.All` | None |
 | Users and sign-in activity | `GET /users` | `User.Read.All`, `AuditLog.Read.All` | Entra ID P1 for sign-in activity |
 | Authentication method registration | `GET /reports/authenticationMethods/userRegistrationDetails` | `AuditLog.Read.All` | Entra ID P1 |
 | Directory role assignments | `GET /roleManagement/directory/roleAssignments` | `RoleManagement.Read.Directory` | None |
@@ -57,6 +58,7 @@ Leave a permission out and the controls that need it show as Unknown. They never
 
 ## Good to know
 
+- **Email records in public DNS.** The names of your verified domains are looked up in public DNS, through the DNS server that Lantern runs with. Nothing else is sent. Addresses at onmicrosoft.com are left out.
 - **Authentication method registration.** Microsoft does not report disabled users here.
 - **Directory role assignments.** Active assignments only. PIM-eligible assignments are not included.
 - **Groups in Conditional Access policies.** Only groups that a policy includes or excludes. Lantern needs them to know who a policy applies to.

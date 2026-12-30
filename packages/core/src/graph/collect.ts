@@ -1,10 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- raw Graph payloads are normalised here and nowhere else */
 import { DATASET_KEYS, DATASETS, type PermissionTier } from '../datasets';
 import type { Application, CaPolicy, DatasetKey, DatasetMap, Datasets, DirectoryUser, M365Group, PolicyGroup, RoleAssignment, ServicePrincipal, SharePointSettings, SiteSharing, SiteUsage } from '../types';
+import { type DnsLookup, readMailDomains } from './mail-dns';
 import { GraphClient, GraphError, mapLimit } from './client';
 
 type Collected<K extends DatasetKey> = { data: DatasetMap[K]; partial?: string };
-type Collectors = { [K in DatasetKey]: (g: GraphClient) => Promise<Collected<K>> };
+type Collectors = { [K in DatasetKey]: (g: GraphClient, dns?: DnsLookup) => Promise<Collected<K>> };
 
 const MICROSOFT_TENANTS = new Set(['f8cdef31-a31e-4b4a-93e4-5f571e91255a', '72f988bf-86f1-41af-91ab-2d7cd011db47']);
 /** Resources whose application permissions we resolve: Graph, Exchange Online and SharePoint Online. */
@@ -53,6 +54,11 @@ export const liveCollectors: Collectors = {
     const o = (await g.list<any>('/organization?$select=id,displayName,verifiedDomains')).items[0];
     if (!o) throw new GraphError(404, 'NoOrganisation', 'No organisation was returned.');
     return { data: { id: o.id, displayName: o.displayName, domains: (o.verifiedDomains ?? []).map((d: any) => d.name) } };
+  },
+  async mailDomains(g, dns) {
+    const names: string[] = (await g.list<any>('/organization?$select=id,verifiedDomains')).items.flatMap((o) => (o.verifiedDomains ?? []).map((d: any) => String(d.name).toLowerCase()));
+    if (!dns) throw new GraphError(0, 'DnsNotAvailable', 'DNS lookups are not available here.');
+    return readMailDomains(names, dns);
   },
   async users(g) {
     try {
@@ -215,7 +221,7 @@ export const liveCollectors: Collectors = {
 };
 
 /** Collects every dataset. One failure never stops the others, and never turns into an empty result. */
-export async function collectLive(g: GraphClient, tiers: PermissionTier[], onProgress?: (done: number, total: number) => void | Promise<void>): Promise<Datasets> {
+export async function collectLive(g: GraphClient, tiers: PermissionTier[], onProgress?: (done: number, total: number) => void | Promise<void>, dns?: DnsLookup): Promise<Datasets> {
   let done = 0;
   const entries = await mapLimit(DATASET_KEYS, 3, async (key) => {
     const collectedAt = new Date().toISOString();
@@ -223,7 +229,7 @@ export async function collectLive(g: GraphClient, tiers: PermissionTier[], onPro
     if (!tiers.includes(DATASETS[key].tier)) entry = { key, status: 'not_collected', data: null, collectedAt, detail: 'This permission tier is off' };
     else {
       try {
-        const r = await liveCollectors[key](g);
+        const r = await liveCollectors[key](g, dns);
         entry = { key, status: r.partial ? 'partial' : 'ok', data: r.data, collectedAt, ...(r.partial ? { detail: r.partial } : {}) };
       } catch (e) {
         const x = e instanceof GraphError ? e : new GraphError(0, 'UnexpectedError', 'The response could not be processed.');

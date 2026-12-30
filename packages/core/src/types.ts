@@ -9,6 +9,7 @@ export type Category =
   | 'conditional-access'
   | 'applications'
   | 'sharepoint'
+  | 'email'
   | 'data-governance'
   | 'licensing'
   | 'monitoring';
@@ -19,6 +20,7 @@ export const CATEGORY_LABELS: Record<Category, string> = {
   'conditional-access': 'Conditional Access',
   applications: 'Applications',
   sharepoint: 'SharePoint and sharing',
+  email: 'Email',
   'data-governance': 'Data governance',
   licensing: 'Licensing',
   monitoring: 'Monitoring',
@@ -213,8 +215,25 @@ export interface Organisation {
   domains: string[];
 }
 
+/** What public DNS says about a verified domain. Addresses at onmicrosoft.com are left out. */
+export interface MailDomain {
+  domain: string;
+  /** Mail servers. Empty means that the domain does not receive mail. */
+  mx: string[];
+  /** Every SPF record. More than one is an error. */
+  spf: string[];
+  /** DNS lookups that the SPF record needs. null when they could not be counted. */
+  spfLookups: number | null;
+  /** The record that applies, and the domain it was found on. */
+  dmarc: { record: string; on: string } | null;
+  /** Microsoft 365 selectors that have a key. */
+  dkim: string[];
+}
+
 export interface DatasetMap {
   organisation: Organisation;
+  /** Missing in assessments older than 0.26. */
+  mailDomains: MailDomain[];
   users: DirectoryUser[];
   mfaRegistration: MfaRegistration[];
   roleAssignments: RoleAssignment[];

@@ -14,6 +14,8 @@ export * from './unused-access';
 export * from './app-review';
 export * from './sign-in-protection';
 export * from './emergency-access';
+export * from './mail-domains';
+export type { DnsLookup } from './graph/mail-dns';
 export * from './takeover';
 export * from './account-plan';
 export * from './xlsx';

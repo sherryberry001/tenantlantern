@@ -14,6 +14,7 @@ Last updated 29 December 2026. Version 0.25.0. Released as a public preview.
 - App review: the sign-in dates come from a Microsoft beta report. A date can come from a failed sign-in, and permissions for other APIs than Graph, Exchange and SharePoint are not read
 - Not protected: each policy is read by itself, so two policies that cover each other show as partly. Eligible roles and the old per-user MFA are not read
 - Emergency accounts: Lantern works out which accounts look like one, from the exceptions, the name and the use. Certificates and the alert in Azure Monitor are not read
+- Email domains: a DKIM key in DNS does not prove that signing is on. Keys for other services than Microsoft 365 and the record for the onmicrosoft.com address are not checked
 - What if: six changes. It works from collected data and does not read the sign-in log, so it cannot see old programs that sign in with a password. Turning off Anyone links is left out, since Microsoft does not say clearly what happens to links that exist
 - Briefing: access changes in it always cover the time between the two latest assessments, since older evidence is deleted
 - Every page in the menu: dashboard, briefing, what if, scanner, graph, remediation, identity, SharePoint, Copilot, licences, threats, compliance, Lantern AI, PowerShell studio, reports, automation, history, audit log, settings, tenants and control library

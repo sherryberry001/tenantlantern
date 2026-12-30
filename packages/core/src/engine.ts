@@ -22,7 +22,9 @@ export function evaluateControl(
   control: Control, datasets: Datasets, now: Date, settings: AssessmentSettings = DEFAULT_SETTINGS,
 ): ControlResult {
   const base = { controlId: control.id, assessedAt: now.toISOString() };
-  const inputs = control.datasets.map((k) => datasets[k]);
+  const inputs = control.datasets.map((k) => (datasets[k] as Datasets[typeof k] | undefined) ??
+    // The assessment is older than this kind of data.
+    { key: k, status: 'not_collected' as const, data: null, collectedAt: now.toISOString(), detail: 'Run a new assessment' });
 
   for (const state of ORDER) {
     const hit = inputs.find((d) => d.status === state);

@@ -4,6 +4,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- Email domains: whether someone else can send mail that looks like it comes from you. Reads SPF, DKIM and DMARC for each of your domains, says what it means, and gives the records to publish, as a text for whoever runs your DNS
+- Three controls for this, in a new area called Email: EM-001 for SPF, EM-002 for DKIM and EM-003 for DMARC. They count in the score, so it can change without anything having changed in the tenant
+- New data source: public DNS. Lantern looks up the names of your verified domains through the DNS server it runs with
+
+### Fixed
+
+- An assessment that is older than a kind of data now says that it was not collected, instead of failing
+
 ## [0.25.0] - 2026-12-30
 
 ### Added

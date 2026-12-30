@@ -114,6 +114,12 @@ test('emergency accounts say what is missing and give a query for alerts', async
   await open(page, `${ALDER}/identity?view=privileged`); const box = page.locator('section').filter({ hasText: 'If everyone else is locked out' }); await expect(box).toContainText(/ready/i);
   const [file] = await Promise.all([page.waitForEvent('download'), box.getByRole('button', { name: 'Download' }).click()]); expect(file.suggestedFilename()).toBe('emergency-accounts.kql'); expect(readFileSync(await file.path(), 'utf8')).toMatch(/SigninLogs\n\| where UserId in \("[0-9a-f-]{36}"/);
 });
+test('email domains say what fake mail can do and which records to publish', async ({ page }) => {
+  await open(page, `${KESTREL}/findings/EM-003`); await page.getByRole('link', { name: 'What to publish' }).click(); await expect(page).toHaveURL(/\/email$/);
+  await expect(page.locator('tbody tr').first()).toContainText('kestreleng-group.example'); const box = page.locator('section').filter({ hasText: 'What to publish' });
+  const [file] = await Promise.all([page.waitForEvent('download'), box.getByRole('button', { name: 'Download' }).click()]); expect(file.suggestedFilename()).toBe('dns-records.txt'); const text = readFileSync(await file.path(), 'utf8'); expect(text).toContain('v=DMARC1; p=reject'); expect(text).toContain('p=quarantine'); expect(text).toContain('v=spf1 include:spf.protection.outlook.com -all');
+  await open(page, `${BRIGHTWATER}/email`); await expect(page.getByText('Fake mail is stopped for every domain.')).toBeVisible();
+});
 test('unused access shows what to settle first and gives a script to review', async ({ page }) => {
   await open(page, `${KESTREL}/graph?view=unused`); await expect(page.getByRole('columnheader', { name: 'Settle first' })).toBeVisible(); expect(await page.locator('tbody tr').count()).toBeGreaterThan(0);
   const [file] = await Promise.all([page.waitForEvent('download'), page.locator('section').filter({ hasText: 'Where to start' }).getByRole('button', { name: 'Download' }).click()]); expect(file.suggestedFilename()).toBe('remove-unused-access.ps1'); expect(readFileSync(await file.path(), 'utf8')).toContain('SupportsShouldProcess');

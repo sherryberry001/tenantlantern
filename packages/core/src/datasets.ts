@@ -21,6 +21,11 @@ export const DATASETS: Record<DatasetKey, DatasetMeta> = {
     key: 'organisation', label: 'Organisation', endpoint: 'GET /organization',
     permissions: ['Organization.Read.All'], tier: 'core', docs: learn('organization-list'),
   },
+  mailDomains: {
+    key: 'mailDomains', label: 'Email records in public DNS', endpoint: 'GET /organization, then DNS lookups of MX, TXT and CNAME',
+    permissions: ['Organization.Read.All'], tier: 'core', docs: learn('organization-list'),
+    note: 'The names of your verified domains are looked up in public DNS, through the DNS server that Lantern runs with. Nothing else is sent. Addresses at onmicrosoft.com are left out.',
+  },
   users: {
     key: 'users', label: 'Users and sign-in activity', endpoint: 'GET /users',
     permissions: ['User.Read.All', 'AuditLog.Read.All'], licence: 'Entra ID P1 for sign-in activity', tier: 'core',
