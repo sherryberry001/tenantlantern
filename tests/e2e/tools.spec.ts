@@ -120,6 +120,11 @@ test('email domains say what fake mail can do and which records to publish', asy
   const [file] = await Promise.all([page.waitForEvent('download'), box.getByRole('button', { name: 'Download' }).click()]); expect(file.suggestedFilename()).toBe('dns-records.txt'); const text = readFileSync(await file.path(), 'utf8'); expect(text).toContain('v=DMARC1; p=reject'); expect(text).toContain('p=quarantine'); expect(text).toContain('v=spf1 include:spf.protection.outlook.com -all');
   await open(page, `${BRIGHTWATER}/email`); await expect(page.getByText('Fake mail is stopped for every domain.')).toBeVisible();
 });
+test('owners finds teams without an active owner and suggests someone', async ({ page }) => {
+  await open(page, `${KESTREL}/findings/SP-008`); await page.getByRole('link', { name: 'Who could own them' }).click(); await expect(page).toHaveURL(/view=owners/);
+  await expect(page.locator('tbody tr').first()).toContainText('Nobody');
+  const [file] = await Promise.all([page.waitForEvent('download'), page.locator('section').filter({ hasText: 'Add the suggested owners' }).getByRole('button', { name: 'Download' }).click()]); expect(file.suggestedFilename()).toBe('add-owners.ps1'); expect(readFileSync(await file.path(), 'utf8')).toContain('New-MgGroupOwnerByRef');
+});
 test('unused access shows what to settle first and gives a script to review', async ({ page }) => {
   await open(page, `${KESTREL}/graph?view=unused`); await expect(page.getByRole('columnheader', { name: 'Settle first' })).toBeVisible(); expect(await page.locator('tbody tr').count()).toBeGreaterThan(0);
   const [file] = await Promise.all([page.waitForEvent('download'), page.locator('section').filter({ hasText: 'Where to start' }).getByRole('button', { name: 'Download' }).click()]); expect(file.suggestedFilename()).toBe('remove-unused-access.ps1'); expect(readFileSync(await file.path(), 'utf8')).toContain('SupportsShouldProcess');

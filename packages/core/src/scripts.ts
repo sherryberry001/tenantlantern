@@ -243,6 +243,31 @@ foreach ($row in $remove) {
 if ($failed) { Write-Warning "$failed failed. Groups with a membership rule must be changed in the rule, and synced groups in your local Active Directory." }`);
 }
 
+/** Adds the suggested owners. Only GUIDs reach the code, and the names are read when it runs. */
+export function addOwnersScript(rows: { group: string; user: string }[]): string | null {
+  const safe = rows.filter((r) => GUID.test(r.group) && GUID.test(r.user)); if (!safe.length) return null;
+  const permissions = ['Group.ReadWrite.All', 'User.ReadBasic.All'];
+  return scriptCode({ title: 'Add a second owner', kind: 'change', modules: ['Microsoft.Graph.Groups', 'Microsoft.Graph.Users'], permissions, impact: 'The people below become owners. An owner can change the members and settings of the team, and delete it.', rollback: 'Run Remove-MgGroupOwnerByRef with the IDs that the script prints.' }, `${param}${connect(permissions)}
+# These are suggestions. Ask each person first, and delete the lines you do not want.
+$add = @(
+${safe.map((r) => `    @{ Group = '${r.group}'; User = '${r.user}' }`).join('\n')}
+)
+$failed = 0
+foreach ($row in $add) {
+    try {
+        $group = Get-MgGroup -GroupId $row.Group -Property Id, DisplayName
+        $user = Get-MgUser -UserId $row.User -Property Id, DisplayName, UserPrincipalName
+        if (-not $PSCmdlet.ShouldProcess("$($group.DisplayName)", "Make $($user.DisplayName) ($($user.UserPrincipalName)) an owner")) { continue }
+        New-MgGroupOwnerByRef -GroupId $row.Group -BodyParameter @{ '@odata.id' = "https://graph.microsoft.com/v1.0/directoryObjects/$($row.User)" }
+        Write-Host "Added $($user.UserPrincipalName) to $($group.DisplayName) (group $($row.Group), user $($row.User))"
+    } catch {
+        $failed++
+        Write-Warning "User $($row.User) was not added to group $($row.Group): $($_.Exception.Message)"
+    }
+}
+if ($failed) { Write-Warning "$failed failed." }`);
+}
+
 /** Turns off sign-in for apps that look unused. Nothing is deleted. Only GUIDs reach the code. */
 export function turnOffAppsScript(ids: string[]): string | null {
   const safe = ids.filter((id) => GUID.test(id)); if (!safe.length) return null;
