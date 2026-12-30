@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- Ready to do, on the dashboard: jobs where Lantern has already found who and what, with a message, a script, a DNS text or a list prepared. The most urgent first, and each opens the page where it is
+
 ## [0.32.0] - 2026-12-30
 
 ### Added

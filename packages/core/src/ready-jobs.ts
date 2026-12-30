@@ -1,0 +1,37 @@
+import { appReview } from './app-review';
+import { n } from './controls/helpers';
+import { emergencyAccess } from './emergency-access';
+import { mailReview } from './mail-domains';
+import { ownership } from './ownership';
+import { policyReview } from './policy-review';
+import { type MethodAsk, signInMethods } from './sign-in-methods';
+import { signInProtection } from './sign-in-protection';
+import type { AssessmentSettings, Datasets } from './types';
+import { unusedAccess } from './unused-access';
+
+export interface ReadyJob { key: string; title: string; why: string; /** What is prepared. */ have: 'Message' | 'Script' | 'DNS text' | 'Checklist' | 'List'; /** Where it is, below the tenant. */ path: string }
+
+/** The most common reason, and whether there are more. */
+function common(xs: string[]): string {
+  const count = new Map<string, number>(); for (const x of xs) count.set(x, (count.get(x) ?? 0) + 1);
+  return [...count].sort((a, b) => b[1] - a[1])[0]![0] + (count.size > 1 ? ', and other reasons' : '');
+}
+
+/** Jobs where the hard part is done: the people are found, and a message, a script or a list is ready. The most urgent first. Data that is missing gives no job, which is not the same as nothing to do. */
+export function readyJobs(d: Datasets, now: Date, settings: AssessmentSettings): ReadyJob[] {
+  const days = settings.inactiveUserDays, out: ReadyJob[] = [], add = (key: string, title: string, why: string, have: ReadyJob['have'], path: string) => out.push({ key, title, why, have, path });
+  const e = emergencyAccess(d, now), methods = signInMethods(d, now, days), ask = (key: MethodAsk['key'], title: (people: string) => string) => { const a = methods?.asks.find((x) => x.key === key); if (a) add(key, title(n(a.people.length, 'person', 'people')), a.why, 'Message', '/identity?view=methods'); };
+  if (e && e.ready < 2) add('emergency', e.ready ? 'Prepare a second emergency account' : 'Prepare an emergency account', e.ready ? 'One can get you back in if everyone else is locked out. Microsoft recommends two.' : 'No account is ready to get you back in if a policy locks everyone out.', 'Checklist', '/identity?view=privileged');
+  ask('register', (p) => `Ask ${p} to register MFA`);
+  // An account that should be an exception, or looks like an emergency account, is not a job here.
+  const leave = new Set(e?.accounts.map((a) => a.id)), holes = signInProtection(d)?.rows.filter((r) => ['Not protected', 'Partly'].includes(r.protection) && !r.hole.includes('Leave it as an exception') && !leave.has(r.id)) ?? [], admins = holes.filter((r) => r.roles.length).length;
+  if (holes.length) add('protection', `Close the sign-in gaps for ${n(holes.length, 'account')}`, `${common(holes.map((r) => r.hole))}.${admins ? ` With an admin role: ${admins}.` : ''}`, 'List', '/identity?view=protection');
+  ask('allowed', (p) => `Ask ${p} to change MFA method`); ask('admins', (p) => `Ask ${p} with an admin role to add a passkey`);
+  const mail = mailReview(d); if (mail?.steps.length) add('mail', `Publish ${n(mail.steps.length, 'DNS record')}`, `Fake mail in your name is not fully stopped for ${n(mail.open, 'domain')}.`, 'DNS text', '/email');
+  const apps = appReview(d, now, days)?.start; if (apps) add('apps', `Turn off ${n(apps.apps, 'app')} that nobody seems to use`, 'Unused apps can still reach a lot of data. Turning one on again is easy.', 'Script', '/identity?view=app-review');
+  const wrong = policyReview(d, now)?.rows.filter((p) => p.issues.some((i) => i.level !== 'low')) ?? []; if (wrong.length) add('policies', `Look at ${n(wrong.length, 'policy', 'policies')}`, `${wrong[0]!.name}: ${wrong[0]!.issues.find((i) => i.level !== 'low')!.text}.`, 'List', '/identity?view=access');
+  const unused = unusedAccess(d, now, days)?.start; if (unused) add('unused', `Remove ${n(unused.accounts, 'account')} from teams`, 'Accounts that are turned off, and guests who do not sign in, still have their place.', 'Script', '/graph?view=unused');
+  const own = ownership(d, now, days); if (own?.script) add('owners', `Give ${n(own.scripted, 'team or group', 'teams and groups')} one more owner`, 'Nobody, or only one person, can let people in or remove them.', 'Script', '/graph?view=owners');
+  ask('phone', (p) => `Ask ${p} to move from text messages to the app`);
+  return out;
+}

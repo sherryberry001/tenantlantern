@@ -1,8 +1,9 @@
-import { CATEGORY_LABELS, CONTROL_BY_ID, type Category, DATASETS, type DatasetKey, fixLeverage, prioritise, score, SEVERITIES } from '@lantern/core';
+import { CATEGORY_LABELS, CONTROL_BY_ID, type Category, DATASETS, type DatasetKey, fixLeverage, prioritise, readyJobs, score, SEVERITIES } from '@lantern/core';
 import { cn, Meter, Mono, PageHeader, Panel, Pill, Severity, Stat, StatRow } from '@lantern/ui';
 import Link from 'next/link';
 import { Trend } from '@/components/charts';
 import { RunButton } from '@/components/run-button';
+import { ReadyJobs } from '@/components/ready-jobs';
 import { ago, DataGaps, FindingList, ScoreDetails, when } from '@/components/shared';
 import { history, workItems } from '@/server/repo';
 import { loadTenant, NoAssessment } from '@/server/view';
@@ -38,6 +39,7 @@ export default async function Dashboard({ params }: { params: Promise<{ tenantId
         <Stat Link={Link} href={`${v.base}/findings?status=UNKNOWN`} label="Not assessed" value={s.counts.UNKNOWN + s.counts.ERROR} note="Never counted as passed" />
         <Stat Link={Link} href={`${v.base}/licences`} label="Licence findings" value={lic} note="Estimated savings inside" />
       </StatRow>
+      {v.datasets && <ReadyJobs jobs={readyJobs(v.datasets, v.now, v.settings)} base={v.base} />}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <Panel title="What to fix first" action={<Link href={`${v.base}/findings`} className="text-sm text-accent hover:underline">All {open.length} findings</Link>}><FindingList results={open} base={v.base} limit={10} /></Panel>
         <div className="space-y-4">

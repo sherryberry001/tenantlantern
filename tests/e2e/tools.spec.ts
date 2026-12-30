@@ -213,3 +213,12 @@ test('mfa methods gives a message for each group', async ({ page }) => {
   const ask = page.getByRole('listitem').filter({ hasText: 'Register MFA:' }), [file] = await Promise.all([page.waitForEvent('download'), ask.getByRole('button', { name: 'Download' }).click()]), text = readFileSync(await file.path(), 'utf8'); expect(file.suggestedFilename()).toBe('mfa-register.txt'); expect(text).toMatch(/^Bcc: .+@alderfinch\.example/); expect(text).toContain('mysecurityinfo');
   await page.getByLabel('Filter by level').selectOption('Phone only'); await expect(page.locator('tbody tr').first()).toContainText('Phone number'); await page.locator('tbody tr').first().getByRole('link').click(); await expect(page.getByRole('heading', { name: 'With the right password' })).toBeVisible();
 });
+
+test('the overview lists jobs that are ready, and each opens the right page', async ({ page }) => {
+  await open(page, ALDER);
+  const list = page.getByRole('region', { name: 'Ready to do' }).or(page.locator('section', { has: page.getByRole('heading', { name: 'Ready to do' }) })).first();
+  await expect(list).toBeVisible();
+  await list.getByText(/^Show \d+ more$/).click();
+  await list.getByRole('link', { name: /one more owner/ }).click();
+  await expect(page).toHaveURL(/graph\?view=owners/);
+});
