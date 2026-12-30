@@ -82,6 +82,11 @@ describe('collectLive', () => {
     const t = setup((u) => (u.includes('/conditionalAccess/') ? json({ value: [{ id: '1', displayName: 'x', state: 'enabled', conditions: { users: { includeUsers: ['All'] }, applications: { includeApplications: ['All'] }, clientAppTypes: ['all'], devices: { deviceFilter: { mode: 'exclude' } } }, grantControls: { operator: 'OR', builtInControls: ['mfa'] } }] }) : json({ value: [] })));
     expect((await collectLive(t.client, ['core'])).caPolicies.data![0]!.narrowed).toBe(true);
   });
+  it('reads session limits and the last change of a policy', async () => {
+    const policy = (x: object) => ({ id: '1', displayName: 'x', state: 'enabled', createdDateTime: '2026-01-01T00:00:00Z', conditions: {}, grantControls: null, ...x });
+    const t = setup((u) => (u.includes('/conditionalAccess/') ? json({ value: [policy({ sessionControls: { signInFrequency: { isEnabled: true, type: 'hours', value: 4, frequencyInterval: 'timeBased' }, persistentBrowser: { isEnabled: true, mode: 'never' }, cloudAppSecurity: { isEnabled: false } }, modifiedDateTime: '2026-05-01T00:00:00Z' }), policy({ sessionControls: { signInFrequency: { isEnabled: true, type: null, value: null, frequencyInterval: 'everyTime' } } }), policy({ sessionControls: null })] }) : json({ value: [] })));
+    expect((await collectLive(t.client, ['core'])).caPolicies.data!.map((p) => [p.session, p.changed])).toEqual([[['sign in again every 4 hours', 'the browser forgets the sign-in when it closes'], '2026-05-01T00:00:00Z'], [['sign in again every time'], '2026-01-01T00:00:00Z'], [[], '2026-01-01T00:00:00Z']]);
+  });
 });
 it('parses quoted CSV', () => expect(parseCsv('\uFEFFa,b\r\n"x, ""y""",2\r\n')).toEqual([{ a: 'x, "y"', b: '2' }]));
 

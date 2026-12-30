@@ -4,6 +4,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- Conditional Access, under Identity, now says in words what each policy does, how many accounts it reaches and how many are exceptions
+- Policies to look at: on but reaches nobody, only reports since long ago, asks for nothing, has no exception at all, names accounts or groups that are gone, or repeats another policy
+- A text file that describes every policy, with the names of everyone who is left out, for an audit or a handover
+- Lantern now also reads session limits and when a policy was last changed. It uses permissions it already has
+
 ## [0.29.0] - 2026-12-30
 
 ### Added

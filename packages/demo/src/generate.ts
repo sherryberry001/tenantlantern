@@ -93,7 +93,7 @@ export function generateDatasets(p: DemoProfile, now: Date, step = HISTORY_STEPS
   if (has('PA-006') && guests[0]) give(guests[0], ROLE.ex);
 
   /* Conditional Access */
-  const base: Omit<CaPolicy, 'id' | 'displayName' | 'grantControls'> = { state: 'enabled', includeUsers: ['All'], excludeUsers: [m(0).id], includeGroups: [], excludeGroups: [], includeRoles: [], includeApps: ['All'], excludeApps: [], clientAppTypes: ['all'], signInRiskLevels: [], userRiskLevels: [], transferMethods: [], grantOperator: 'OR', authenticationStrength: null, narrowed: false };
+  const base: Omit<CaPolicy, 'id' | 'displayName' | 'grantControls'> = { state: 'enabled', includeUsers: ['All'], excludeUsers: [m(0).id], includeGroups: [], excludeGroups: [], includeRoles: [], includeApps: ['All'], excludeApps: [], clientAppTypes: ['all'], signInRiskLevels: [], userRiskLevels: [], transferMethods: [], grantOperator: 'OR', authenticationStrength: null, narrowed: false, limits: [], excludeRoles: [], guests: { include: null, exclude: null }, session: [], changed: at(200) };
   const ca = (displayName: string, grantControls: string[], x: Partial<CaPolicy> = {}): CaPolicy => ({ ...base, id: r.uuid(), displayName, grantControls, ...x });
   const all = [
     ca('Require MFA for all users', ['mfa'], { excludeGroups: has('CA-006') ? ['c0ffee00-0000-4000-a000-000000000001'] : [], state: has('CA-001') ? 'disabled' : 'enabled' }),

@@ -114,7 +114,7 @@ export function accessChanges(before: Datasets, after: Datasets): AccessChanges 
   const ca = pair('caPolicies');
   if (ca) {
     const b = byId(ca.b), a = byId(ca.a), // Details that only one of the assessments has are not a change in the policy.
-      rest = ({ displayName: _n, state: _s, excludeUsers: _u, excludeGroups: _g, limits, excludeRoles, guests, ...p }: CaPolicy, other: CaPolicy) => JSON.stringify([p, other.limits && limits, other.excludeRoles && excludeRoles, other.guests && guests]), on = (p: CaPolicy) => p.state === 'enabled';
+      rest = ({ displayName: _n, state: _s, excludeUsers: _u, excludeGroups: _g, limits, excludeRoles, guests, session, changed: _c, ...p }: CaPolicy, other: CaPolicy) => JSON.stringify([p, other.limits && limits, other.excludeRoles && excludeRoles, other.guests && guests, other.session && session]), on = (p: CaPolicy) => p.state === 'enabled';
     const inGroups = { b: byId(list(before, 'policyGroups')?.data ?? []), a: byId(list(after, 'policyGroups')?.data ?? []) };
     const STATE: Record<CaPolicy['state'], string> = { enabled: 'on', disabled: 'off', enabledForReportingButNotEnforced: 'report-only' };
     if (ca.canAdd) for (const p of ca.a) if (!b.has(p.id)) add('low', 'New policy', p.displayName, `Is ${STATE[p.state]}`);

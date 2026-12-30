@@ -21,7 +21,7 @@ export interface EmergencyAccess {
 }
 
 /** True when the policy can stop an administrator in a browser. Policies for old programs or device codes cannot. */
-const canStop = (p: CaPolicy) => p.state === 'enabled' && (p.grantControls.length > 0 || !!p.authenticationStrength) && !p.transferMethods.length &&
+export const canStop = (p: CaPolicy) => p.state === 'enabled' && (p.grantControls.length > 0 || !!p.authenticationStrength) && !p.transferMethods.length &&
   (!p.clientAppTypes.length || p.clientAppTypes.includes('all') || p.clientAppTypes.includes('browser')) && p.includeApps.some((a) => DOORS.includes(a));
 
 /** Which accounts get you back in when everyone else is locked out. null when it cannot be worked out. */

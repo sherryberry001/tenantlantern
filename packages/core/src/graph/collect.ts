@@ -44,6 +44,16 @@ const toUser = (u: any, activity: boolean): DirectoryUser => ({
 const groupFilter = "$filter=groupTypes/any(c:c eq 'Unified')";
 
 /** "all" only when both kinds of guest are named, from every organisation. */
+/** What a policy does with a session that has started. */
+function sessionLimits(s: any): string[] {
+  const f = s?.signInFrequency, on = (x: any) => !!x && x.isEnabled !== false, unit = f?.type === 'days' ? 'day' : 'hour';
+  return [
+    ...(on(f) ? [f.frequencyInterval === 'everyTime' ? 'sign in again every time' : f.value === 1 ? `sign in again every ${unit}` : `sign in again every ${f.value} ${unit}s`] : []),
+    ...(on(s?.persistentBrowser) ? [s.persistentBrowser.mode === 'never' ? 'the browser forgets the sign-in when it closes' : 'the browser stays signed in'] : []),
+    ...(on(s?.applicationEnforcedRestrictions) ? ['limits set in SharePoint and Exchange apply'] : []), ...(on(s?.cloudAppSecurity) ? ['Defender for Cloud Apps controls the session'] : []),
+    ...(on(s?.secureSignInSession) ? ['the sign-in only works on the same device'] : []), ...(s?.continuousAccessEvaluation?.mode ? ['continuous access evaluation is changed'] : []), ...(s?.disableResilienceDefaults === true ? ['no sign-in during an outage in Entra ID'] : []),
+  ];
+}
 const outside = (x: any): 'all' | 'some' | null => {
   if (!x) return null; const kinds = String(x.guestOrExternalUserTypes ?? '').split(',').map((k) => k.trim());
   return kinds.includes('b2bCollaborationGuest') && kinds.includes('internalGuest') && (x.externalTenants?.membershipKind ?? 'all') === 'all' ? 'all' : 'some';
@@ -105,6 +115,7 @@ export const liveCollectors: Collectors = {
         narrowed: only(c.locations, 'All') || only(c.platforms, 'all') || !!c.devices?.deviceFilter || !!a.applicationFilter || guests || !!(a.excludeApplications ?? []).length || !!c.insiderRiskLevels,
         limits: [...(only(c.locations, 'All') ? ['some places'] : []), ...(only(c.platforms, 'all') ? ['some kinds of devices'] : []), ...(c.devices?.deviceFilter ? ['devices that match a filter'] : []), ...(a.applicationFilter ? ['apps that match a filter'] : []), ...(c.insiderRiskLevels ? ['people with an insider risk'] : [])],
         excludeRoles: u.excludeRoles ?? [], guests: { include: outside(u.includeGuestsOrExternalUsers), exclude: outside(u.excludeGuestsOrExternalUsers) },
+        session: sessionLimits(p.sessionControls), changed: p.modifiedDateTime ?? p.createdDateTime ?? null,
       };
     }) };
   },

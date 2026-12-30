@@ -89,6 +89,10 @@ export interface CaPolicy {
   excludeRoles?: string[];
   /** Outside users that are named by kind. "some" means only certain kinds or organisations. */
   guests?: { include: 'all' | 'some' | null; exclude: 'all' | 'some' | null };
+  /** Limits on the session, in words. Missing in assessments older than 0.30, like the date. */
+  session?: string[];
+  /** When someone last changed the policy, or made it. */
+  changed?: string | null;
 }
 /** A group that a Conditional Access policy includes or excludes. */
 export interface PolicyGroup {

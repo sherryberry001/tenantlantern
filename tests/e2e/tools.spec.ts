@@ -198,3 +198,8 @@ test('changes tells about a new sender and opens the email domains', async ({ pa
   await open(page, `${BRIGHTWATER}/graph?view=changes`); await page.getByLabel('Filter by change').selectOption('New sender allowed'); const row = page.locator('tbody tr'); await expect(row).toHaveCount(1); await expect(row).toContainText('include:_spf.newsletter.example');
   await row.getByRole('link').click(); await expect(page.getByRole('heading', { level: 1, name: 'Email domains' })).toBeVisible();
 });
+test('conditional access is explained in words and can be saved', async ({ page }) => {
+  await open(page, `${ALDER}/identity?view=access`); await expect(page.locator('tbody tr').filter({ hasText: 'Require MFA for all users' })).toContainText(/Asks for MFA for everyone, except .*, in every app\./);
+  await expect(page.locator('section').filter({ has: page.getByRole('heading', { name: 'Policies to look at' }) }).locator('ul > li').first()).toBeVisible();
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download' }).click()]), text = readFileSync(await file.path(), 'utf8'); expect(file.suggestedFilename()).toBe('conditional-access.txt'); expect(text).toContain('Block legacy authentication'); expect(text).toContain('Left out: ');
+});
