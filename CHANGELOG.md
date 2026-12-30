@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-30
+
 ### Added
 
 - Conditional Access, under Identity, now says in words what each policy does, how many accounts it reaches and how many are exceptions
