@@ -249,3 +249,10 @@ test('messages can be in Swedish, and only for that tenant', async ({ page }) =>
   await pick.selectOption('Svenska'); await toast(page, 'Saved.'); await expect(first).toContainText('Jag går igenom vårt Microsoft 365'); await page.reload(); await expect(pick).toHaveValue('sv');
   await open(page, `${ALDER}/ask`); await expect(pick).toHaveValue('en'); await open(page, `${KESTREL}/ask`); await pick.selectOption('English'); await toast(page, 'Saved.'); await expect(first).toContainText('Hi ');
 });
+test('a question is followed from sent to answered, and a viewer cannot change it', async ({ page }) => {
+  await open(page, `${BRIGHTWATER}/ask`); const rows = page.locator('section').filter({ has: page.getByRole('heading', { name: 'One message each' }) }).locator('ul.divide-y > li'), before = await rows.count(), sent = rows.first().getByRole('button', { name: /^Mark as sent/ }), who = (await sent.getAttribute('aria-label'))!.replace('Mark as sent, ', '');
+  await sent.click(); await toast(page, 'Saved.'); const row = rows.filter({ has: page.getByRole('link', { name: who, exact: true }) }); await expect(row).toContainText('Asked today'); await expect(page.getByText(/1 with no answer yet/)).toBeVisible();
+  await row.getByRole('button', { name: `Got an answer, ${who}` }).click(); await expect(page.getByText('1 person answered')).toBeVisible(); await expect(rows).toHaveCount(before - 1);
+  await page.getByText('1 person answered').click(); await page.getByRole('button', { name: `Clear, ${who}` }).click(); await expect(rows).toHaveCount(before);
+  await become(page, 'Ravi Castellan'); await open(page, `${BRIGHTWATER}/ask`); await expect(rows.first()).toBeVisible(); await expect(page.getByRole('button', { name: /^Mark as sent/ })).toHaveCount(0); await become(page, 'Mira Sandoval');
+});

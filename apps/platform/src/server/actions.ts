@@ -1,5 +1,5 @@
 'use server';
-import { ACCOUNT_KINDS, CONTROL_BY_ID, isLang, ownerReview, TIERS, type AccountKind, type PermissionTier, WHAT_IFS } from '@lantern/core';
+import { ACCOUNT_KINDS, CONTROL_BY_ID, isLang, MAX_ASKED, ownerReview, questionsByPerson, withKinds, TIERS, type AccountKind, type PermissionTier, WHAT_IFS } from '@lantern/core';
 import { and, eq, isNull, lt, sql } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
@@ -189,6 +189,24 @@ export async function saveMessageLanguage(tenantId: string, lang: string): Promi
     await patch(tx, c, (s) => ({ ...s, messageLanguage: lang }), `Messages in ${lang === 'sv' ? 'Swedish' : 'English'}`);
   });
 }
+export type AskStep = 'sent' | 'answered' | 'clear';
+/** Remembers that someone was asked, or has answered. What the message was about is read here, not taken from the browser. */
+export async function saveAsked(tenantId: string, id: string, step: AskStep): Promise<Result> {
+  return act(tenantId, 'analyst', async (tx, c) => {
+    const s = z.enum(['sent', 'answered', 'clear']).parse(step), key = z.string().max(100).parse(id), before = c.tenant.settings.asked, old = before && Object.hasOwn(before, key) ? before[key] : undefined;
+    if (s === 'clear') { if (old) await patch(tx, c, (x) => { const asked = { ...x.asked }; delete asked[key]; return { ...x, asked }; }, old.name, 'question.cleared'); return; }
+    const l = await latest(tx), d = l && (await datasetsOf(tx, l.assessment.id)); if (!l || !d) throw new Refused('There is no assessment to read the questions from.');
+    const q = questionsByPerson(withKinds(d, c.tenant.settings.accountKinds), l.assessment.assessedAt, settingsOf(c.tenant.settings).inactiveUserDays), group = q.groups.find((g) => `group:${g.key}` === key), p = q.people.find((x) => x.id === key), name = group?.title ?? p?.name;
+    if (!name) throw new Refused('There is no question to that person in the latest assessment. Reload the page.');
+    if (s === 'answered' && (group || !old)) throw new Refused('Mark it as sent first.');
+    const now = new Date().toISOString(), items = p?.items ?? [];
+    await patch(tx, c, (x) => {
+      const prev = x.asked?.[key], asked = { ...x.asked, [key]: s === 'sent' ? { name, at: now, items } : { name, at: prev?.at ?? now, answeredAt: now, /* An answer covers what was asked. What came later is still new, until someone says that it is answered too. */ items: prev && !prev.answeredAt ? prev.items : items } };
+      if (Object.keys(asked).length > MAX_ASKED) throw new Refused(`At most ${MAX_ASKED} people can be followed. Clear some that are done.`);
+      return { ...x, asked };
+    }, name, s === 'sent' ? 'question.sent' : 'question.answered');
+  });
+}
 /** An empty kind means an ordinary person. Changes nothing in Microsoft 365. */
 export async function saveAccountKind(tenantId: string, userId: string, kind: string): Promise<Result> {
   return act(tenantId, 'analyst', async (tx, c) => {
@@ -247,7 +265,7 @@ export async function deleteData(tenantId: string, scope: 'assessments' | 'tenan
     if (confirm !== c.tenant.name) throw new Refused('Type the tenant name exactly to confirm.');
     if (isDemo() && scope === 'tenant') throw new Refused('Demo tenants cannot be removed. Reset the demo instead.');
     if (await activeJob(tx)) throw new Refused('Wait until the running assessment is done.');
-    if (scope === 'assessments') { await tx.delete(assessments); await tx.delete(accessReviews); await tx.delete(notifications); await audit(tx, entry(c, 'data.assessments_deleted')); }
+    if (scope === 'assessments') { await tx.delete(assessments); await tx.delete(accessReviews); await tx.delete(notifications); await saveSettings(tx, c.tenant.id, { ...c.tenant.settings, asked: undefined }); await audit(tx, entry(c, 'data.assessments_deleted')); }
     else gone = true;
   });
   if (!gone) return r;

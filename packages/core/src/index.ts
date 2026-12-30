@@ -40,6 +40,7 @@ export * from './fleet';
 export * from './tasks';
 export * from './what-if';
 export * from './scripts';
+export * from './asked';
 export * from './assistant';
 export * from './reports';
 export * from './graph/client';

@@ -70,10 +70,11 @@ const HEAD: Record<Lang, Record<QuestionKey, string>> = {
   sv: { register: 'Lägg till ett andra steg på kontot', allowed: 'Byt ditt andra steg', admins: 'Lägg till en nyckel (passkey)', phone: 'Byt från sms till en app', role: 'Din administratörsroll', open: 'Team som alla kan öppna', outside: 'Personer utanför företaget', owners: 'Dela på ägarskapet' },
 };
 /** One message with everything there is to ask one person. */
-export function questionsLetter(lang: Lang, to: { name: string; email: string }, parts: { key: QuestionKey; body: string }[]): string {
+export function questionsLetter(lang: Lang, to: { name: string; email: string }, parts: { key: QuestionKey; body: string }[], /** When they were asked before, for a reminder. */ asked?: string): string {
   const sv = lang === 'sv', many = parts.length > 1, c = parts.length;
-  return [`To: ${to.email}`, `Subject: ${sv ? `${many ? `${c} frågor` : 'En fråga'} om Microsoft 365` : `${many ? `${c} questions` : 'A question'} about Microsoft 365`}`, '', ...greet(lang, to.name),
-    sv ? `Jag går igenom vårt Microsoft 365 och behöver din hjälp med ${many ? `${c} saker` : 'en sak'}.` : `I am going through our Microsoft 365, and I need your help with ${many ? `${c} things` : 'one thing'}.`, '',
+  return [`To: ${to.email}`, `Subject: ${asked ? (sv ? 'Påminnelse: ' : 'Reminder: ') : ''}${sv ? `${many ? `${c} frågor` : 'En fråga'} om Microsoft 365` : `${many ? `${c} questions` : 'A question'} about Microsoft 365`}`, '', ...greet(lang, to.name),
+    asked ? (sv ? `Den ${day(asked, lang)} skickade jag ${many ? 'några frågor' : 'en fråga'} till dig om Microsoft 365. Jag behöver fortfarande ditt svar, så här kommer ${many ? 'de' : 'den'} igen.` : `On ${day(asked, lang)} I sent you ${many ? 'some questions' : 'a question'} about Microsoft 365. I still need your answer, so here ${many ? 'they are' : 'it is'} again.`)
+    : sv ? `Jag går igenom vårt Microsoft 365 och behöver din hjälp med ${many ? `${c} saker` : 'en sak'}.` : `I am going through our Microsoft 365, and I need your help with ${many ? `${c} things` : 'one thing'}.`, '',
     ...parts.flatMap((p, i) => [`${many ? `${i + 1}. ` : ''}${HEAD[lang][p.key].toLocaleUpperCase(sv ? 'sv-SE' : 'en-GB')}`, '', p.body, '']), sv ? 'Tack' : 'Thank you', ''].join('\n');
 }
 /** The text of a letter without its greeting. */

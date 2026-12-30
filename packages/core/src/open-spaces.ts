@@ -22,7 +22,7 @@ const TEST = words('test* temp tmp demo sandbox labb lab prova'), ENGAGE = /^Gro
 export type OpenAdvice = 'Close first' | 'Ask the owner' | 'Probably for everyone' | 'Leave alone';
 export const OPEN_ADVICE: OpenAdvice[] = ['Close first', 'Ask the owner', 'Probably for everyone', 'Leave alone'];
 export interface OpenSpace { id: string; name: string; type: 'Team' | 'Group'; advice: OpenAdvice; why: string; members: number; guests: number; label: string | null; files: number | null; /** The active owners. */ owners: string[] }
-export interface OpenAsk { id: string; name: string; spaces: string[]; message: string }
+export interface OpenAsk { id: string; name: string; spaces: string[]; /** The IDs of the same teams. */ ids: string[]; message: string }
 export interface OpenSpaces { rows: OpenSpace[]; total: number; staff: number | null; count: Record<OpenAdvice, number>; asks: OpenAsk[]; script: string | null; scripted: number; gaps: string[] }
 
 /** What the name of a team says it is about, or null. */
@@ -61,6 +61,6 @@ export function openSpaces(d: Datasets, now: Date, inactiveDays: number, lang: L
   const first = rows.filter((r) => r.advice === 'Close first'), script = first.length ? generateScript('SP-007', first.map((r) => ({ type: 'group' as const, id: r.id, name: r.name })))?.code ?? null : null;
   return {
     rows, total: groups.length, staff, count: Object.fromEntries(OPEN_ADVICE.map((a) => [a, rows.filter((r) => r.advice === a).length])) as Record<OpenAdvice, number>, script, scripted: script ? first.length : 0, gaps,
-    asks: [...mine].map(([id, own]) => { const name = byId.get(id)!.displayName, xs = [...own].sort(order); return { id, name, spaces: xs.map((x) => x.name), message: openLetter(lang, name, xs.map((x) => x.name)) }; }).sort((a, b) => b.spaces.length - a.spaces.length || a.name.localeCompare(b.name)),
+    asks: [...mine].map(([id, own]) => { const name = byId.get(id)!.displayName, xs = [...own].sort(order); return { id, name, spaces: xs.map((x) => x.name), ids: xs.map((x) => x.id), message: openLetter(lang, name, xs.map((x) => x.name)) }; }).sort((a, b) => b.spaces.length - a.spaces.length || a.name.localeCompare(b.name)),
   };
 }

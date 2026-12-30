@@ -20,3 +20,9 @@ it('tells once when access is still there after an owner said no, and follows re
   expect(await inTenant(c.db, scope, reviews)).toHaveLength(1);
   await c.db.update(tenants).set({ settings: { retentionDays: 30 } }).where(eq(tenants.id, tenantId)); await storeAssessment(c.db, scope, d, day(40), 'scheduled'); expect(await inTenant(c.db, scope, reviews)).toEqual([]);
 });
+
+it('forgets who was asked when retention says so, and keeps the other settings', async () => {
+  const w = await workspace(c, 1), scope = w.scope(0), of = async () => (await c.db.select().from(tenants).where(eq(tenants.id, scope.tenantId)))[0]!.settings, at = (n: number) => day(n).toISOString();
+  await c.db.update(tenants).set({ settings: { retentionDays: 30, currency: 'SEK', asked: { old: { name: 'Old', at: at(0), items: [] }, kept: { name: 'Kept', at: at(0), answeredAt: at(20), items: [] } } } }).where(eq(tenants.id, scope.tenantId));
+  await storeAssessment(c.db, scope, data(), day(40), 'scheduled'); const s = await of(); expect(Object.keys(s.asked!)).toEqual(['kept']); expect(s).toMatchObject({ retentionDays: 30, currency: 'SEK' });
+});

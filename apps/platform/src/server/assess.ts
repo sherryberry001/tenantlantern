@@ -3,7 +3,7 @@ import { accessChanges, compareResults, CONTROL_BY_ID, credentialsToTell, ENGINE
 import { and, eq, inArray, lt } from 'drizzle-orm';
 import { inTenant, type Db } from '@/db/client';
 import { accessReviews, assessments, remediation, remediationEvents, results, tenants } from '@/db/schema';
-import { datasetsOf, latest, notify, reviews, settingsOf } from './repo';
+import { datasetsOf, latest, notify, reviews, saveSettings, settingsOf } from './repo';
 
 export interface Scope { workspaceId: string; tenantId: string }
 
@@ -29,6 +29,12 @@ export async function storeAssessment(db: Db, scope: Scope, datasets: Datasets, 
     if (t.settings.retentionDays) await tx.delete(assessments).where(lt(assessments.assessedAt, new Date(now.getTime() - t.settings.retentionDays * 86_400_000)));
 
     if (t.settings.retentionDays) await tx.delete(accessReviews).where(lt(accessReviews.updatedAt, new Date(now.getTime() - t.settings.retentionDays * 86_400_000)));
+
+    /* Who was asked follows the same limit. Read again under a lock, since someone can be saving a setting. */
+    if (t.settings.retentionDays && t.settings.asked) {
+      const [fresh] = await tx.select().from(tenants).where(eq(tenants.id, tenantId)).for('update'), limit = now.getTime() - t.settings.retentionDays * 86_400_000;
+      await saveSettings(tx, tenantId, { ...fresh!.settings, asked: Object.fromEntries(Object.entries(fresh!.settings.asked ?? {}).filter(([, a]) => new Date(a.answeredAt ?? a.at).getTime() >= limit)) });
+    }
 
     /* Work items follow the evidence */
     const status = new Map(list.map((r) => [r.controlId, r.status]));
