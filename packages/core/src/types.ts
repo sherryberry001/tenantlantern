@@ -78,6 +78,18 @@ export interface CaPolicy {
   authenticationStrength: string | null;
   /** True when a location, platform or device condition narrows where the policy applies. */
   narrowed: boolean;
+  /** Why the policy is narrowed, in words, without guests and excluded apps. The fields from here on are missing in assessments older than 0.24. */
+  limits?: string[];
+  excludeRoles?: string[];
+  /** Outside users that are named by kind. "some" means only certain kinds or organisations. */
+  guests?: { include: 'all' | 'some' | null; exclude: 'all' | 'some' | null };
+}
+/** A group that a Conditional Access policy includes or excludes. */
+export interface PolicyGroup {
+  id: string;
+  displayName: string;
+  /** Everyone in it, also through other groups. null when they could not be read. */
+  memberIds: string[] | null;
 }
 export interface AuthorizationPolicy {
   allowInvitesFrom: string;
@@ -207,6 +219,8 @@ export interface DatasetMap {
   mfaRegistration: MfaRegistration[];
   roleAssignments: RoleAssignment[];
   caPolicies: CaPolicy[];
+  /** Missing in assessments older than 0.24. */
+  policyGroups: PolicyGroup[];
   securityDefaults: { isEnabled: boolean };
   authorizationPolicy: AuthorizationPolicy;
   applications: Application[];

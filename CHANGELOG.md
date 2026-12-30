@@ -4,6 +4,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- Not protected, under Identity: person by person, whether an enforced policy always asks for more than a password, and if not, exactly why. An exception by name, through a group or through a role, a policy that only reports, or one that only covers some apps. The reasons are counted, so you see which one to close first
+- New data source for this: the members of the groups that Conditional Access policies include or exclude. It uses permissions Lantern already has
+- Access changes tells when someone joins a group that is an exception in a policy
+
+### Changed
+
+- What if now knows the people in excluded groups, also when they are security groups
+
 ## [0.23.0] - 2026-12-30
 
 ### Added

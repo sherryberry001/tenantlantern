@@ -105,6 +105,11 @@ test('app review shows what is used and gives a script that only turns off', asy
   const code = readFileSync(await file.path(), 'utf8'); expect(code).toContain('-AccountEnabled:$false'); expect(code).not.toContain('Remove-Mg');
   await page.locator('tbody tr').first().getByRole('link').first().click(); await expect(page).toHaveURL(/view=access&from=app/);
 });
+test('not protected names the exception and leads to what if', async ({ page }) => {
+  await open(page, `${ALDER}/findings/CA-006`); await page.getByRole('link', { name: 'Who is not protected' }).click(); await expect(page).toHaveURL(/view=protection/);
+  await expect(page.locator('section').filter({ hasText: 'Where the holes are' })).toContainText('through the group MFA exceptions'); await expect(page.locator('tbody tr').first()).toContainText(/Not protected|Partly/);
+  await page.getByRole('link', { name: 'What if the exceptions go' }).click(); await expect(page).toHaveURL(/change=clean-exceptions/); await expect(page.getByText(/accounts are affected/)).toBeVisible();
+});
 test('unused access shows what to settle first and gives a script to review', async ({ page }) => {
   await open(page, `${KESTREL}/graph?view=unused`); await expect(page.getByRole('columnheader', { name: 'Settle first' })).toBeVisible(); expect(await page.locator('tbody tr').count()).toBeGreaterThan(0);
   const [file] = await Promise.all([page.waitForEvent('download'), page.locator('section').filter({ hasText: 'Where to start' }).getByRole('button', { name: 'Download' }).click()]); expect(file.suggestedFilename()).toBe('remove-unused-access.ps1'); expect(readFileSync(await file.path(), 'utf8')).toContain('SupportsShouldProcess');

@@ -1,7 +1,7 @@
 import { CATEGORY_LABELS, CONTROL_BY_ID, DATASETS, hasScript, whatIfFor } from '@lantern/core';
 import { buttonClass, Mono, Panel, Pill, Severity, StatusPill } from '@lantern/ui';
 import { and, desc, eq } from 'drizzle-orm';
-import { AppWindow, ExternalLink, FlaskConical, TerminalSquare } from 'lucide-react';
+import { AppWindow, ExternalLink, FlaskConical, ShieldQuestion, TerminalSquare } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { DataTable } from '@/components/data-table';
@@ -37,7 +37,7 @@ export default async function Finding({ params }: { params: Promise<{ tenantId: 
             {before && <p className="mt-4 flex flex-wrap items-center gap-2 border-t pt-3 text-sm text-ink-2">Before: <StatusPill status={before.status} /> {before.summary} ({when(before.at)})</p>}
           </Panel>
           {r.affected.length > 0 && <section><h2 className="mb-2 text-sm font-semibold">Affected objects</h2><DataTable name={`${c.id}-affected`} columns={[{ key: 'name', label: 'Name' }, { key: 'type', label: 'Type', filter: new Set(r.affected.map((a) => a.type)).size > 1 }, { key: 'detail', label: 'Detail', wide: true }]} rows={r.affected.slice(0, 5000).map((a, i) => ({ id: `${a.id}-${i}`, cells: { name: a.name, type: a.type, detail: a.detail ?? null } }))} /></section>}
-          <Panel title="How to fix it" action={<span className="flex flex-wrap gap-2">{open && whatIfFor(c.id) && <Link href={`${v.base}/what-if?change=${whatIfFor(c.id)}`} className={buttonClass()}><FlaskConical />Who is affected</Link>}{open && ['APP-004', 'APP-007'].includes(c.id) && <Link href={`${v.base}/identity?view=app-review`} className={buttonClass()}><AppWindow />Which are used</Link>}{hasScript(c.id) && <Link href={`${v.base}/scripts?control=${c.id}`} className={buttonClass()}><TerminalSquare />PowerShell script</Link>}</span>}>
+          <Panel title="How to fix it" action={<span className="flex flex-wrap gap-2">{open && whatIfFor(c.id) && <Link href={`${v.base}/what-if?change=${whatIfFor(c.id)}`} className={buttonClass()}><FlaskConical />Who is affected</Link>}{open && ['CA-001', 'CA-003', 'CA-006'].includes(c.id) && <Link href={`${v.base}/identity?view=protection`} className={buttonClass()}><ShieldQuestion />Who is not protected</Link>}{open && ['APP-004', 'APP-007'].includes(c.id) && <Link href={`${v.base}/identity?view=app-review`} className={buttonClass()}><AppWindow />Which are used</Link>}{hasScript(c.id) && <Link href={`${v.base}/scripts?control=${c.id}`} className={buttonClass()}><TerminalSquare />PowerShell script</Link>}</span>}>
             <p className="font-medium">{c.remediation.summary}</p>
             <ol className="mt-2 list-decimal space-y-1 pl-5 text-ink-2">{c.remediation.steps.map((s) => <li key={s}>{s}</li>)}</ol>
             <dl className="mt-4 grid gap-3 border-t pt-3 text-sm sm:grid-cols-[minmax(0,1fr)_auto]"><div><dt className="text-ink-3">Impact on users</dt><dd>{c.remediation.impact}</dd></div><div><dt className="text-ink-3">Effort</dt><dd className="capitalize">{c.remediation.effort}</dd></div></dl>

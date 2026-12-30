@@ -1,12 +1,12 @@
 import { type Change, compareResults } from './compare';
-import { coversAllUsers, daysSince, GLOBAL_ADMIN, isBaseline, isInactive, isPrivileged, n, requiresMfa } from './controls/helpers';
+import { coversAllUsers, daysSince, GLOBAL_ADMIN, isBaseline, isInactive, isPrivileged, n, requiresMfa, SYNC_ROLE } from './controls/helpers';
 import { runAssessment } from './engine';
 import { buildRiskGraph } from './risk-graph';
+import { policyMembers } from './sign-in-protection';
 import { score } from './scoring';
 import type { AssessmentSettings, CaPolicy, ControlResult, DatasetKey, DatasetMap, Datasets, DirectoryUser } from './types';
 
-/** Runs Microsoft Entra Connect. MFA stops it, and then no account is synced any more. */
-const SYNC_ROLE = 'd29b2b05-8046-44ba-8758-1e26182fcf32', PHONE = new Set(['mobilePhone', 'alternateMobilePhone', 'officePhone', 'sms', 'voice']);
+const PHONE = new Set(['mobilePhone', 'alternateMobilePhone', 'officePhone', 'sms', 'voice']);
 export const WHAT_IFS = {
   'mfa-everyone': { title: 'Require MFA for everyone', controlId: 'CA-001' },
   'mfa-admins': { title: 'Require MFA for administrators', controlId: 'CA-003' },
@@ -121,7 +121,7 @@ const caFirst = (d: Datasets, keep: number, must: number) => {
   const skus = read(d, 'skus'), p1 = skus?.some((s) => s.enabled > 0 && s.servicePlans.some((x) => x.startsWith('AAD_PREMIUM')));
   return [...(skus && !p1 ? ['Conditional Access needs Entra ID P1. Lantern found no such licence.'] : []), keep ? `Decide about the ${n(keep, 'account')} marked red below.` : 'Choose at least one emergency account, and exclude it.', ...(must ? [`Ask the ${must} without a method to register before the policy is turned on.`] : []), 'Create the policy in report-only mode, and read the sign-in log for a week.'];
 };
-const members = (d: Datasets, groupIds: string[]) => { const all = new Map((read(d, 'groups') ?? []).map((g) => [g.id, g])); return { ids: groupIds.flatMap((g) => all.get(g)?.memberIds ?? []), unread: groupIds.filter((g) => !all.get(g)?.memberIds).length }; };
+const members = (d: Datasets, groupIds: string[]) => { const all = policyMembers(d); return { ids: groupIds.flatMap((g) => all.get(g) ?? []), unread: groupIds.filter((g) => !all.has(g)).length }; };
 /** People an enforced policy already asks for MFA. When an excluded group is not known, nobody counts as covered by that policy. */
 function covered(d: Datasets): Set<string> {
   const users = read(d, 'users') ?? [], roles = read(d, 'roleAssignments') ?? [], out = new Set<string>();

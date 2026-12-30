@@ -110,7 +110,9 @@ export function accessChanges(before: Datasets, after: Datasets): AccessChanges 
 
   const ca = pair('caPolicies');
   if (ca) {
-    const b = byId(ca.b), a = byId(ca.a), rest = ({ displayName: _n, state: _s, excludeUsers: _u, excludeGroups: _g, ...p }: CaPolicy) => JSON.stringify(p), on = (p: CaPolicy) => p.state === 'enabled';
+    const b = byId(ca.b), a = byId(ca.a), // Details that only one of the assessments has are not a change in the policy.
+      rest = ({ displayName: _n, state: _s, excludeUsers: _u, excludeGroups: _g, limits, excludeRoles, guests, ...p }: CaPolicy, other: CaPolicy) => JSON.stringify([p, other.limits && limits, other.excludeRoles && excludeRoles, other.guests && guests]), on = (p: CaPolicy) => p.state === 'enabled';
+    const inGroups = { b: byId(list(before, 'policyGroups')?.data ?? []), a: byId(list(after, 'policyGroups')?.data ?? []) };
     const STATE: Record<CaPolicy['state'], string> = { enabled: 'on', disabled: 'off', enabledForReportingButNotEnforced: 'report-only' };
     if (ca.canAdd) for (const p of ca.a) if (!b.has(p.id)) add('low', 'New policy', p.displayName, `Is ${STATE[p.state]}`);
     if (ca.canRemove) for (const p of ca.b) if (!a.has(p.id)) add(on(p) ? 'high' : 'low', 'Policy removed', p.displayName, `Was ${STATE[p.state]}`);
@@ -118,8 +120,12 @@ export function accessChanges(before: Datasets, after: Datasets): AccessChanges 
       const o = b.get(p.id); if (!o) continue;
       if (o.state !== p.state) add(on(o) ? 'high' : 'low', on(p) ? 'Policy turned on' : on(o) ? 'Policy no longer enforced' : 'Policy changed state', p.displayName, `From ${STATE[o.state]} to ${STATE[p.state]}`);
       const u = p.excludeUsers.filter((x) => !o.excludeUsers.includes(x)), g = p.excludeGroups.filter((x) => !o.excludeGroups.includes(x));
+      if (on(p)) for (const id of p.excludeGroups) {
+        const x = inGroups.b.get(id), y = inGroups.a.get(id), more = x?.memberIds && y?.memberIds?.filter((m) => !x.memberIds!.includes(m));
+        if (more && more.length && !g.includes(id)) add('high', 'New exception in a policy', p.displayName, `${some(more.map((m) => (person(m) ? name(m) : m)))}, through ${y!.displayName}`);
+      }
       if (u.length || g.length) add(on(p) ? 'high' : 'medium', 'New exception in a policy', p.displayName, [u.length ? some(u.map((x) => (person(x) ? name(x) : x))) : '', g.length ? plural(g.length, 'group') : ''].filter(Boolean).join(', '));
-      if (rest(o) !== rest(p)) add('medium', 'Policy settings changed', p.displayName, 'Compare it with your documentation');
+      if (rest(o, p) !== rest(p, o)) add('medium', 'Policy settings changed', p.displayName, 'Compare it with your documentation');
     }
   }
 

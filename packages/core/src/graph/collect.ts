@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- raw Graph payloads are normalised here and nowhere else */
 import { DATASET_KEYS, DATASETS, type PermissionTier } from '../datasets';
-import type { Application, CaPolicy, DatasetKey, DatasetMap, Datasets, DirectoryUser, M365Group, RoleAssignment, ServicePrincipal, SharePointSettings, SiteSharing, SiteUsage } from '../types';
+import type { Application, CaPolicy, DatasetKey, DatasetMap, Datasets, DirectoryUser, M365Group, PolicyGroup, RoleAssignment, ServicePrincipal, SharePointSettings, SiteSharing, SiteUsage } from '../types';
 import { GraphClient, GraphError, mapLimit } from './client';
 
 type Collected<K extends DatasetKey> = { data: DatasetMap[K]; partial?: string };
@@ -41,6 +41,12 @@ const toUser = (u: any, activity: boolean): DirectoryUser => ({
   lastSignIn: activity ? latest(u.signInActivity?.lastSignInDateTime, u.signInActivity?.lastNonInteractiveSignInDateTime, u.signInActivity?.lastSuccessfulSignInDateTime) : undefined,
 });
 const groupFilter = "$filter=groupTypes/any(c:c eq 'Unified')";
+
+/** "all" only when both kinds of guest are named, from every organisation. */
+const outside = (x: any): 'all' | 'some' | null => {
+  if (!x) return null; const kinds = String(x.guestOrExternalUserTypes ?? '').split(',').map((k) => k.trim());
+  return kinds.includes('b2bCollaborationGuest') && kinds.includes('internalGuest') && (x.externalTenants?.membershipKind ?? 'all') === 'all' ? 'all' : 'some';
+};
 
 export const liveCollectors: Collectors = {
   async organisation(g) {
@@ -91,8 +97,27 @@ export const liveCollectors: Collectors = {
         grantControls: [...(gc?.builtInControls ?? []), ...(gc?.termsOfUse?.length ? ['termsOfUse'] : []), ...(gc?.customAuthenticationFactors?.length ? ['custom'] : [])],
         grantOperator: gc?.operator ?? null, authenticationStrength: gc?.authenticationStrength?.displayName ?? (gc?.authenticationStrength ? 'custom' : null),
         narrowed: only(c.locations, 'All') || only(c.platforms, 'all') || !!c.devices?.deviceFilter || !!a.applicationFilter || guests || !!(a.excludeApplications ?? []).length || !!c.insiderRiskLevels,
+        limits: [...(only(c.locations, 'All') ? ['some places'] : []), ...(only(c.platforms, 'all') ? ['some kinds of devices'] : []), ...(c.devices?.deviceFilter ? ['devices that match a filter'] : []), ...(a.applicationFilter ? ['apps that match a filter'] : []), ...(c.insiderRiskLevels ? ['people with an insider risk'] : [])],
+        excludeRoles: u.excludeRoles ?? [], guests: { include: outside(u.includeGuestsOrExternalUsers), exclude: outside(u.excludeGuestsOrExternalUsers) },
       };
     }) };
+  },
+  async policyGroups(g) {
+    const r = await g.list<any>('/identity/conditionalAccess/policies'), found = new Set<string>(r.items.flatMap((p) => [...(p.conditions?.users?.includeGroups ?? []), ...(p.conditions?.users?.excludeGroups ?? [])])); let failed = 0;
+    const data = await mapLimit([...found], 4, async (id): Promise<PolicyGroup> => {
+      let displayName = 'Group without a readable name';
+      try {
+        displayName = (await g.get<any>(`/groups/${id}?$select=id,displayName`)).displayName ?? displayName;
+        const m = await g.list<any>(`/groups/${id}/transitiveMembers/microsoft.graph.user?$select=id&$top=999`);
+        if (!m.complete) failed++;
+        return { id, displayName, memberIds: m.complete ? m.items.map((u) => u.id) : null };
+      } catch (e) {
+        // A deleted group stays in the policy and covers nobody.
+        if (e instanceof GraphError && e.status === 404) return { id, displayName: 'Deleted group', memberIds: [] };
+        failed++; return { id, displayName, memberIds: null };
+      }
+    });
+    return { data, partial: failed ? `Members of ${failed} ${failed === 1 ? 'group' : 'groups'} could not be read` : undefined };
   },
   async securityDefaults(g) { return { data: { isEnabled: !!(await g.get<any>('/policies/identitySecurityDefaultsEnforcementPolicy')).isEnabled } }; },
   async authorizationPolicy(g) {

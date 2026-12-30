@@ -52,6 +52,8 @@ export const PRIVILEGED_ROLES: Record<string, string> = {
   '8ac3fc64-6eca-42ea-9e69-59f4c7b60eb2': 'Hybrid Identity Administrator',
 };
 export const GLOBAL_ADMIN = '62e90394-69f5-4237-9190-012177145e10';
+/** Runs Microsoft Entra Connect. MFA stops it, and then no account is synced any more. */
+export const SYNC_ROLE = 'd29b2b05-8046-44ba-8758-1e26182fcf32', PHONE = new Set(['mobilePhone', 'alternateMobilePhone', 'officePhone', 'sms', 'voice']);
 export const isPrivileged = (roleId: string) => roleId in PRIVILEGED_ROLES;
 
 /** Application permissions that give tenant-wide control or tenant-wide access to content. */

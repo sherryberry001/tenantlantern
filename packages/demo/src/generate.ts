@@ -1,4 +1,4 @@
-import type { Application, AppSignIn, CaPolicy, DatasetKey, Datasets, DirectoryUser, M365Group, MfaRegistration, RoleAssignment, ServicePrincipal, SiteSharing, SiteUsage } from '@lantern/core';
+import type { Application, AppSignIn, CaPolicy, DatasetKey, Datasets, DirectoryUser, M365Group, PolicyGroup, MfaRegistration, RoleAssignment, ServicePrincipal, SiteSharing, SiteUsage } from '@lantern/core';
 import { DATASET_KEYS } from '@lantern/core';
 import { HISTORY_STEPS, type DemoProfile } from './profiles';
 import { rng } from './random';
@@ -104,6 +104,9 @@ export function generateDatasets(p: DemoProfile, now: Date, step = HISTORY_STEPS
     ca('Require MFA for risky sign-ins', ['mfa'], { signInRiskLevels: ['high', 'medium'], state: has('CA-007') ? 'disabled' : 'enabled' }),
   ];
 
+  // People who were let out of MFA for a while, and never put back.
+  const policyGroups: PolicyGroup[] = has('CA-006') ? [{ id: 'c0ffee00-0000-4000-a000-000000000001', displayName: 'MFA exceptions', memberIds: [m(9), ...members.slice(14).filter((u, i) => u.accountEnabled && i % 9 === 2), ...guests.slice(0, 2)].slice(0, past ? 8 : 9).map((u) => u.id) }] : [];
+
   /* Applications */
   const names = ['Invoice Sync', 'HR Data Bridge', 'Backup Connector', 'Ticket Integration', 'Reporting Export', 'Door Access Sync', 'Mail Archive', 'Site Provisioning'];
   const applications: Application[] = [], servicePrincipals: ServicePrincipal[] = [];
@@ -155,7 +158,7 @@ export function generateDatasets(p: DemoProfile, now: Date, step = HISTORY_STEPS
 
   const data: { [K in DatasetKey]: Datasets[K]['data'] } = {
     organisation: { id: p.id, displayName: p.name, domains: [p.domain] },
-    users, mfaRegistration: mfa, roleAssignments: roles, caPolicies: all, securityDefaults: { isEnabled: false },
+    users, mfaRegistration: mfa, roleAssignments: roles, caPolicies: all, policyGroups, securityDefaults: { isEnabled: false },
     authorizationPolicy: {
       allowInvitesFrom: has('ID-006') ? 'everyone' : 'adminsAndGuestInviters',
       guestUserRoleId: has('ID-007') ? '10dae51f-b6af-4016-8d66-8c2a99b929b3' : '2af84b1e-32c8-42b7-82bc-daa82404023b',

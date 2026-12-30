@@ -1,6 +1,7 @@
-import { appReview, daysUntil, HIGH_RISK_APP_PERMISSIONS, isInactive, isPrivileged } from '@lantern/core';
+import { appReview, signInProtection, daysUntil, HIGH_RISK_APP_PERMISSIONS, isInactive, isPrivileged } from '@lantern/core';
 import { PageHeader } from '@lantern/ui';
 import { type Column, DataTable, type Row } from '@/components/data-table';
+import { ProtectionView } from '@/components/protection-view';
 import { AppReviewView } from '@/components/app-review-view';
 import { DataGaps, day, Tabs } from '@/components/shared';
 import { loadTenant, NoAssessment } from '@/server/view';
@@ -36,12 +37,14 @@ export default async function Identity({ params, searchParams }: { params: Promi
   const review = appReview(d, v.now, v.settings.inactiveUserDays), reviewing = sp.view === 'app-review';
   const items = Object.entries(views).map(([k, x]) => ({ key: k, label: x.label, count: x.rows.length }));
   items.splice(items.findIndex((i) => i.key === 'apps') + 1, 0, { key: 'app-review', label: 'App review', count: review?.rows.length ?? 0 });
+  const protection = signInProtection(d), protecting = sp.view === 'protection';
+  items.splice(items.findIndex((i) => i.key === 'access') + 1, 0, { key: 'protection', label: 'Not protected', count: protection ? protection.rows.length - protection.count.Protected : 0 });
   const key = sp.view && Object.hasOwn(views, sp.view) ? sp.view : 'users', view = views[key]!;
   return (
     <>
       <PageHeader title="Identity" lead="Accounts, roles, sign-in protection and applications, as collected in the latest assessment." />
-      <Tabs base={`${v.base}/identity`} current={reviewing ? 'app-review' : key} items={items} />
-      {reviewing ? <><DataGaps a={v.latest.assessment} keys={['servicePrincipals', 'appSignIns', 'applications', 'roleAssignments']} /><AppReviewView review={review} base={v.base} inactiveDays={v.settings.inactiveUserDays} /></> : <>
+      <Tabs base={`${v.base}/identity`} current={protecting ? 'protection' : reviewing ? 'app-review' : key} items={items} />
+      {protecting ? <><DataGaps a={v.latest.assessment} keys={['users', 'caPolicies', 'policyGroups', 'securityDefaults', 'roleAssignments', 'mfaRegistration']} /><ProtectionView protection={protection} base={v.base} /></> : reviewing ? <><DataGaps a={v.latest.assessment} keys={['servicePrincipals', 'appSignIns', 'applications', 'roleAssignments']} /><AppReviewView review={review} base={v.base} inactiveDays={v.settings.inactiveUserDays} /></> : <>
       <DataGaps a={v.latest.assessment} keys={view.keys} />
       {view.rows.length > MAX && <p className="mb-2 text-sm text-ink-2">Showing the first {MAX.toLocaleString('en-US')} of {view.rows.length.toLocaleString('en-US')}.</p>}
       <DataTable key={key + (sp.q ?? '')} name={`identity-${key}`} columns={view.columns} rows={view.rows.slice(0, MAX)} initialQuery={sp.q ?? ''} />

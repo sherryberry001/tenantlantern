@@ -43,6 +43,11 @@ export const DATASETS: Record<DatasetKey, DatasetMeta> = {
     key: 'caPolicies', label: 'Conditional Access policies', endpoint: 'GET /identity/conditionalAccess/policies',
     permissions: ['Policy.Read.All'], tier: 'core', docs: learn('conditionalaccessroot-list-policies'),
   },
+  policyGroups: {
+    key: 'policyGroups', label: 'Groups in Conditional Access policies', endpoint: 'GET /groups/{id}, /groups/{id}/transitiveMembers',
+    permissions: ['Policy.Read.All', 'Directory.Read.All'], tier: 'core', docs: learn('group-list-transitivemembers'),
+    note: 'Only groups that a policy includes or excludes. Lantern needs them to know who a policy applies to.',
+  },
   securityDefaults: {
     key: 'securityDefaults', label: 'Security defaults',
     endpoint: 'GET /policies/identitySecurityDefaultsEnforcementPolicy',
