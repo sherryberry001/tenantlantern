@@ -35,7 +35,7 @@ describe('briefing', () => {
   });
   it('only brings up access changes that matter', () => {
     const c = (priority: 'high' | 'low', who: string) => ({ id: who, priority, what: 'Role given', who, detail: 'Global Administrator', start: null }), b = ask({}, {}, { access: { since: '2026-12-28T09:00:00Z', changes: [c('high', 'Maya'), c('low', 'Leo')], gaps: ['Roles were only partly read.'] } });
-    expect(b.access.map((x) => x.who)).toEqual(['Maya']); expect(b.text).toContain('changed since 28 December 2026'); expect(b.text).not.toContain('Leo'); expect(b.caveats).toContain('Roles were only partly read.');
+    expect(b.access.map((x) => x.who)).toEqual(['Maya']); expect(b.text).toContain('Changes to check, since 28 December 2026'); expect(b.text).not.toContain('Leo'); expect(b.caveats).toContain('Roles were only partly read.');
   });
   it('compares with the assessment closest to the period, and never with itself', () => {
     const at = (d: number, overall: number | null = 50) => ({ assessedAt: new Date(Date.UTC(2026, 11, 29) - d * 86_400_000), scores: { overall } }), l = [at(0), at(1), at(6.7), at(8), at(31)];

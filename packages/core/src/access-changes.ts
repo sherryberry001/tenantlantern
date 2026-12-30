@@ -1,3 +1,4 @@
+import { mailChanges } from './mail-changes';
 import type { AppCredential, CaPolicy, DatasetKey, DatasetMap, Datasets, DirectoryUser, M365Group, RoleAssignment, ServicePrincipal, Severity } from './types';
 
 export interface AccessChange {
@@ -7,13 +8,15 @@ export interface AccessChange {
   what: string; who: string; detail: string;
   /** Set when the object can be opened in the access view. */
   start: string | null;
+  /** Set when another page shows the object. */
+  page?: 'email';
 }
 export interface AccessChanges { changes: AccessChange[]; gaps: string[] }
 
 const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
 const some = (xs: string[]) => xs.slice(0, 4).join(', ') + (xs.length > 4 ? ` and ${xs.length - 4} more` : '');
 const RANK: Record<Severity, number> = { critical: 0, high: 1, medium: 2, low: 3 };
-const LABEL: Partial<Record<DatasetKey, string>> = { users: 'Accounts', roleAssignments: 'Roles', groups: 'Teams and groups', servicePrincipals: 'Application permissions', applications: 'Application credentials', caPolicies: 'Conditional Access policies', mfaRegistration: 'MFA registration' };
+const LABEL: Partial<Record<DatasetKey, string>> = { users: 'Accounts', roleAssignments: 'Roles', groups: 'Teams and groups', servicePrincipals: 'Application permissions', applications: 'Application credentials', caPolicies: 'Conditional Access policies', mfaRegistration: 'MFA registration', mailDomains: 'Email domains' };
 /** Limits of the collector. A partial list shorter than this lacks details, not objects. */
 const FULL_BELOW: Partial<Record<DatasetKey, number>> = { users: 50_000, groups: 1_000 };
 
@@ -131,6 +134,9 @@ export function accessChanges(before: Datasets, after: Datasets): AccessChanges 
 
   const mfa = pair('mfaRegistration');
   if (mfa) { const b = byId(mfa.b); for (const m of mfa.a) if (b.get(m.id)?.isMfaRegistered && !m.isMfaRegistered) add(m.isAdmin ? 'high' : 'medium', 'No longer has MFA', person(m.id)?.displayName ?? m.userPrincipalName, m.isAdmin ? 'Has an administrator role' : m.userPrincipalName, ref(m.id)); }
+
+  const mail = pair('mailDomains');
+  if (mail) for (const m of mailChanges(mail.b, after, mail.canAdd, mail.canRemove)) out.push({ id: String(out.length), ...m, start: null, page: 'email' });
 
   out.sort((x, y) => RANK[x.priority] - RANK[y.priority] || x.what.localeCompare(y.what) || x.who.localeCompare(y.who) || x.detail.localeCompare(y.detail));
   return { changes: out, gaps };

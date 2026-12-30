@@ -80,7 +80,7 @@ function toText(d: BriefingInput, b: Omit<Briefing, 'text'>): string {
   const lines = [`Microsoft 365 security, ${d.tenant}, ${date(d.now.at)}`, '', b.headline, `Security score: ${d.now.score ?? 'not available'}${d.now.score === null ? '' : ' of 100'}${d.before && d.before.score !== null ? ` (was ${d.before.score})` : ''}.`, ''], MAX = 5;
   const list = (title: string, xs: string[]) => { if (xs.length) lines.push(title, ...xs.slice(0, MAX).map((x) => `- ${x}`), ...(xs.length > MAX ? [`- and ${xs.length - MAX} more`] : []), ''); };
   list('Now in place:', b.better.map((x) => x.title)); list('No longer in place:', b.worse.map((x) => `${x.title}. ${x.note}`)); list('Found now, could not be checked before:', b.found.map((x) => `${x.title}. ${x.note}`)); list('Could not be checked this time:', b.lost.map((x) => x.title));
-  list(d.access ? `Access to check, changed since ${date(d.access.since)}:` : '', b.access.map((x) => `${x.what}: ${x.who}, ${x.detail}`));
+  list(d.access ? `Changes to check, since ${date(d.access.since)}:` : '', b.access.map((x) => `${x.what}: ${x.who}, ${x.detail}`));
   if (b.next.length) lines.push('Do this next:', ...b.next.flatMap((x, i) => [`${i + 1}. ${x.title}`, `   ${x.note} ${x.why}`, `   ${x.progress}.`]), '');
   list('Integrations that can stop soon:', (d.stops ?? []).map((x) => `${x.name}: ${x.when}`));
   list('Access that an owner said no to, but is still there:', (d.reviews?.kept ?? []).map((x) => `${x.person} in ${x.space}`)); list('Owners who are late with an access review:', d.reviews?.late ?? []);

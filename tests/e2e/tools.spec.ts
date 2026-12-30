@@ -117,7 +117,7 @@ test('emergency accounts say what is missing and give a query for alerts', async
 test('email domains say what fake mail can do and which records to publish', async ({ page }) => {
   await open(page, `${KESTREL}/findings/EM-003`); await page.getByRole('link', { name: 'What to publish' }).click(); await expect(page).toHaveURL(/\/email$/);
   await expect(page.locator('tbody tr').first()).toContainText('kestreleng-group.example'); const box = page.locator('section').filter({ hasText: 'What to publish' });
-  const [file] = await Promise.all([page.waitForEvent('download'), box.getByRole('button', { name: 'Download' }).click()]); expect(file.suggestedFilename()).toBe('dns-records.txt'); const text = readFileSync(await file.path(), 'utf8'); expect(text).toContain('v=DMARC1; p=reject'); expect(text).toContain('p=quarantine'); expect(text).toContain('v=spf1 include:spf.protection.outlook.com -all');
+  const [file] = await Promise.all([page.waitForEvent('download'), box.getByRole('button', { name: 'Download' }).click()]); expect(file.suggestedFilename()).toBe('dns-records.txt'); const text = readFileSync(await file.path(), 'utf8'); expect(text).toContain('v=DMARC1; p=reject'); expect(text).toContain('p=quarantine'); expect(text).toContain('v=spf1 include:spf.protection.outlook.com include:_spf.newsletter.example -all');
   await open(page, `${BRIGHTWATER}/email`); await expect(page.getByText('Fake mail is stopped for every domain.')).toBeVisible();
 });
 test('owners finds teams without an active owner and suggests someone', async ({ page }) => {
@@ -193,4 +193,8 @@ test('an account can be marked, the advice follows, and a viewer cannot change i
   await become(page, 'Ravi Castellan'); await open(page, url); await expect(page.getByText('Marked as: Emergency account')).toBeVisible(); await expect(pick).toHaveCount(0);
   await become(page, 'Mira Sandoval'); await open(page, `${ALDER}/audit`); await expect(page.getByText(`${name}: Emergency account`).first()).toBeVisible();
   await open(page, url); await pick.selectOption('A person'); await toast(page, 'Saved.'); await page.reload(); await expect(pick).toHaveValue('');
+});
+test('changes tells about a new sender and opens the email domains', async ({ page }) => {
+  await open(page, `${BRIGHTWATER}/graph?view=changes`); await page.getByLabel('Filter by change').selectOption('New sender allowed'); const row = page.locator('tbody tr'); await expect(row).toHaveCount(1); await expect(row).toContainText('include:_spf.newsletter.example');
+  await row.getByRole('link').click(); await expect(page.getByRole('heading', { level: 1, name: 'Email domains' })).toBeVisible();
 });

@@ -64,7 +64,7 @@ describe('worker', () => {
       const w = await workspace(c, 1), s = w.scope(0); if (off) await c.db.update(tenants).set({ settings: { notify: { accessChanges: false } } }).where(eq(tenants.id, s.tenantId));
       await storeAssessment(c.db, s, data(), NOW, 'manual'); await storeAssessment(c.db, s, more(), later(60_000), 'manual');
       const got = (await inTenant(c.db, s, (tx) => tx.select().from(notifications))).filter((n) => n.kind === 'access'); expect(got).toHaveLength(off ? 0 : 1);
-      if (!off) expect(got[0]).toMatchObject({ title: '1 access change to look at', body: 'Role given: New Admin', href: `/t/${s.tenantId}/graph?view=changes` });
+      if (!off) expect(got[0]).toMatchObject({ title: '1 change to look at', body: 'Role given: New Admin', href: `/t/${s.tenantId}/graph?view=changes` });
     }
   });
   it('says what is wrong, tells found from worse, and leaves out what is accepted', async () => {

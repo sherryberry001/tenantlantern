@@ -157,9 +157,10 @@ export function generateDatasets(p: DemoProfile, now: Date, step = HISTORY_STEPS
   const open = has('MO-002');
 
   // One domain for mail, and one that was bought to protect the name.
-  const spare = p.domain.replace('.example', '-group.example'), spf = 'v=spf1 include:spf.protection.outlook.com';
+  const spare = p.domain.replace('.example', '-group.example'), // A newsletter service was let in since the step before.
+    spf = `v=spf1 include:spf.protection.outlook.com${past ? '' : ' include:_spf.newsletter.example'}`;
   const mailDomains: MailDomain[] = [
-    { domain: p.domain, mx: [`${p.domain.replace('.', '-')}.mail.protection.outlook.com`], spf: [has('EM-001') ? `${spf} ?all` : `${spf} -all`], spfLookups: 2, dmarc: has('EM-003') ? { record: `v=DMARC1; p=none; rua=mailto:dmarc@${p.domain}`, on: p.domain } : { record: 'v=DMARC1; p=reject', on: p.domain }, dkim: has('EM-002') ? [] : ['selector1', 'selector2'] },
+    { domain: p.domain, mx: [`${p.domain.replace('.', '-')}.mail.protection.outlook.com`], spf: [has('EM-001') ? `${spf} ?all` : `${spf} -all`], spfLookups: past ? 2 : 3, dmarc: has('EM-003') ? { record: `v=DMARC1; p=none; rua=mailto:dmarc@${p.domain}`, on: p.domain } : { record: 'v=DMARC1; p=reject', on: p.domain }, dkim: has('EM-002') ? [] : ['selector1', 'selector2'] },
     { domain: spare, mx: [], spf: has('EM-001') ? [] : ['v=spf1 -all'], spfLookups: 0, dmarc: has('EM-003') ? null : { record: 'v=DMARC1; p=reject', on: spare }, dkim: [] },
   ];
 
