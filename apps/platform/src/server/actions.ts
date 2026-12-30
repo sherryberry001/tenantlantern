@@ -1,5 +1,5 @@
 'use server';
-import { CONTROL_BY_ID, ownerReview, TIERS, type PermissionTier } from '@lantern/core';
+import { CONTROL_BY_ID, ownerReview, TIERS, type PermissionTier, WHAT_IFS } from '@lantern/core';
 import { and, eq, isNull, lt, sql } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
@@ -83,19 +83,35 @@ export async function changeStatus(tenantId: string, controlId: string, to: Work
     await audit(tx, entry(c, `remediation.${to}`, controlId));
   });
 }
-export async function planWork(tenantId: string, controlId: string, input: { assigneeId: string; dueDate: string }): Promise<Result> {
+interface Planned { assigneeId: string; dueDate: string }
+/** Owner and date of one task. Gives false when it already says the same, so that saving twice leaves no extra trace. */
+async function plan(tx: Tx, c: TenantContext, controlId: string, input: Planned, from = ''): Promise<boolean> {
+  const due = input.dueDate ? Day.parse(input.dueDate) : null;
+  let name = 'nobody', assigneeId: string | null = null;
+  if (input.assigneeId) {
+    const [u] = await tx.select({ id: users.id, name: users.name }).from(users).innerJoin(tenantAccess, and(eq(tenantAccess.userId, users.id), eq(tenantAccess.tenantId, c.tenant.id))).where(eq(users.id, z.uuid().parse(input.assigneeId)));
+    if (!u) throw new Refused('That person has no access to this tenant.');
+    name = u.name; assigneeId = u.id;
+  }
+  const w = await item(tx, c.tenant.id, controlId); if (w.assigneeId === assigneeId && w.dueDate === due) return false;
+  await tx.update(remediation).set({ assigneeId, dueDate: due, updatedAt: new Date() }).where(eq(remediation.id, w.id));
+  await event(tx, c, controlId, 'plan', `Assigned to ${name}${due ? `, due ${due}` : ''}.${from}`);
+  await audit(tx, entry(c, 'remediation.planned', controlId)); return true;
+}
+export async function planWork(tenantId: string, controlId: string, input: Planned): Promise<Result> {
+  return act(tenantId, 'analyst', async (tx, c) => { await plan(tx, c, controlId, input); });
+}
+/** Owners and dates for the steps of a change plan, all or none of them. */
+export async function planSteps(tenantId: string, steps: (Planned & { controlId: string; step: number })[]): Promise<Result> {
   return act(tenantId, 'analyst', async (tx, c) => {
-    const due = input.dueDate ? Day.parse(input.dueDate) : null;
-    let name = 'nobody', assigneeId: string | null = null;
-    if (input.assigneeId) {
-      const [u] = await tx.select({ id: users.id, name: users.name }).from(users).innerJoin(tenantAccess, and(eq(tenantAccess.userId, users.id), eq(tenantAccess.tenantId, c.tenant.id))).where(eq(users.id, z.uuid().parse(input.assigneeId)));
-      if (!u) throw new Refused('That person has no access to this tenant.');
-      name = u.name; assigneeId = u.id;
+    const list = z.array(z.object({ step: z.int().min(1).max(99), controlId: z.string().refine(isControl, 'Unknown control.'), assigneeId: z.string(), dueDate: z.string() })).max(Object.keys(WHAT_IFS).length).parse(steps); let saved = 0;
+    const now = new Map((await tx.select().from(remediation)).map((w) => [w.controlId, w]));
+    for (const s of list) {
+      const w = now.get(s.controlId); if ((w?.assigneeId ?? '') === s.assigneeId && (w?.dueDate ?? '') === s.dueDate) continue;
+      if (s.dueDate && s.dueDate !== w?.dueDate && s.dueDate < today()) throw new Refused(`Step ${s.step} has a date that has passed.`);
+      if (await plan(tx, c, s.controlId, s, ` Step ${s.step} in a change plan.`)) saved++;
     }
-    const w = await item(tx, c.tenant.id, controlId);
-    await tx.update(remediation).set({ assigneeId, dueDate: due, updatedAt: new Date() }).where(eq(remediation.id, w.id));
-    await event(tx, c, controlId, 'plan', `Assigned to ${name}${due ? `, due ${due}` : ''}.`);
-    await audit(tx, entry(c, 'remediation.planned', controlId));
+    if (!saved) throw new Refused('Nothing to save. Choose an owner or a date first.');
   });
 }
 export async function addNote(tenantId: string, controlId: string, body: string): Promise<Result> {

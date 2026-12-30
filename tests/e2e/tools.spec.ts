@@ -84,6 +84,11 @@ test('several changes together give a plan to choose from and save', async ({ pa
   await open(page, `${KESTREL}/what-if`); await page.getByRole('link', { name: 'See the plan' }).click(); const steps = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Steps' }) }).locator('ol > li'); await expect(steps.first()).toBeVisible(); const all = await steps.count(); expect(all).toBeGreaterThan(2);
   await page.getByLabel('Make public groups private').uncheck(); await page.getByRole('button', { name: 'Work out' }).click(); await expect(page).toHaveURL(/chosen=1/); await expect(steps).toHaveCount(all - 1);
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download' }).click()]), text = readFileSync(await file.path(), 'utf8'); expect(text).toContain('Change plan, Kestrel Engineering'); expect(text).not.toContain('Make public groups private');
+  const tasks = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Make it happen' }) }); await tasks.getByRole('button', { name: 'Save tasks' }).click(); await toast(page, 'Nothing to save. Choose an owner or a date first.');
+  await tasks.getByLabel('Same owner for all').selectOption({ label: 'Tess Lindgren' }); await tasks.getByLabel('Due date of step 1').fill('2020-01-01'); await tasks.getByRole('button', { name: 'Save tasks' }).click(); await toast(page, 'Step 1 has a date that has passed.');
+  await tasks.getByLabel('Due date of step 1').fill('2031-03-01'); await tasks.getByRole('button', { name: 'Save tasks' }).click(); await toast(page, 'Tasks saved.'); await page.reload(); await expect(tasks.getByLabel('Due date of step 1')).toHaveValue('2031-03-01');
+  await tasks.locator('li').first().getByRole('link').click(); await expect(page.getByText(/^Assigned to Tess Lindgren, due 2031-03-01\. Step 1 in a change plan\.$/)).toHaveCount(1);
+  await open(page, `${KESTREL}/remediation`); await page.getByLabel('Filter by owner').selectOption('Tess Lindgren'); await expect(page.locator('tbody tr')).toHaveCount(all); // the steps, and one task the demo starts with
   await open(page, `${KESTREL}/what-if?view=plan&chosen=1`); await expect(page.getByText('Choose at least one change.')).toBeVisible();
 });
 test('the briefing says what changed and what to do next, and can be sent', async ({ page }) => {

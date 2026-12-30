@@ -4,6 +4,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- Give each step of a change plan an owner and a date. They become tasks in Remediation, and the task says which step it is
+
+### Changed
+
+- Several together in What if starts without the changes you have accepted or marked as not relevant. You can still choose them
+- Saving a plan that says the same as before leaves no extra line in the activity and the audit log
+
 ## [0.19.0] - 2026-12-30
 
 ### Added
