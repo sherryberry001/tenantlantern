@@ -11,6 +11,7 @@ export * from './access-person';
 export * from './access-review';
 export * from './review-status';
 export * from './unused-access';
+export * from './app-review';
 export * from './takeover';
 export * from './account-plan';
 export * from './xlsx';

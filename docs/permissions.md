@@ -17,7 +17,7 @@ Leave a permission out and the controls that need it show as Unknown. They never
 | Permission | Tier | Used for |
 |---|---|---|
 | `Application.Read.All` | Core | App registrations, Enterprise applications and granted permissions |
-| `AuditLog.Read.All` | Core | Users and sign-in activity, Authentication method registration |
+| `AuditLog.Read.All` | Core | Users and sign-in activity, Authentication method registration, Application sign-in activity |
 | `Directory.Read.All` | Core | Enterprise applications and granted permissions, Microsoft 365 groups |
 | `LicenseAssignment.Read.All` | Core | Subscriptions |
 | `Organization.Read.All` | Core | Organisation |
@@ -44,6 +44,7 @@ Leave a permission out and the controls that need it show as Unknown. They never
 | Authorization policy | `GET /policies/authorizationPolicy` | `Policy.Read.All` | None |
 | App registrations | `GET /applications` | `Application.Read.All` | None |
 | Enterprise applications and granted permissions | `GET /servicePrincipals, /servicePrincipals/{id}/appRoleAssignments, /oauth2PermissionGrants` | `Application.Read.All`, `Directory.Read.All` | None |
+| Application sign-in activity | `GET /beta/reports/servicePrincipalSignInActivities` | `AuditLog.Read.All` | None |
 | Risky users | `GET /identityProtection/riskyUsers` | `IdentityRiskyUser.Read.All` | Entra ID P2 |
 | Subscriptions | `GET /subscribedSkus` | `LicenseAssignment.Read.All` | None |
 | SharePoint tenant settings | `GET /admin/sharepoint/settings` | `SharePointTenantSettings.Read.All` | None |
@@ -58,6 +59,7 @@ Leave a permission out and the controls that need it show as Unknown. They never
 - **Authentication method registration.** Microsoft does not report disabled users here.
 - **Directory role assignments.** Active assignments only. PIM-eligible assignments are not included.
 - **App registrations.** Credential metadata only. Secret values are never returned by Microsoft Graph.
+- **Application sign-in activity.** Microsoft only offers this as a beta, so it can change without notice, and it is not available in the US Government and China clouds. A date can come from a sign-in that did not succeed. No score depends on it.
 - **SharePoint site usage report.** If the tenant hides names in usage reports, site names and owners are anonymised and this is reported as partial. Microsoft can also leave out the site addresses. Lantern then shows the start of the site ID and the owner.
 - **Microsoft 365 groups.** Lantern stores who owns and belongs to each group, so that it can show who reaches what. Groups with more than 5 000 members keep their counts only.
 - **Sharing links in document libraries.** Sites.Read.All also allows an app to read file content. Lantern only requests item names and sharing metadata, but the permission itself is broad, so this tier is off by default. Only the top level of the default library is scanned.

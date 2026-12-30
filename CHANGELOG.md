@@ -4,6 +4,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- App review, under Identity: every app from others than Microsoft that can reach a lot, in plain words, when it last signed in and what to do about it. The safest to remove come first, with a script that turns off sign-in and deletes nothing
+- New data source for this: the sign-in dates of apps. It uses a permission Lantern already has. Microsoft only offers it as a beta, and no score depends on it
+
 ## [0.22.0] - 2026-12-30
 
 ### Added

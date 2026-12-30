@@ -112,6 +112,16 @@ export interface ServicePrincipal {
   /** Delegated scopes consented for every user. */
   tenantWideScopes: string[];
 }
+/** The latest recorded sign-ins of one application. A date does not prove that the sign-in succeeded. */
+export interface AppSignIn {
+  appId: string;
+  /** Any use at all, also when other apps sign in to this one. */
+  last: string | null;
+  /** The app signed in by itself, with application permissions. */
+  asApp: string | null;
+  /** The app signed in for a user, with delegated permissions. */
+  forUser: string | null;
+}
 export interface RiskyUser {
   id: string;
   userPrincipalName: string;
@@ -201,6 +211,8 @@ export interface DatasetMap {
   authorizationPolicy: AuthorizationPolicy;
   applications: Application[];
   servicePrincipals: ServicePrincipal[];
+  /** Missing in assessments older than 0.23. */
+  appSignIns: AppSignIn[];
   riskyUsers: RiskyUser[];
   skus: Sku[];
   sharepointSettings: SharePointSettings;

@@ -98,6 +98,13 @@ test('the briefing says what changed and what to do next, and can be sent', asyn
   await page.getByRole('link', { name: 'Quarter' }).click(); await expect(page).toHaveURL(/days=90/); await expect(page.getByRole('link', { name: 'Quarter' })).toHaveAttribute('aria-current', 'true');
   await page.getByRole('link', { name: 'Who is affected' }).click(); await expect(page).toHaveURL(/what-if\?change=/);
 });
+test('app review shows what is used and gives a script that only turns off', async ({ page }) => {
+  await open(page, `${ALDER}/findings/APP-004`); await page.getByRole('link', { name: 'Which are used' }).click(); await expect(page).toHaveURL(/view=app-review/);
+  await expect(page.getByRole('columnheader', { name: 'What to do' })).toBeVisible(); await expect(page.locator('tbody tr').first()).toContainText('Looks unused');
+  const [file] = await Promise.all([page.waitForEvent('download'), page.locator('section').filter({ hasText: 'Where to start' }).getByRole('button', { name: 'Download' }).click()]); expect(file.suggestedFilename()).toBe('turn-off-unused-apps.ps1');
+  const code = readFileSync(await file.path(), 'utf8'); expect(code).toContain('-AccountEnabled:$false'); expect(code).not.toContain('Remove-Mg');
+  await page.locator('tbody tr').first().getByRole('link').first().click(); await expect(page).toHaveURL(/view=access&from=app/);
+});
 test('unused access shows what to settle first and gives a script to review', async ({ page }) => {
   await open(page, `${KESTREL}/graph?view=unused`); await expect(page.getByRole('columnheader', { name: 'Settle first' })).toBeVisible(); expect(await page.locator('tbody tr').count()).toBeGreaterThan(0);
   const [file] = await Promise.all([page.waitForEvent('download'), page.locator('section').filter({ hasText: 'Where to start' }).getByRole('button', { name: 'Download' }).click()]); expect(file.suggestedFilename()).toBe('remove-unused-access.ps1'); expect(readFileSync(await file.path(), 'utf8')).toContain('SupportsShouldProcess');

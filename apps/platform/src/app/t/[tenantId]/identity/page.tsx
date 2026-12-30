@@ -1,6 +1,7 @@
-import { daysUntil, HIGH_RISK_APP_PERMISSIONS, isInactive, isPrivileged } from '@lantern/core';
+import { appReview, daysUntil, HIGH_RISK_APP_PERMISSIONS, isInactive, isPrivileged } from '@lantern/core';
 import { PageHeader } from '@lantern/ui';
 import { type Column, DataTable, type Row } from '@/components/data-table';
+import { AppReviewView } from '@/components/app-review-view';
 import { DataGaps, day, Tabs } from '@/components/shared';
 import { loadTenant, NoAssessment } from '@/server/view';
 import type { DatasetKey } from '@lantern/core';
@@ -32,14 +33,19 @@ export default async function Identity({ params, searchParams }: { params: Promi
     credentials: { label: 'Credentials', keys: ['applications'], columns: [{ key: 'name', label: 'Application' }, { key: 'type', label: 'Type', filter: true }, { key: 'state', label: 'State', kind: 'pill', filter: true, tones: { Expired: 'critical', 'Expires soon': 'high', Valid: 'good' } }, { key: 'expires', label: 'Expires', kind: 'date' }, { key: 'days', label: 'Days left', kind: 'number' }, { key: 'owners', label: 'Owners', kind: 'number' }], rows: regs.flatMap((a) => a.credentials.map((c) => { const n = daysUntil(c.endDateTime, v.now); return { id: c.keyId, cells: { name: a.displayName, type: c.type, state: n < 0 ? 'Expired' : n <= v.settings.credentialWarningDays ? 'Expires soon' : 'Valid', expires: day(c.endDateTime), days: n, owners: a.ownerCount } }; })) },
     risky: { label: 'Risky users', keys: ['riskyUsers'], columns: [{ key: 'name', label: 'Account' }, { key: 'level', label: 'Risk', kind: 'pill', filter: true, tones: { high: 'critical', medium: 'medium' } }, { key: 'state', label: 'State', filter: true }, { key: 'at', label: 'Updated', kind: 'date' }], rows: (d.riskyUsers.data ?? []).map((r) => ({ id: r.id, cells: { name: r.userPrincipalName, level: r.riskLevel, state: r.riskState, at: day(r.riskLastUpdated) } })) },
   };
+  const review = appReview(d, v.now, v.settings.inactiveUserDays), reviewing = sp.view === 'app-review';
+  const items = Object.entries(views).map(([k, x]) => ({ key: k, label: x.label, count: x.rows.length }));
+  items.splice(items.findIndex((i) => i.key === 'apps') + 1, 0, { key: 'app-review', label: 'App review', count: review?.rows.length ?? 0 });
   const key = sp.view && Object.hasOwn(views, sp.view) ? sp.view : 'users', view = views[key]!;
   return (
     <>
       <PageHeader title="Identity" lead="Accounts, roles, sign-in protection and applications, as collected in the latest assessment." />
-      <Tabs base={`${v.base}/identity`} current={key} items={Object.entries(views).map(([k, x]) => ({ key: k, label: x.label, count: x.rows.length }))} />
+      <Tabs base={`${v.base}/identity`} current={reviewing ? 'app-review' : key} items={items} />
+      {reviewing ? <><DataGaps a={v.latest.assessment} keys={['servicePrincipals', 'appSignIns', 'applications', 'roleAssignments']} /><AppReviewView review={review} base={v.base} inactiveDays={v.settings.inactiveUserDays} /></> : <>
       <DataGaps a={v.latest.assessment} keys={view.keys} />
       {view.rows.length > MAX && <p className="mb-2 text-sm text-ink-2">Showing the first {MAX.toLocaleString('en-US')} of {view.rows.length.toLocaleString('en-US')}.</p>}
       <DataTable key={key + (sp.q ?? '')} name={`identity-${key}`} columns={view.columns} rows={view.rows.slice(0, MAX)} initialQuery={sp.q ?? ''} />
+      </>}
     </>
   );
 }

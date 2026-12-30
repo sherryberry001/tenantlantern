@@ -119,6 +119,15 @@ export const liveCollectors: Collectors = {
     for (const o of (await g.list<any>("/oauth2PermissionGrants?$filter=consentType eq 'AllPrincipals'")).items) scopes.set(o.clientId, [...(scopes.get(o.clientId) ?? []), ...String(o.scope ?? '').split(' ').filter(Boolean)]);
     return { partial: limited(r.complete, '50 000 applications'), data: r.items.map((s): ServicePrincipal => ({ id: s.id, appId: s.appId, displayName: s.displayName, publisher: s.verifiedPublisher?.displayName ?? s.publisherName ?? null, verifiedPublisher: !!s.verifiedPublisher?.verifiedPublisherId, microsoftFirstParty: MICROSOFT_TENANTS.has(s.appOwnerOrganizationId), accountEnabled: !!s.accountEnabled, applicationPermissions: [...new Set(granted.get(s.id) ?? [])], tenantWideScopes: [...new Set(scopes.get(s.id) ?? [])] })) };
   },
+  async appSignIns(g) {
+    // Only in beta. The client accepts a full address on the same host.
+    const r = await g.list<any>('https://graph.microsoft.com/beta/reports/servicePrincipalSignInActivities');
+    const at = (x: any): string | null => x?.lastSignInDateTime ?? null;
+    return { partial: limited(r.complete, '50 000 applications'), data: r.items.filter((a) => a.appId).map((a) => {
+      const asApp = at(a.applicationAuthenticationClientSignInActivity), forUser = at(a.delegatedClientSignInActivity);
+      return { appId: a.appId, asApp, forUser, last: latest(at(a.lastSignInActivity), asApp, forUser, at(a.applicationAuthenticationResourceSignInActivity), at(a.delegatedResourceSignInActivity)) };
+    }) };
+  },
   async riskyUsers(g) {
     const r = await g.list<any>('/identityProtection/riskyUsers?$top=500');
     return { partial: limited(r.complete, '50 000 users'), data: r.items.map((u) => ({ id: u.id, userPrincipalName: u.userPrincipalName, riskLevel: u.riskLevel, riskState: u.riskState, riskLastUpdated: u.riskLastUpdatedDateTime })) };

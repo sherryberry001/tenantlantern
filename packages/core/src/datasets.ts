@@ -63,6 +63,12 @@ export const DATASETS: Record<DatasetKey, DatasetMeta> = {
     permissions: ['Application.Read.All', 'Directory.Read.All'], tier: 'core',
     docs: learn('serviceprincipal-list-approleassignments'),
   },
+  appSignIns: {
+    key: 'appSignIns', label: 'Application sign-in activity', endpoint: 'GET /beta/reports/servicePrincipalSignInActivities',
+    permissions: ['AuditLog.Read.All'], tier: 'core',
+    docs: 'https://learn.microsoft.com/en-us/graph/api/reportroot-list-serviceprincipalsigninactivities?view=graph-rest-beta',
+    note: 'Microsoft only offers this as a beta, so it can change without notice, and it is not available in the US Government and China clouds. A date can come from a sign-in that did not succeed. No score depends on it.',
+  },
   riskyUsers: {
     key: 'riskyUsers', label: 'Risky users', endpoint: 'GET /identityProtection/riskyUsers',
     permissions: ['IdentityRiskyUser.Read.All'], licence: 'Entra ID P2', tier: 'risk', docs: learn('riskyuser-list'),

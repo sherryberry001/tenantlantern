@@ -243,6 +243,31 @@ foreach ($row in $remove) {
 if ($failed) { Write-Warning "$failed failed. Groups with a membership rule must be changed in the rule, and synced groups in your local Active Directory." }`);
 }
 
+/** Turns off sign-in for apps that look unused. Nothing is deleted. Only GUIDs reach the code. */
+export function turnOffAppsScript(ids: string[]): string | null {
+  const safe = ids.filter((id) => GUID.test(id)); if (!safe.length) return null;
+  const permissions = ['Application.ReadWrite.All'];
+  return scriptCode({ title: 'Turn off apps that look unused', kind: 'change', modules: ['Microsoft.Graph.Applications'], permissions, impact: 'The apps below cannot sign in any more, and nobody can sign in to them. Access they already have can work until it expires. Nothing is deleted.', rollback: 'Run Update-MgServicePrincipal -ServicePrincipalId <id> -AccountEnabled:$true. The script prints every ID.' }, `${param}${connect(permissions)}
+# Delete the lines you do not want to change.
+$apps = @(
+${safe.map((id) => `    '${id}'`).join('\n')}
+)
+$failed = 0
+foreach ($id in $apps) {
+    try {
+        $app = Get-MgServicePrincipal -ServicePrincipalId $id -Property Id, DisplayName, AccountEnabled
+        if (-not $app.AccountEnabled) { Write-Host "$($app.DisplayName) is already off."; continue }
+        if (-not $PSCmdlet.ShouldProcess("$($app.DisplayName) ($id)", 'Turn off sign-in')) { continue }
+        Update-MgServicePrincipal -ServicePrincipalId $id -AccountEnabled:$false
+        Write-Host "Turned off $($app.DisplayName) ($id)"
+    } catch {
+        $failed++
+        Write-Warning "App $id was not turned off: $($_.Exception.Message)"
+    }
+}
+if ($failed) { Write-Warning "$failed failed." }`);
+}
+
 export interface AccountScript { user: string; turnOff: boolean; roles: string[]; groups: { group: string; owner: boolean; member: boolean }[]; /** Also lists what a stranger can have added. */ inspect: boolean }
 /** Closes one account. Only GUIDs reach the code. Every step runs on its own, so one failure does not stop the rest. */
 export function accountScript(a: AccountScript): string | null {

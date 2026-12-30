@@ -1,4 +1,4 @@
-import type { Application, CaPolicy, DatasetKey, Datasets, DirectoryUser, M365Group, MfaRegistration, RoleAssignment, ServicePrincipal, SiteSharing, SiteUsage } from '@lantern/core';
+import type { Application, AppSignIn, CaPolicy, DatasetKey, Datasets, DirectoryUser, M365Group, MfaRegistration, RoleAssignment, ServicePrincipal, SiteSharing, SiteUsage } from '@lantern/core';
 import { DATASET_KEYS } from '@lantern/core';
 import { HISTORY_STEPS, type DemoProfile } from './profiles';
 import { rng } from './random';
@@ -116,6 +116,12 @@ export function generateDatasets(p: DemoProfile, now: Date, step = HISTORY_STEPS
   });
   for (const [displayName, scope] of [['Quill Meeting Notes', 'Mail.Read'], ['SwiftSign', 'Files.ReadWrite.All'], ['Planline', 'Calendars.Read']] as const)
     servicePrincipals.push({ id: r.uuid(), appId: r.uuid(), displayName, publisher: `${displayName} Ltd`, verifiedPublisher: displayName === 'SwiftSign', microsoftFirstParty: false, accountEnabled: true, applicationPermissions: [], tenantWideScopes: ['User.Read', ...(scope.startsWith('Cal') || has('APP-007') ? [scope] : [])] });
+  // Days since the last sign-in by the app itself and for a user. No random numbers, so nothing else moves.
+  const seen: [number | null, number | null][] = [[0, null], [1, null], [410, null], [2, 4], [0, null], [1, null], [null, null], [null, 3], [null, 5], [null, 260], [null, 1]];
+  const appSignIns: AppSignIn[] = servicePrincipals.flatMap((s, i) => {
+    const [a = null, u = null] = seen[i] ?? []; if (a === null && u === null) return [];
+    return [{ appId: s.appId, asApp: a === null ? null : at(a), forUser: u === null ? null : at(u), last: at(Math.min(a ?? Infinity, u ?? Infinity)) }];
+  });
   if (has('PA-005')) give({ id: servicePrincipals[7]!.id, displayName: servicePrincipals[7]!.displayName }, ROLE.app, 'servicePrincipal');
 
   /* Collaboration */
@@ -156,7 +162,7 @@ export function generateDatasets(p: DemoProfile, now: Date, step = HISTORY_STEPS
       allowedToCreateApps: has('APP-002'),
       permissionGrantPolicies: [has('APP-001') ? 'ManagePermissionGrantsForSelf.microsoft-user-default-legacy' : 'ManagePermissionGrantsForSelf.microsoft-user-default-low'],
     },
-    applications, servicePrincipals, riskyUsers, skus,
+    applications, servicePrincipals, appSignIns, riskyUsers, skus,
     sharepointSettings: { sharingCapability: has('SP-001') ? 'externalUserAndGuestSharing' : 'externalUserSharingOnly', isResharingByExternalUsersEnabled: has('SP-002'), sharingDomainRestrictionMode: has('SP-003') ? 'none' : 'allowList', isLegacyAuthProtocolsEnabled: has('SP-004'), idleSignOutEnabled: !has('SP-011') },
     siteUsage, groups, siteSharing,
     secureScore: [{ date: at(1), currentScore: has('MO-001') ? Math.min(pts, 130) : Math.max(pts, 160), maxScore: max, comparativeAverage: 52 }],
