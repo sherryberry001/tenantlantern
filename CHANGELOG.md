@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-30
+
 ### Added
 
 - Give each step of a change plan an owner and a date. They become tasks in Remediation, and the task says which step it is

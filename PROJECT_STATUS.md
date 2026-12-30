@@ -1,6 +1,6 @@
 # Project status
 
-Last updated 29 December 2026. Version 0.19.0. Released as a public preview.
+Last updated 29 December 2026. Version 0.20.0. Released as a public preview.
 
 ## Implemented and tested
 
@@ -47,7 +47,7 @@ See [ROADMAP.md](ROADMAP.md).
 
 ## Test results, 29 December 2026
 
-Run in the working copy before 0.19.0. The website review is from before 0.6.0.
+Run in the working copy before 0.20.0. The website review is from before 0.6.0.
 
 | Check | Result |
 |---|---|
