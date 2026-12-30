@@ -30,6 +30,19 @@ export interface PolicyRow {
 }
 export interface PolicyReview { rows: PolicyRow[]; gaps: string[] }
 
+/** What the policy asks for, such as "MFA or a compliant device". null when it asks for nothing or blocks. */
+export function policyAsks(p: CaPolicy): string | null {
+  if (p.grantControls.includes('block')) return null;
+  const grants = [...(p.authenticationStrength ? [p.authenticationStrength === 'custom' ? 'MFA of a kind you have chosen' : `MFA of the kind "${p.authenticationStrength}"`] : []), ...p.grantControls.filter((g) => !(g === 'mfa' && p.authenticationStrength)).map((g) => GRANT[g] ?? g)];
+  return grants.length ? join(grants, p.grantOperator === 'OR' ? 'or' : 'and') : null;
+}
+/** When the policy applies, to follow after "only". Empty means always. */
+export function policyOnly(p: CaPolicy): string {
+  return join([
+    ...(p.clientAppTypes.length && !p.clientAppTypes.includes('all') && p.clientAppTypes.length < 4 ? [`from ${join(p.clientAppTypes.map((c) => CLIENT[c] ?? c))}`] : []), ...(p.transferMethods.length ? [`with ${join(p.transferMethods.map((t) => FLOW[t] ?? t))}`] : []),
+    ...(p.signInRiskLevels.length ? [`when the sign-in risk is ${join(p.signInRiskLevels, 'or')}`] : []), ...(p.userRiskLevels.length ? [`when the user risk is ${join(p.userRiskLevels, 'or')}`] : []), ...(p.limits?.map((l) => `for ${l}`) ?? []),
+  ]);
+}
 function describe(d: Datasets, p: CaPolicy): string {
   const users = new Map((read(d, 'users') ?? []).map((u) => [u.id, u.displayName])), groups = new Map([...(read(d, 'groups') ?? []), ...(read(d, 'policyGroups') ?? [])].map((g) => [g.id, g.displayName]));
   const roles = new Map([...Object.entries(PRIVILEGED_ROLES), ...Object.entries(OTHER_ROLES), ...(read(d, 'roleAssignments') ?? []).map((r) => [r.roleId, r.roleName] as const)]), apps = new Map((read(d, 'servicePrincipals') ?? []).map((s) => [s.appId, s.displayName]));
@@ -40,15 +53,12 @@ function describe(d: Datasets, p: CaPolicy): string {
     ...(g.length ? [`the ${g.length === 1 ? 'group' : 'groups'} ${join(named(g, groups, 'group'))}`] : []), ...(r.length ? [`people with the ${r.length === 1 ? 'role' : 'roles'} ${join(named(r, roles, 'role'))}`] : []),
   ];
   const where = (xs: string[]) => join([...xs.filter((x) => APP[x]).map((x) => APP[x]!), ...named(xs.filter((x) => !APP[x]), apps, 'app')]);
-  const grants = [...(p.authenticationStrength ? [p.authenticationStrength === 'custom' ? 'MFA of a kind you have chosen' : `MFA of the kind "${p.authenticationStrength}"`] : []), ...p.grantControls.filter((g) => !(g === 'mfa' && p.authenticationStrength)).map((g) => GRANT[g] ?? g)];
-  const session = p.session?.length ? join(p.session) : '', action = p.grantControls.includes('block') ? 'Blocks sign-in' : grants.length ? `Asks for ${join(grants, p.grantOperator === 'OR' ? 'or' : 'and')}` : session ? 'Limits the session' : 'Asks for nothing';
+  const asks = policyAsks(p);
+  const session = p.session?.length ? join(p.session) : '', action = p.grantControls.includes('block') ? 'Blocks sign-in' : asks ? `Asks for ${asks}` : session ? 'Limits the session' : 'Asks for nothing';
   const inside = coversAllUsers(p) ? 'everyone' : join(who(p.includeUsers, p.includeGroups, p.includeRoles, p.guests?.include)) || (p.guests === undefined && p.narrowed ? 'guests or others that were not read' : 'nobody'), outside = join(who(p.excludeUsers, p.excludeGroups, p.excludeRoles ?? [], p.guests?.exclude));
   const place = p.includeApps.includes('All') ? 'in every app' : p.includeApps.includes('None') ? 'in no app' : p.includeApps.length ? `in ${where(p.includeApps)}` : 'for an action or a context that Lantern does not read';
-  const only = [
-    ...(p.clientAppTypes.length && !p.clientAppTypes.includes('all') && p.clientAppTypes.length < 4 ? [`from ${join(p.clientAppTypes.map((c) => CLIENT[c] ?? c))}`] : []), ...(p.transferMethods.length ? [`with ${join(p.transferMethods.map((t) => FLOW[t] ?? t))}`] : []),
-    ...(p.signInRiskLevels.length ? [`when the sign-in risk is ${join(p.signInRiskLevels, 'or')}`] : []), ...(p.userRiskLevels.length ? [`when the user risk is ${join(p.userRiskLevels, 'or')}`] : []), ...(p.limits?.map((l) => `for ${l}`) ?? []),
-  ];
-  return [`${action} for ${inside}${outside ? `, except ${outside}` : ''}, ${place}${p.excludeApps.length ? `, but not in ${where(p.excludeApps)}` : ''}`, only.length ? `Only ${join(only)}` : '', session ? `Session: ${session}` : ''].filter(Boolean).join('. ') + '.';
+  const only = policyOnly(p);
+  return [`${action} for ${inside}${outside ? `, except ${outside}` : ''}, ${place}${p.excludeApps.length ? `, but not in ${where(p.excludeApps)}` : ''}`, only ? `Only ${only}` : '', session ? `Session: ${session}` : ''].filter(Boolean).join('. ') + '.';
 }
 
 const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));

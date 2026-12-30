@@ -4,6 +4,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- Signing in, on every person under Access: what happens when the person signs in from a browser, from Office apps, to the admin portals, from an old mail program, or with a code typed on another device. Blocked, asked for more, or let in with only a password
+- For each Conditional Access policy, whether it applies to the person and why not. An exception by name, through a group or through a role is shown first
+- A warning when a policy asks for MFA that the person has not registered, or for a phishing-resistant method that Lantern cannot find
+
+### Changed
+
+- The names under Not protected now open Signing in, which explains the reason
+
 ## [0.30.0] - 2026-12-30
 
 ### Added

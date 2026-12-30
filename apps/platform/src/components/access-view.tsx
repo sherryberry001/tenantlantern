@@ -6,6 +6,7 @@ import { AccessMap } from './access-map';
 import { AccountKindPicker } from './account-kind';
 import { DataTable } from './data-table';
 import { PlanTools } from './plan-tools';
+import { SigningIn } from './signing-in';
 
 const TYPES: [AccessStart, string][] = [['user', 'People'], ['guest', 'Guests'], ['group', 'Teams and groups'], ['role', 'Roles'], ['app', 'Applications']];
 const ASK: Record<AccessStart, string> = { user: 'What this person reaches', guest: 'What this guest reaches', group: 'Who reaches this', role: 'Who has this role', app: 'What this application reaches' };
@@ -13,7 +14,7 @@ const LIMIT = 50, MAX_ROWS = 5000;
 
 export function AccessView({ tenantId, canEdit, datasets, base, type, q, from, show, other, now, inactiveDays }: { tenantId: string; canEdit: boolean; datasets: Datasets; now: Date; inactiveDays: number; base: string; type?: string; q?: string; from?: string; show?: string; other?: string }) {
   const all = accessObjects(datasets), view = from ? accessOf(datasets, from) : null, kind = TYPES.find(([k]) => k === type)?.[0] ?? view?.start.type ?? 'user';
-  const isPerson = view?.start.type === 'user' || view?.start.type === 'guest', mode = isPerson && (show === 'leave' || show === 'compare' || show === 'taken') ? show : undefined, comparing = mode === 'compare';
+  const isPerson = view?.start.type === 'user' || view?.start.type === 'guest', mode = isPerson && (show === 'leave' || show === 'compare' || show === 'taken' || show === 'signin') ? show : undefined, comparing = mode === 'compare';
   const second = comparing && other !== from ? all.find((o) => o.id === other && (o.type === 'user' || o.type === 'guest')) : undefined, types = comparing ? TYPES.slice(0, 2) : TYPES;
   const url = (x: { type?: string; q?: string; from?: string; show?: string; with?: string }) => `${base}/graph?${new URLSearchParams(Object.entries({ view: 'access', ...x }).filter((e): e is [string, string] => !!e[1]))}`;
   const needle = (q ?? '').trim().toLowerCase(), found = all.filter((o) => o.type === kind && !(comparing && o.id === from) && (!needle || `${o.label} ${o.detail}`.toLowerCase().includes(needle)));
@@ -30,11 +31,11 @@ export function AccessView({ tenantId, canEdit, datasets, base, type, q, from, s
         {found.length > LIMIT && <p className="px-2.5 pt-2 text-xs text-ink-3">Showing {LIMIT} of {found.length.toLocaleString('en-US')}. Search to narrow the list.</p>}
       </Panel>
       {view && part ? <div className="min-w-0 space-y-4">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1"><h2 className="text-xl font-semibold">{view.start.label}</h2><p className="text-ink-2">{mode === 'leave' ? 'What to hand over and remove' : mode === 'taken' ? 'What someone could do with this account' : comparing ? (second ? `compared with ${second.label}` : 'Choose who to compare with') : ASK[view.start.type]}</p><Link href={url({ type: kind })} className="no-print ml-auto text-sm text-ink-2 hover:underline">Clear</Link></div>
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1"><h2 className="text-xl font-semibold">{view.start.label}</h2><p className="text-ink-2">{mode === 'leave' ? 'What to hand over and remove' : mode === 'taken' ? 'What someone could do with this account' : mode === 'signin' ? 'What the policies do at sign-in' : comparing ? (second ? `compared with ${second.label}` : 'Choose who to compare with') : ASK[view.start.type]}</p><Link href={url({ type: kind })} className="no-print ml-auto text-sm text-ink-2 hover:underline">Clear</Link></div>
         {isPerson && <p className="hidden text-sm text-ink-2 print:block">{view.start.detail}. Based on the assessment from {now.toISOString().slice(0, 10)}.</p>}
         {isPerson && account && (canEdit ? <AccountKindPicker key={account.id} tenantId={tenantId} userId={account.id} kind={account.kind ?? ''} /> : account.kind && <p className="text-sm text-ink-2">Marked as: {ACCOUNT_KINDS[account.kind].label}</p>)}
-        {isPerson && <nav aria-label="Questions about this person" className="no-print flex flex-wrap gap-1">{([[undefined, 'Access'], ['leave', 'If they leave'], ['taken', 'If taken over'], ['compare', 'Compare']] as const).map(([k, l]) => <Link key={l} href={url({ from, show: k })} aria-current={mode === k ? 'true' : undefined} className={buttonClass(mode === k ? 'secondary' : 'ghost')}>{l}</Link>)}</nav>}
-        {mode === 'leave' ? <Leaving datasets={datasets} id={view.start.id} url={url} now={now} days={inactiveDays} /> : mode === 'taken' ? <Taken datasets={datasets} id={view.start.id} url={url} now={now} days={inactiveDays} base={base} /> : comparing ? (second ? <Compared datasets={datasets} a={view.start} b={second} url={url} known={known} /> : <p className="rounded-lg border bg-surface p-4 text-sm text-ink-2">Choose a second person in the list. You see what only one of them reaches, and what they share.</p>) : <>
+        {isPerson && <nav aria-label="Questions about this person" className="no-print flex flex-wrap gap-1">{([[undefined, 'Access'], ['signin', 'Signing in'], ['leave', 'If they leave'], ['taken', 'If taken over'], ['compare', 'Compare']] as const).map(([k, l]) => <Link key={l} href={url({ from, show: k })} aria-current={mode === k ? 'true' : undefined} className={buttonClass(mode === k ? 'secondary' : 'ghost')}>{l}</Link>)}</nav>}
+        {mode === 'signin' ? <SigningIn datasets={datasets} id={view.start.id} base={base} /> : mode === 'leave' ? <Leaving datasets={datasets} id={view.start.id} url={url} now={now} days={inactiveDays} /> : mode === 'taken' ? <Taken datasets={datasets} id={view.start.id} url={url} now={now} days={inactiveDays} base={base} /> : comparing ? (second ? <Compared datasets={datasets} a={view.start} b={second} url={url} known={known} /> : <p className="rounded-lg border bg-surface p-4 text-sm text-ink-2">Choose a second person in the list. You see what only one of them reaches, and what they share.</p>) : <>
         {view.gaps.length > 0 && <Notice tone="medium" title="This answer is not complete">{view.gaps.map((x) => <span key={x} className="block">{x}</span>)}</Notice>}
         {view.notes.length > 0 && <Notice title="Good to know">{view.notes.map((x) => <span key={x} className="block">{x}</span>)}</Notice>}
         {part.edges.length > 0 && <div className="overflow-hidden rounded-lg border bg-sunken">

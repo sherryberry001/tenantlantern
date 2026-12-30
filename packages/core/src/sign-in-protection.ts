@@ -23,7 +23,7 @@ export interface SignInProtection {
 
 /** Grants that a stolen password alone does not pass. */
 const STRONG = new Set(['mfa', 'compliantDevice', 'domainJoinedDevice', 'block']);
-function strong(p: CaPolicy): boolean {
+export function strong(p: CaPolicy): boolean {
   const all = [...p.grantControls, ...(p.authenticationStrength ? ['mfa'] : [])], ok = all.filter((g) => STRONG.has(g));
   return p.grantOperator === 'AND' ? ok.length > 0 : ok.length > 0 && ok.length === all.length;
 }

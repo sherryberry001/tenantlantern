@@ -203,3 +203,8 @@ test('conditional access is explained in words and can be saved', async ({ page 
   await expect(page.locator('section').filter({ has: page.getByRole('heading', { name: 'Policies to look at' }) }).locator('ul > li').first()).toBeVisible();
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download' }).click()]), text = readFileSync(await file.path(), 'utf8'); expect(file.suggestedFilename()).toBe('conditional-access.txt'); expect(text).toContain('Block legacy authentication'); expect(text).toContain('Left out: ');
 });
+test('not protected leads to what happens when the person signs in', async ({ page }) => {
+  await open(page, `${ALDER}/identity?view=protection`); await page.getByLabel('Search').last().fill('Samir Haddad'); await page.getByRole('link', { name: 'Samir Haddad' }).click();
+  await expect(page.getByRole('link', { name: 'Signing in' })).toHaveAttribute('aria-current', 'true'); await expect(page.getByRole('listitem').filter({ hasText: 'In a browser, to most apps' })).toContainText('Password is enough');
+  await expect(page.locator('tbody tr').first()).toContainText('Left out through the group MFA exceptions');
+});
