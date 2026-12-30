@@ -64,3 +64,9 @@ Open **Intelligence graph**, then **Reviews**.
 ## Compare
 
 **Assessment history** shows what changed between any two assessments. Raw evidence is kept for the latest two. Results are kept until you delete them or set a retention time.
+
+## Answer changes
+
+The **Changes** tab in the intelligence graph asks about every change with high priority: did someone mean to do this? Choose **Expected**, or **Look into it** and later **Put right**. A note can hold a case number. The briefing does not bring up a change again when it is expected or put right.
+
+**All saved changes** lists what every assessment has found, with who did it and who answered. Choose **CSV** to give it to an auditor. Changes are kept for a year, or for the retention time you have set. A change that was made and undone between two assessments is never seen.

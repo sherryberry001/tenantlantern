@@ -8,6 +8,7 @@ Last updated 29 December 2026. Version 0.42.0. Released as a public preview.
 - Intelligence graph with four rules for combined risks, and the attack surface as a network
 - Access view: what a person, guest, team, role or application reaches. Permissions on folders, files and SharePoint groups are not read
 - Changes view: access and settings that changed between the two latest assessments. Older evidence is deleted, so earlier pairs cannot be compared
+- Saved changes start with the first assessment after 0.43. An answer is what a person says, and Lantern does not check it. Only high priority is asked about
 - Who made a change comes from the Entra audit log, 29 days back and at most 10 000 events. Checked against a real tenant for new accounts, applications with new access and policies. Events for roles, PIM, removed members, user settings and deleted MFA methods follow the documentation and have not been seen live. Changes in SharePoint settings and DNS are not in that log
 - If they leave, if taken over, and compare two people. They only list, and change nothing. The script for closing an account is tested with stand-in cmdlets, not against a tenant. What each role can do comes from the Microsoft role reference, checked in December 2026
 - Account marks: someone with the Analyst role says what an account is for. Lantern does not verify it. Marks are kept in the tenant settings, not in the evidence, so an older assessment is shown with the marks of today. Controls, scores, reports and the assistant do not use them

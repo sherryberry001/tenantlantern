@@ -53,6 +53,7 @@ flowchart LR
 |---|---|
 | Results and scores | Until deleted, or the retention time |
 | Raw evidence, including names | The two latest assessments |
+| Changes between assessments, with names and answers | A year, or the retention time |
 | Access tokens | In memory only |
 | Sign-in state | Ten minutes, one use |
 | Audit log | As long as the workspace |

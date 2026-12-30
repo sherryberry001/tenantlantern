@@ -2,13 +2,13 @@ import { randomUUID } from 'node:crypto';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type Connection, inTenant, inWorkspace } from '@/db/client';
-import { accessReviews, assessments, auditLog, jobs, notifications, remediation, remediationEvents, results, schedules, tenantAccess, tenants, users, workspaces } from '@/db/schema';
+import { accessReviews, assessments, auditLog, changeLog, jobs, notifications, remediation, remediationEvents, results, schedules, tenantAccess, tenants, users, workspaces } from '@/db/schema';
 import { storeAssessment } from '@/server/assess';
 import { applicationsOf, assessment, audit, auditEntries, datasetsOf, history, notify, workItems } from '@/server/repo';
 import { data, NOW, open, workspace } from './helpers';
 
 let c: Connection, a: Awaited<ReturnType<typeof workspace>>, b: Awaited<ReturnType<typeof workspace>>, secretRun: string;
-const TENANT_TABLES = { assessments, results, remediation, remediation_events: remediationEvents, notifications, schedules, jobs, access_reviews: accessReviews } as const;
+const TENANT_TABLES = { assessments, results, remediation, remediation_events: remediationEvents, notifications, schedules, jobs, access_reviews: accessReviews, change_log: changeLog } as const;
 /** Drizzle wraps database errors, so the useful text is in the cause. */
 const refused = async (p: Promise<unknown>, text: RegExp) => { const e = await p.then(() => null, (x: Error) => x); expect(e, 'the statement was allowed').not.toBeNull(); expect(`${e!.message} ${(e!.cause as Error | undefined)?.message}`).toMatch(text); };
 
@@ -24,6 +24,7 @@ beforeAll(async () => {
     await tx.insert(schedules).values({ tenantId, cadence: 'weekly', enabled: false, nextRunAt: NOW });
     await tx.insert(jobs).values({ tenantId, trigger: 'manual', status: 'succeeded' });
     await tx.insert(accessReviews).values({ tenantId, owner: 'user:x', ownerName: 'secret' });
+    await tx.insert(changeLog).values({ tenantId, seenAt: NOW, since: NOW, priority: 'high', what: 'Role given', who: 'secret', detail: 'secret' });
     await audit(tx, { ...a.scope(0), actor: 'x', action: 'secret' });
   });
 });
@@ -54,6 +55,8 @@ describe('tenant isolation', () => {
     expect(await inTenant(c.db, a.scope(0), (tx) => assessment(tx, secretRun))).not.toBeNull();
     await refused(inTenant(c.db, other, (tx) => tx.insert(remediation).values({ tenantId: target, controlId: 'ID-001' })), /row-level security/);
     await refused(inTenant(c.db, other, (tx) => tx.insert(accessReviews).values({ tenantId: target, owner: 'user:y', ownerName: 'y' })), /row-level security/);
+    await inTenant(c.db, other, (tx) => tx.update(changeLog).set({ answer: 'expected' })); expect((await inTenant(c.db, a.scope(0), (tx) => tx.select().from(changeLog)))[0]!.answer).toBeNull();
+    await refused(inTenant(c.db, other, (tx) => tx.insert(changeLog).values({ tenantId: target, seenAt: NOW, since: NOW, priority: 'high', what: 'x', who: 'x', detail: 'x' })), /row-level security/);
     await refused(inTenant(c.db, other, (tx) => tx.insert(jobs).values({ tenantId: target, trigger: 'manual' })), /row-level security/);
   });
   it('workspaces cannot see each other', async () => {

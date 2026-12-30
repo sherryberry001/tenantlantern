@@ -11,7 +11,7 @@ The website has no analytics, no cookies and no third-party scripts. If you chan
 
 You run Lantern yourself, so you are in control of the data. Nothing is sent to the project.
 
-When you connect a tenant, Lantern stores personal data about the people in it: names, addresses, roles, which teams and groups they are in, sign-in dates and how they use MFA. Raw evidence is kept for the two latest assessments, and results until you delete them or your retention time has passed.
+When you connect a tenant, Lantern stores personal data about the people in it: names, addresses, roles, which teams and groups they are in, sign-in dates and how they use MFA. Raw evidence is kept for the two latest assessments, and results until you delete them or your retention time has passed. The list of changes has names too, and is kept for a year or your retention time.
 
 If you set up an AI provider, questions and results without names go to that provider under your agreement with it.
 

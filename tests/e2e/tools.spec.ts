@@ -272,3 +272,13 @@ test('a question is followed from sent to answered, and a viewer cannot change i
   await page.getByText('1 person answered').click(); await page.getByRole('button', { name: `Clear, ${who}` }).click(); await expect(rows).toHaveCount(before);
   await become(page, 'Ravi Castellan'); await open(page, `${BRIGHTWATER}/ask`); await expect(rows.first()).toBeVisible(); await expect(page.getByRole('button', { name: /^Mark as sent/ })).toHaveCount(0); await become(page, 'Mira Sandoval');
 });
+
+test('someone says whether a change was meant, and the briefing stops asking', async ({ page }) => {
+  const url = `${KESTREL}/graph?view=changes`; await open(page, url); const mine = page.getByRole('listitem', { name: 'Application got more access: Site Provisioning' });
+  await expect(page.getByText('Being looked into')).toBeVisible(); await mine.getByRole('textbox').fill('CASE-7'); await mine.getByRole('button', { name: 'Expected' }).click(); await toast(page, 'Saved as: expected.');
+  await open(page, `${KESTREL}/briefing`); await expect(page.getByText('Application got more access: Site Provisioning')).toHaveCount(0);
+  await open(page, url); await page.getByRole('link', { name: 'All saved changes' }).click(); await expect(page.getByLabel('Filter by answer')).toBeVisible(); await page.getByLabel('Search this table').fill('CASE-7'); await expect(page.locator('tbody tr')).toHaveCount(1); await expect(page.locator('tbody tr')).toContainText('Mira Sandoval: CASE-7');
+  await open(page, `${KESTREL}/audit`); await expect(page.getByText('Application got more access: Site Provisioning. Expected. CASE-7').first()).toBeVisible();
+  await open(page, url); await page.getByText('Latest answers').click(); await mine.getByRole('button', { name: /Undo/ }).click(); await toast(page, 'The answer is removed.'); await expect(mine.getByRole('button', { name: 'Expected' })).toBeVisible();
+  await become(page, 'Ravi Castellan'); await open(page, `${ALDER}/graph?view=changes`); await expect(page.getByRole('heading', { name: /Did someone mean/ })).toBeVisible(); await expect(page.getByRole('button', { name: /^Expected/ })).toHaveCount(0);
+});

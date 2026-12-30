@@ -3,7 +3,7 @@ import { accessChanges, compareResults, CONTROL_BY_ID, credentialsToTell, ENGINE
 import { and, eq, inArray, lt } from 'drizzle-orm';
 import { inTenant, type Db } from '@/db/client';
 import { accessReviews, assessments, remediation, remediationEvents, results, tenants } from '@/db/schema';
-import { datasetsOf, latest, notify, reviews, saveSettings, settingsOf } from './repo';
+import { CHANGE_DAYS, datasetsOf, forgetChanges, latest, notify, reviews, saveChanges, saveSettings, settingsOf } from './repo';
 
 export interface Scope { workspaceId: string; tenantId: string }
 
@@ -29,6 +29,11 @@ export async function storeAssessment(db: Db, scope: Scope, datasets: Datasets, 
     if (t.settings.retentionDays) await tx.delete(assessments).where(lt(assessments.assessedAt, new Date(now.getTime() - t.settings.retentionDays * 86_400_000)));
 
     if (t.settings.retentionDays) await tx.delete(accessReviews).where(lt(accessReviews.updatedAt, new Date(now.getTime() - t.settings.retentionDays * 86_400_000)));
+
+    /* What changed is saved, since the evidence behind it is not. It has names, so it is never kept without a limit. */
+    await forgetChanges(tx, new Date(now.getTime() - (t.settings.retentionDays ?? CHANGE_DAYS) * 86_400_000));
+    const evidence = prev && (await datasetsOf(tx, prev.assessment.id)), changed = evidence && accessChanges(evidence, datasets);
+    if (changed) await saveChanges(tx, tenantId, prev.assessment.assessedAt, now, changed);
 
     /* Who was asked follows the same limit. Read again under a lock, since someone can be saving a setting. */
     if (t.settings.retentionDays && t.settings.asked) {
@@ -64,8 +69,7 @@ export async function storeAssessment(db: Db, scope: Scope, datasets: Datasets, 
       // It may have been like this all along, so it is not called worse.
       if (found.length && on.newFindings !== false) await notify(tx, { tenantId, kind: 'finding', title: `${found.length} ${found.length === 1 ? 'finding' : 'findings'} in what could not be checked before`, body: wrong(found), href: `${base}/history` });
       if (fixed.length) await notify(tx, { tenantId, kind: 'resolved', title: `${fixed.length} ${fixed.length === 1 ? 'finding' : 'findings'} resolved`, body: names(fixed), href: `${base}/history` });
-      const evidence = await datasetsOf(tx, prev.assessment.id);
-      const first = evidence && on.accessChanges !== false ? accessChanges(evidence, datasets).changes.filter((c) => c.priority === 'high') : [];
+      const first = changed && on.accessChanges !== false ? changed.changes.filter((c) => c.priority === 'high') : [];
       if (first.length) await notify(tx, { tenantId, kind: 'access', title: `${first.length} ${first.length === 1 ? 'change' : 'changes'} to look at`, body: first.slice(0, 3).map((c) => `${c.what}: ${c.who}`).join(', ') + (first.length > 3 ? ` and ${first.length - 3} more` : ''), href: `${base}/graph?view=changes` });
       // Told once, at the first assessment after the answer. The review page keeps showing it.
       const kept = on.accessChanges === false ? [] : (await reviews(tx)).filter((r) => r.answeredAt && new Date(r.answeredAt) > prev.assessment.assessedAt).flatMap((r) => reviewStatus(datasets, now, r, today).left);

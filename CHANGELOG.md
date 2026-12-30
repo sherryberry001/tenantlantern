@@ -4,6 +4,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- Changes are saved, so they can be looked up after the evidence is gone: what changed, who did it and when it was found. Kept for a year, or for the retention time. At most 2,000 per assessment, the most important first
+- Answer changes with high priority: expected, being looked into or put right, with a note. Every answer is in the audit log and can be undone
+- All saved changes as a table and a CSV file
+
+### Changed
+
+- The briefing leaves out changes that someone has said were meant, and counts those from earlier assessments without an answer
+- **Delete assessments** and the retention time cover saved changes too
+
 ## [0.42.0] - 2026-12-30
 
 ### Added

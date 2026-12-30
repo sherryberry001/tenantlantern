@@ -9,19 +9,19 @@ import { ReviewView } from '@/components/review-view';
 import { UnusedView } from '@/components/unused-view';
 import { RiskMap } from '@/components/risk-map';
 import { DataGaps, Tabs } from '@/components/shared';
-import { datasetsOf, history, reviews as reviewRecords } from '@/server/repo';
+import { datasetsOf, history, openChanges, reviews as reviewRecords, savedChanges } from '@/server/repo';
 import { loadTenant, NoAssessment } from '@/server/view';
 
 export const metadata = { title: 'Intelligence graph' };
-export default async function Graph({ params, searchParams }: { params: Promise<{ tenantId: string }>; searchParams: Promise<{ risk?: string; view?: string; type?: string; q?: string; from?: string; show?: string; with?: string }> }) {
+export default async function Graph({ params, searchParams }: { params: Promise<{ tenantId: string }>; searchParams: Promise<{ risk?: string; view?: string; type?: string; q?: string; from?: string; show?: string; with?: string; all?: string }> }) {
   const v = await loadTenant(params), sp = await searchParams, { risk } = sp, g = v.graph, access = sp.view === 'access', changed = sp.view === 'changes', reviews = sp.view === 'reviews', unused = sp.view === 'unused', owners = sp.view === 'owners', outside = sp.view === 'outside';
   if (!v.latest || !g || !v.datasets) return <NoAssessment c={v.c} jobId={v.jobId} />;
-  const earlier = changed ? await v.c.run(async (tx) => { const [, p] = await history(tx, 2); return p ? { at: p.assessedAt, datasets: await datasetsOf(tx, p.id) } : null; }) : null;
+  const earlier = changed ? await v.c.run(async (tx) => { const [, p] = await history(tx, 2); return { before: p ? { at: p.assessedAt, datasets: sp.all ? null : await datasetsOf(tx, p.id) } : null, open: await openChanges(tx), log: sp.all ? await savedChanges(tx) : null }; }) : null;
   const records = reviews ? await v.c.run(reviewRecords) : [];
   const titles = Object.fromEntries([...CONTROL_BY_ID].map(([id, c]) => [id, c.title])), sources = Object.fromEntries(Object.entries(DATASETS).map(([k, d]) => [k, d.label]));
   return (
     <>
-      <PageHeader title="Intelligence graph" lead={outside ? 'Which companies the people from outside come from, what they open, and who to ask about them.' : owners ? 'Teams that depend on one person, or on nobody, and who could become an owner.' : unused ? 'Accounts that keep access nobody uses, and what to settle before it goes.' : reviews ? 'Who should ask whom about access, with a ready list for every owner.' : changed ? 'What changed in access, settings and email domains since the assessment before.' : access ? 'Who reaches what through teams, groups and roles, and why.' : 'Where separate weaknesses meet, why the combination matters, and which single fix breaks it.'} />
+      <PageHeader title="Intelligence graph" lead={outside ? 'Which companies the people from outside come from, what they open, and who to ask about them.' : owners ? 'Teams that depend on one person, or on nobody, and who could become an owner.' : unused ? 'Accounts that keep access nobody uses, and what to settle before it goes.' : reviews ? 'Who should ask whom about access, with a ready list for every owner.' : changed ? 'What changed in access, settings and email domains, and whether someone meant to do it.' : access ? 'Who reaches what through teams, groups and roles, and why.' : 'Where separate weaknesses meet, why the combination matters, and which single fix breaks it.'} />
       <Tabs base={`${v.base}/graph`} current={outside ? 'outside' : owners ? 'owners' : unused ? 'unused' : reviews ? 'reviews' : changed ? 'changes' : access ? 'access' : 'risks'} items={[{ key: 'risks', label: 'Risks' }, { key: 'access', label: 'Access' }, { key: 'changes', label: 'Changes' }, { key: 'unused', label: 'Unused' }, { key: 'owners', label: 'Owners' }, { key: 'outside', label: 'Outside' }, { key: 'reviews', label: 'Reviews' }]} />
       {outside ? <>
         <DataGaps a={v.latest.assessment} keys={['users', 'groups', 'roleAssignments']} />
@@ -35,7 +35,7 @@ export default async function Graph({ params, searchParams }: { params: Promise<
       </> : reviews ? <>
         <DataGaps a={v.latest.assessment} keys={['users', 'groups']} />
         <ReviewView lang={v.lang} records={records} canEdit={v.canEdit} datasets={v.datasets} base={v.base} tenantId={v.c.tenant.id} owner={sp.from} now={v.now} inactiveDays={v.settings.inactiveUserDays} />
-      </> : changed ? <ChangesView before={earlier} after={{ at: v.now, datasets: v.datasets }} base={v.base} /> : access ? <>
+      </> : earlier ? <ChangesView before={earlier.before} open={earlier.open} log={earlier.log} tenantId={v.c.tenant.id} canEdit={v.canEdit} after={{ at: v.now, datasets: v.datasets }} base={v.base} /> : access ? <>
         <DataGaps a={v.latest.assessment} keys={['users', 'roleAssignments', 'servicePrincipals', 'groups', 'siteSharing']} />
         <AccessView tenantId={v.c.tenant.id} canEdit={v.canEdit} datasets={v.datasets} base={v.base} type={sp.type} q={sp.q} from={sp.from} show={sp.show} other={sp.with} now={v.now} inactiveDays={v.settings.inactiveUserDays} />
         <div className="mt-4"><Notice>This is access through teams, Microsoft 365 groups and roles. Folders, files and SharePoint groups can have their own permissions, and Lantern does not read those. A team or group normally has a SharePoint site that its owners and members can open.</Notice></div>

@@ -3,7 +3,7 @@ import { type Datasets, ownerReview, reviewOverview } from '@lantern/core';
 import { generateDatasets, HISTORY_STEPS, PROFILES } from '@lantern/demo';
 import { eq } from 'drizzle-orm';
 import { inTenant, type Db } from '@/db/client';
-import { accessReviews, remediation, remediationEvents, schedules, tenantAccess, tenants, users, workspaces, type Role } from '@/db/schema';
+import { accessReviews, changeLog, remediation, remediationEvents, schedules, tenantAccess, tenants, users, workspaces, type Role } from '@/db/schema';
 import { storeAssessment } from './assess';
 import { nextRun } from './jobs';
 import { audit, notify } from './repo';
@@ -47,6 +47,9 @@ export async function seedDemo(db: Db, now = new Date()) {
         { tenantId: p.id, controlId: 'APP-006', actor: tess!.name, kind: 'status', body: 'Requested approval. Owners proposed for every application.' },
         { tenantId: p.id, controlId: 'SP-003', actor: jonah!.name, kind: 'status', body: 'Accepted risk. The partner list changes every week, so an allow list is not practical yet.' },
       ]);
+      // Somebody has started on one of the changes to look at.
+      const high = (await tx.select().from(changeLog).where(eq(changeLog.priority, 'high'))).sort((a, b) => a.id - b.id), look = high.length > 1 ? high.at(-1) : undefined;
+      if (look) await tx.update(changeLog).set({ answer: 'look', answeredBy: tess!.name, answeredAt: now, note: 'Asked the service desk' }).where(eq(changeLog.id, look.id));
       const read = generateDatasets(p, now), day = (d: number) => new Date(now.getTime() + d * 86_400_000), owners = (reviewOverview(read, now, 90)?.owners ?? []).flatMap((o) => { const r = ownerReview(read, o.id, now, 90)!, keys = r.spaces.flatMap((s) => s.people.map((x) => `${s.id.slice(6)}/${x.id}`)); return keys.length > 3 ? [{ o, keys }] : []; });
       // The first owner in the list is left alone, so that a visitor can start there.
       const [, still, late, waiting] = owners, row = (x: (typeof owners)[number], sent: number, dueIn: number) => ({ tenantId: p.id, owner: x.o.id, ownerName: x.o.name, sentAt: day(sent), dueDate: due(dueIn) });

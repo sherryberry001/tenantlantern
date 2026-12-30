@@ -6,13 +6,14 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { inWorkspace, type Tx } from '@/db/client';
-import { accessReviews, assessments, jobs, notifications, remediation, remediationEvents, schedules, tenantAccess, tenants, users, workspaces, type TenantSettings, type WorkStatus } from '@/db/schema';
+import { accessReviews, assessments, changeLog, jobs, notifications, remediation, remediationEvents, schedules, tenantAccess, tenants, users, workspaces, type TenantSettings, type WorkStatus } from '@/db/schema';
+import { ANSWER } from '@/components/change-labels';
 import { config, isDemo } from './config';
 import { getDb } from './db';
 import { nextRun } from './jobs';
 import { log, reason } from './log';
 import { allow } from './rate-limit';
-import { activeJob, assessment, audit, datasetsOf, latest, saveSettings, settingsOf } from './repo';
+import { activeJob, assessment, audit, CHANGE_DAYS, datasetsOf, forgetChanges, latest, saveSettings, settingsOf } from './repo';
 import { checkTransition, WORK_LABEL } from './roles';
 import { need, Refused, requireTenant, requireViewer, session, type TenantContext } from './session';
 import type { Role } from '@/db/schema';
@@ -230,6 +231,15 @@ export async function saveAccountKind(tenantId: string, userId: string, kind: st
     }, `${u.displayName}: ${k ? ACCOUNT_KINDS[k].label : 'Person'}`, 'account.marked');
   });
 }
+/** Says whether a change was meant. Nothing changes in Microsoft 365. */
+export async function answerChange(tenantId: string, id: number, answer: 'expected' | 'look' | 'settled' | null, note: string): Promise<Result> {
+  return act(tenantId, 'analyst', async (tx, c) => {
+    const a = z.enum(['expected', 'look', 'settled']).nullable().parse(answer), text = z.string().trim().max(300, 'A note can have 300 characters.').parse(note), who = eq(changeLog.id, z.number().int().positive().parse(id));
+    const [r] = await tx.update(changeLog).set(a ? { answer: a, note: text, answeredBy: c.viewer.name, answeredAt: new Date() } : { answer: null, note: '', answeredBy: null, answeredAt: null }).where(who).returning();
+    if (!r) throw new Refused('That change is no longer saved.');
+    await audit(tx, entry(c, 'change.answered', `${r.what}: ${r.who}. ${a ? ANSWER[a] : 'Answer removed'}${text && a ? `. ${text}` : ''}`));
+  });
+}
 export async function savePrices(tenantId: string, currency: string, prices: Record<string, string>): Promise<Result> {
   return act(tenantId, 'analyst', async (tx, c) => {
     const cur = z.string().regex(/^[A-Z]{3}$/, 'Use a three-letter currency code, such as USD.').parse(currency.toUpperCase());
@@ -251,6 +261,7 @@ export async function saveRetention(tenantId: string, days: string): Promise<Res
   return act(tenantId, 'owner', async (tx, c) => {
     const v = days === '' ? undefined : Num(30, 3650, 'Retention').parse(days);
     await patch(tx, c, (s) => ({ ...s, retentionDays: v }), v ? `Retention ${v} days` : 'Retention without limit');
+    await forgetChanges(tx, new Date(Date.now() - (v ?? CHANGE_DAYS) * 86_400_000));
     if (v) { const last = await latest(tx); await tx.delete(assessments).where(and(lt(assessments.assessedAt, new Date(Date.now() - v * 86_400_000)), last ? sql`${assessments.id} <> ${last.assessment.id}` : undefined)); }
   });
 }
@@ -276,7 +287,7 @@ export async function deleteData(tenantId: string, scope: 'assessments' | 'tenan
     if (confirm !== c.tenant.name) throw new Refused('Type the tenant name exactly to confirm.');
     if (isDemo() && scope === 'tenant') throw new Refused('Demo tenants cannot be removed. Reset the demo instead.');
     if (await activeJob(tx)) throw new Refused('Wait until the running assessment is done.');
-    if (scope === 'assessments') { await tx.delete(assessments); await tx.delete(accessReviews); await tx.delete(notifications); await saveSettings(tx, c.tenant.id, { ...c.tenant.settings, asked: undefined }); await audit(tx, entry(c, 'data.assessments_deleted')); }
+    if (scope === 'assessments') { await tx.delete(assessments); await tx.delete(accessReviews); await tx.delete(changeLog); await tx.delete(notifications); await saveSettings(tx, c.tenant.id, { ...c.tenant.settings, asked: undefined }); await audit(tx, entry(c, 'data.assessments_deleted')); }
     else gone = true;
   });
   if (!gone) return r;

@@ -5,7 +5,7 @@ import { CodeActions } from '@/components/code-actions';
 import { PrintButton } from '@/components/print-button';
 import { day } from '@/components/shared';
 import { users } from '@/db/schema';
-import { datasetsOf, history, resultsOf, reviews, workItems } from '@/server/repo';
+import { changeKey, datasetsOf, history, openChanges, resultsOf, reviews, settledChanges, workItems } from '@/server/repo';
 import { loadTenant, NoAssessment } from '@/server/view';
 
 const PERIODS = [[7, 'Week'], [30, 'Month'], [90, 'Quarter']] as const, SHOW = 6;
@@ -18,15 +18,17 @@ export default async function BriefingPage({ params, searchParams }: { params: P
   const { assessment: a, results } = v.latest;
   const x = await v.c.run(async (tx) => {
     const list = await history(tx, 200), base = briefingBaseline(list, days), previous = list[1];
-    return { base, before: base ? await resultsOf(tx, base) : [], previous, earlier: previous ? await datasetsOf(tx, previous.id) : null, reviews: await reviews(tx), work: await workItems(tx), names: new Map((await tx.select({ id: users.id, name: users.name }).from(users)).map((u) => [u.id, u.name])) };
+    return { base, before: base ? await resultsOf(tx, base) : [], previous, earlier: previous ? await datasetsOf(tx, previous.id) : null, settled: await settledChanges(tx, v.latest!.assessment.assessedAt), open: (await openChanges(tx, 1)).total, reviews: await reviews(tx), work: await workItems(tx), names: new Map((await tx.select({ id: users.id, name: users.name }).from(users)).map((u) => [u.id, u.name])) };
   });
   const point = (m: typeof a, r: typeof results) => ({ at: m.assessedAt.toISOString(), score: m.scores.overall, coverage: m.scores.coverage, results: r });
   const today = new Date(), checked = x.reviews.map((r) => ({ r, s: reviewStatus(v.datasets!, a.assessedAt, r, today.toISOString().slice(0, 10)) }));
   const late = checked.filter((c) => c.s.state === 'late').map((c) => c.r.ownerName), kept = checked.flatMap((c) => c.s.left), stops = comingUp(v.datasets, [], [], today, 30).items.filter((i) => i.breaks).map((i) => ({ name: i.title, when: i.days < 0 ? `ran out ${long(new Date(i.date))}` : `runs out ${long(new Date(i.date))}, ${whenDue(i.days).toLowerCase()}` }));
+  // What someone has said was meant is not brought up again.
+  const all = x.previous && x.earlier ? accessChanges(x.earlier, v.datasets) : null, latestChanges = all && { ...all, changes: all.changes.filter((c) => !x.settled.has(changeKey(c))) };
   const b = briefing({
     tenant: v.c.tenant.name, today: day(new Date())!, now: point(a, results), before: x.base ? point(x.base, x.before) : null, chains: v.graph.chains,
     work: x.work.map((w) => ({ controlId: w.controlId, status: w.status, assignee: w.assigneeId ? x.names.get(w.assigneeId) ?? null : null, dueDate: w.dueDate, acceptedUntil: w.acceptedUntil })),
-    access: x.previous && x.earlier ? { since: x.previous.assessedAt.toISOString(), ...accessChanges(x.earlier, v.datasets) } : null,
+    access: x.previous && x.earlier ? { since: x.previous.assessedAt.toISOString(), ...latestChanges! } : null,
     reviews: { late, kept }, stops,
     worth: whatIfWorth(v.datasets, v.now, v.settings).each,
   });
@@ -34,7 +36,7 @@ export default async function BriefingPage({ params, searchParams }: { params: P
   const list = (items: BriefingItem[], levels = true) => <ul className="-my-2 divide-y text-sm">{items.slice(0, SHOW).map((i) => <li key={i.controlId} className="py-2"><span className="flex items-start justify-between gap-3"><Link href={finding(i.controlId)} className="font-medium hover:underline">{i.title}</Link>{levels && <Severity level={i.severity} />}</span>{i.note && <span className="block text-ink-2">{i.note}</span>}</li>)}{items.length > SHOW && <li className="py-2 text-ink-3">And {items.length - SHOW} more.</li>}</ul>;
   const left = [
     b.worse.length > 0 && <Panel key="worse" title="No longer in place">{list(b.worse)}</Panel>,
-    b.access.length > 0 && x.previous && <Panel key="access" title="Changes to check" note={`Since ${long(x.previous.assessedAt)}. Did someone mean to do this?`} action={<Link href={`${v.base}/graph?view=changes`} className="no-print text-sm text-accent hover:underline">All changes</Link>}><ul className="-my-2 divide-y text-sm">{b.access.slice(0, SHOW).map((c) => <li key={c.id} className="py-2">{c.page || c.start ? <Link href={c.page ? `${v.base}/${c.page}` : `${v.base}/graph?${new URLSearchParams({ view: 'access', from: c.start! })}`} className="font-medium hover:underline">{c.what}: {c.who}</Link> : <span className="font-medium">{c.what}: {c.who}</span>}<span className="block text-ink-2">{c.detail}</span>{c.by && <span className="block text-ink-3">Changed by {c.by.who}</span>}</li>)}{b.access.length > SHOW && <li className="py-2 text-ink-3">And {b.access.length - SHOW} more.</li>}</ul></Panel>,
+    b.access.length > 0 && x.previous && <Panel key="access" title="Changes to check" note={`Since ${long(x.previous.assessedAt)}. Did someone mean to do this?`} action={<Link href={`${v.base}/graph?view=changes`} className="no-print text-sm text-accent hover:underline">Answer</Link>}><ul className="-my-2 divide-y text-sm">{b.access.slice(0, SHOW).map((c) => <li key={c.id} className="py-2">{c.page || c.start ? <Link href={c.page ? `${v.base}/${c.page}` : `${v.base}/graph?${new URLSearchParams({ view: 'access', from: c.start! })}`} className="font-medium hover:underline">{c.what}: {c.who}</Link> : <span className="font-medium">{c.what}: {c.who}</span>}<span className="block text-ink-2">{c.detail}</span>{c.by && <span className="block text-ink-3">Changed by {c.by.who}</span>}</li>)}{b.access.length > SHOW && <li className="py-2 text-ink-3">And {b.access.length - SHOW} more.</li>}</ul>{x.open > b.access.length && <p className="mt-3 border-t pt-2 text-sm text-ink-3">{x.open - b.access.length} from earlier assessments {x.open - b.access.length === 1 ? 'has' : 'have'} no final answer yet.</p>}</Panel>,
     kept.length + late.length > 0 && <Panel key="reviews" title="Access reviews" action={<Link href={`${v.base}/graph?view=reviews`} className="no-print text-sm text-accent hover:underline">All reviews</Link>}>{kept.length > 0 && <><p className="text-sm font-medium">Still there after the owner said no</p><ul className="text-sm text-ink-2">{kept.slice(0, SHOW).map((k) => <li key={k.key}>{k.person} in {k.space}</li>)}{kept.length > SHOW && <li>And {kept.length - SHOW} more.</li>}</ul></>}{late.length > 0 && <div className={cn(kept.length > 0 && 'mt-3')}><p className="text-sm font-medium">Late with an answer</p><p className="text-sm text-ink-2">{late.slice(0, SHOW).join(', ')}{late.length > SHOW && ` and ${late.length - SHOW} more`}</p></div>}</Panel>,
     b.found.length > 0 && <Panel key="found" title="Found now" note="Could not be checked before, so it may be old.">{list(b.found)}</Panel>,
   ].filter(Boolean), right = [

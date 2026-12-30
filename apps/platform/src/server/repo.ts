@@ -1,9 +1,9 @@
 import 'server-only';
-import type { ControlResult, Datasets, ReviewRecord } from '@lantern/core';
+import type { AccessChanges, ControlResult, Datasets, ReviewRecord } from '@lantern/core';
 import { DEFAULT_SETTINGS } from '@lantern/core';
-import { and, count, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import type { Tx } from '@/db/client';
-import { accessReviews, assessments, auditLog, jobs, notifications, remediation, remediationEvents, results, schedules, tenants, type TenantSettings } from '@/db/schema';
+import { accessReviews, assessments, auditLog, changeLog, jobs, notifications, remediation, remediationEvents, results, schedules, tenants, type TenantSettings } from '@/db/schema';
 
 /* Every function takes a transaction from requireTenant().run or inTenant, so row level security applies. */
 export type AssessmentMeta = Omit<typeof assessments.$inferSelect, 'datasets'>;
@@ -34,6 +34,27 @@ export const events = (tx: Tx, controlId: string) => tx.select().from(remediatio
 export async function reviews(tx: Tx): Promise<ReviewRecord[]> {
   return (await tx.select().from(accessReviews)).map((r) => ({ owner: r.owner, ownerName: r.ownerName, sentAt: r.sentAt?.toISOString() ?? null, dueDate: r.dueDate, answeredAt: r.answeredAt?.toISOString() ?? null, remove: r.remove, keep: r.keep, unclear: r.unclear, unanswered: r.unanswered }));
 }
+export type ChangeLogRow = typeof changeLog.$inferSelect;
+export interface OpenChanges { total: number; rows: ChangeLogRow[]; /** The latest answers, so that one can be undone. */ lately: ChangeLogRow[] }
+/** At most this many per assessment, the most important first. */
+export const MAX_SAVED = 2000, CHANGE_DAYS = 365;
+const newestFirst = [desc(changeLog.seenAt), asc(changeLog.id)];
+export async function saveChanges(tx: Tx, tenantId: string, since: Date, seenAt: Date, found: AccessChanges) {
+  const rows = found.changes.slice(0, MAX_SAVED).map((c) => ({ tenantId, seenAt, since, priority: c.priority, what: c.what, who: c.who, detail: c.detail, page: c.page ?? null, start: c.start, logRead: found.log.read, byName: c.by?.who ?? null, byAt: c.by ? new Date(c.by.at) : null }));
+  for (let i = 0; i < rows.length; i += 500) await tx.insert(changeLog).values(rows.slice(i, i + 500));
+}
+export const savedChanges = (tx: Tx, limit = 5000) => tx.select().from(changeLog).orderBy(...newestFirst).limit(limit);
+export const forgetChanges = (tx: Tx, before: Date) => tx.delete(changeLog).where(lt(changeLog.seenAt, before));
+/** Changes with high priority that nobody has settled. */
+export async function openChanges(tx: Tx, limit = 10): Promise<OpenChanges> {
+  const open = and(inArray(changeLog.priority, ['critical', 'high']), or(isNull(changeLog.answer), eq(changeLog.answer, 'look')));
+  const [n] = await tx.select({ n: count() }).from(changeLog).where(open);
+  return { total: n!.n, rows: await tx.select().from(changeLog).where(open).orderBy(...newestFirst).limit(limit), lately: await tx.select().from(changeLog).where(and(isNotNull(changeLog.answeredAt), inArray(changeLog.answer, ['expected', 'settled']))).orderBy(desc(changeLog.answeredAt), desc(changeLog.id)).limit(5) };
+}
+/** The same change, in the evidence and in the saved list. */
+export const changeKey = (c: { what: string; who: string; detail: string }) => JSON.stringify([c.what, c.who, c.detail]);
+/** Changes from one assessment that someone has said were meant or are put right. */
+export const settledChanges = async (tx: Tx, seenAt: Date) => new Set((await tx.select().from(changeLog).where(and(eq(changeLog.seenAt, seenAt), inArray(changeLog.answer, ['expected', 'settled'])))).map(changeKey));
 export const recentNotifications = (tx: Tx) => tx.select().from(notifications).orderBy(desc(notifications.id)).limit(20);
 export const unreadCount = async (tx: Tx) => (await tx.select({ n: count() }).from(notifications).where(isNull(notifications.readAt)))[0]!.n;
 export const jobHistory = (tx: Tx) => tx.select().from(jobs).orderBy(desc(jobs.createdAt)).limit(30);
