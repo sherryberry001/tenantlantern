@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-30
+
 ### Added
 
 - Say what an account is for. Open a person under Access and choose emergency account, used by a system, shared by several people, or test account. It is saved in Lantern, not in Microsoft 365, and each change is in the audit log
