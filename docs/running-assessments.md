@@ -29,6 +29,10 @@ Nobody can set a finding to resolved. That happens when a later assessment passe
 
 Accepted risks and false positives still count in the score, because the setting in the tenant is unchanged.
 
+## My tasks
+
+Make someone the owner of a finding, or of several at once with **What if** and **Several together**. **My tasks** then shows each person their own work in every tenant they have access to. Admins and owners also see what waits for their approval. Lantern sends no e-mail, so tell people when they get a task.
+
 ## Notifications
 
 After an assessment, Lantern tells you about new or worse findings, access changes to look at first, access that an owner said no to, and credentials that run out with nothing to replace them. What you have accepted gives no notification. A credential is brought up when it comes inside your warning time, with 14 and 7 days left, and when it has run out. Turn each kind on or off under **Automation**.

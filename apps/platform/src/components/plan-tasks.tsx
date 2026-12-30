@@ -5,8 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import type { WorkStatus } from '@/db/schema';
 import { planSteps } from '@/server/actions';
-import { WORK_LABEL } from '@/server/roles';
-import { WORK_TONE } from './remediation-panel';
+import { WORK_LABEL, WORK_TONE } from '@/server/roles';
 import { toast } from './toast';
 
 export interface TaskStep { controlId: string; step: number; title: string; status: WorkStatus; assigneeId: string; dueDate: string }

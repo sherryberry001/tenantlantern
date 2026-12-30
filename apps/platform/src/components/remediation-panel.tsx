@@ -1,15 +1,14 @@
 'use client';
-import { Button, cn, fieldClass, Notice, Panel, Pill, type Tone } from '@lantern/ui';
+import { Button, cn, fieldClass, Notice, Panel, Pill } from '@lantern/ui';
 import { FlaskConical } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import type { Role, WorkStatus } from '@/db/schema';
 import { addNote, changeStatus, planWork, type Result, simulateFix } from '@/server/actions';
-import { atLeast, type Transition, TRANSITIONS, WORK_LABEL } from '@/server/roles';
+import { atLeast, type Transition, TRANSITIONS, WORK_LABEL, WORK_TONE } from '@/server/roles';
 import { RunButton } from './run-button';
 import { toast } from './toast';
 
-export const WORK_TONE: Record<WorkStatus, Tone> = { open: 'muted', in_progress: 'low', awaiting_approval: 'medium', approved: 'accent', resolved: 'good', risk_accepted: 'high', false_positive: 'muted' };
 interface Props { tenantId: string; controlId: string; open: boolean; demo: boolean; simulated: boolean; jobId: string | null; viewer: { id: string; role: Role }; work: { status: WorkStatus; assigneeId: string | null; dueDate: string | null; requestedBy: string | null; acceptedUntil: string | null } | null; people: { id: string; name: string }[]; events: { id: number; actor: string; body: string; kind: string; at: string }[] }
 
 export function RemediationPanel(p: Props) {

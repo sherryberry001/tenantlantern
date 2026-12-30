@@ -1,13 +1,14 @@
 import 'server-only';
-import { attention, briefingBaseline, comingUp, type FleetTenant, rankTenants } from '@lantern/core';
+import { attention, briefingBaseline, comingUp, type FleetTenant, rankTenants, type Task, tasksFor } from '@lantern/core';
 import { inTenant } from '@/db/client';
 import { getDb } from './db';
-import { applicationsOf, history, jobHistory, resultsOf, reviews, schedule, workItems } from './repo';
-import type { requireViewer } from './session';
+import { applicationsOf, history, jobHistory, latest, resultsOf, reviews, schedule, workItems } from './repo';
+import { atLeast } from './roles';
+import type { Viewer } from './session';
 
 const EVERY = { daily: 1, weekly: 7, monthly: 31 } as const, SOON = 30;
 /** The tenants this person has access to, the one that needs someone most first. One isolated transaction per tenant: there is no query that spans tenants. */
-export async function fleet(v: Awaited<ReturnType<typeof requireViewer>>, now: Date, days = 7) {
+export async function fleet(v: Viewer, now: Date, days = 7) {
   const db = await getDb(), today = now.toISOString().slice(0, 10);
   return rankTenants(await Promise.all(v.tenants.map((t) => inTenant(db, { workspaceId: v.workspaceId, tenantId: t.id }, async (tx) => {
     const list = await history(tx, 200), a = list[0] ?? null, base = briefingBaseline(list, days), s = await schedule(tx), applications = a ? await applicationsOf(tx, a.id) : null, readable = applications && ['ok', 'partial'].includes(applications.status);
@@ -18,4 +19,13 @@ export async function fleet(v: Awaited<ReturnType<typeof requireViewer>>, now: D
     };
     return { t, a, first: list.at(-1), f, why: attention(f, now) };
   }))));
+}
+/** The tasks of this person in every tenant they have access to, read the same way. */
+export async function myTasks(v: Viewer, now: Date): Promise<Task[]> {
+  const db = await getDb();
+  const lists = await Promise.all(v.tenants.map((t) => inTenant(db, { workspaceId: v.workspaceId, tenantId: t.id }, async (tx) => {
+    const work = await workItems(tx), a = work.length ? await latest(tx) : null, result = new Map(a?.results.map((r) => [r.controlId, r]));
+    return work.map((w) => ({ tenantId: t.id, tenant: t.name, controlId: w.controlId, status: w.status, assigneeId: w.assigneeId, requestedBy: w.requestedBy, dueDate: w.dueDate, acceptedUntil: w.acceptedUntil, result: result.get(w.controlId) ?? null }));
+  })));
+  return tasksFor({ id: v.id, canApprove: atLeast(v.role, 'admin') }, lists.flat(), now.toISOString().slice(0, 10));
 }

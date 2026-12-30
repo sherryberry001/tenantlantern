@@ -11,6 +11,13 @@ test('a viewer reads but cannot change, and cannot reach a tenant without access
   for (const p of ['', '/findings', '/graph', '/settings', '/reports/executive']) { await open(page, KESTREL + p); await expect(page.getByText('Kestrel Engineering')).toHaveCount(0); await expect(page.getByRole('heading', { name: 'Page not found' })).toBeAttached(); }
   for (const p of ['/reports/executive.json', '/search?q=an', '/jobs/00000000-0000-4000-8000-000000000000']) expect((await page.request.get(`/api${KESTREL}${p}`)).status(), p).toBe(404);
 });
+test('my tasks shows each person their own, and only in tenants they can open', async ({ page }) => {
+  const section = (name: RegExp) => page.locator('section').filter({ has: page.getByRole('heading', { name }) });
+  await become(page, 'Jonah Adeyemi'); await page.getByRole('link', { name: 'My tasks' }).click(); await expect(section(/^Waiting for your approval/).getByText('Brightwater Clinics')).toBeVisible();
+  await expect(page.getByRole('main').getByText('Awaiting approval', { exact: true }).first()).toHaveClass(/medium/);
+  await become(page, 'Tess Lindgren'); await open(page, '/tasks'); await expect(section(/^Waiting for someone else/).getByText('Brightwater Clinics')).toBeVisible(); await expect(page.getByRole('heading', { name: /^Waiting for your approval/ })).toHaveCount(0);
+  await become(page, 'Ravi Castellan'); await open(page, '/tasks'); await expect(page.getByText('Nothing waits for you')).toBeVisible(); await expect(page.getByRole('main').getByText('Kestrel Engineering')).toHaveCount(0);
+});
 test('requests from another site are refused', async ({ request }) => {
   expect((await request.post(`/api${BRIGHTWATER}/assistant`, { headers: { origin: 'https://evil.example' }, data: { question: 'What first?' } })).status()).toBe(403);
   expect((await request.post('/api/auth/signout', { headers: { origin: 'https://evil.example' } })).status()).toBe(403);

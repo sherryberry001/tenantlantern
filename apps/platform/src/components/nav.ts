@@ -1,4 +1,4 @@
-import { type LucideIcon, Bot, Building2, CalendarClock, ClipboardCheck, FileText, FlaskConical, Gauge, History, KeyRound, LibraryBig, ListChecks, Newspaper, Radar, Receipt, ScrollText, Settings, Share2, ShieldAlert, Sparkles, TerminalSquare, Timer, Waypoints } from 'lucide-react';
+import { type LucideIcon, Bot, Building2, CalendarClock, ClipboardCheck, FileText, FlaskConical, Gauge, History, KeyRound, LibraryBig, ListChecks, ListTodo, Newspaper, Radar, Receipt, ScrollText, Settings, Share2, ShieldAlert, Sparkles, TerminalSquare, Timer, Waypoints } from 'lucide-react';
 
 export const NAV: { group: string; items: { path: string; label: string; icon: LucideIcon }[] }[] = [
   { group: 'Overview', items: [
@@ -12,4 +12,4 @@ export const NAV: { group: string; items: { path: string; label: string; icon: L
   ] },
   { group: 'Administration', items: [{ path: '/audit', label: 'Audit log', icon: ScrollText }, { path: '/settings', label: 'Tenant settings', icon: Settings }] },
 ];
-export const GLOBAL_NAV = [{ href: '/tenants', label: 'All tenants', icon: Building2 }, { href: '/controls', label: 'Control library', icon: LibraryBig }, { href: '/settings', label: 'Workspace settings', icon: Settings }] as const;
+export const GLOBAL_NAV = [{ href: '/tasks', label: 'My tasks', icon: ListTodo }, { href: '/tenants', label: 'All tenants', icon: Building2 }, { href: '/controls', label: 'Control library', icon: LibraryBig }, { href: '/settings', label: 'Workspace settings', icon: Settings }] as const;

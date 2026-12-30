@@ -1,3 +1,4 @@
+import type { Tone } from '@lantern/ui';
 import type { Role, WorkStatus } from '@/db/schema';
 
 export const ROLES: Role[] = ['viewer', 'analyst', 'admin', 'owner'];
@@ -5,6 +6,8 @@ export const ROLE_LABEL: Record<Role, string> = { viewer: 'Viewer', analyst: 'An
 export const atLeast = (role: Role, min: Role) => ROLES.indexOf(role) >= ROLES.indexOf(min);
 
 export const WORK_LABEL: Record<WorkStatus, string> = { open: 'Open', in_progress: 'In progress', awaiting_approval: 'Awaiting approval', approved: 'Approved', resolved: 'Resolved', risk_accepted: 'Risk accepted', false_positive: 'False positive' };
+/** Lives here and not in a client component, since a server component cannot read values from one. */
+export const WORK_TONE: Record<WorkStatus, Tone> = { open: 'muted', in_progress: 'low', awaiting_approval: 'medium', approved: 'accent', resolved: 'good', risk_accepted: 'high', false_positive: 'muted' };
 
 export interface Transition { to: WorkStatus; label: string; min: Role; reason?: boolean; until?: boolean; notRequester?: boolean }
 /** Resolved is missing on purpose. Only a new assessment that passes can resolve a finding. */

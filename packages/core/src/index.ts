@@ -20,6 +20,7 @@ export * from './briefing';
 export * from './coming-up';
 export * from './copilot-people';
 export * from './fleet';
+export * from './tasks';
 export * from './what-if';
 export * from './scripts';
 export * from './assistant';
