@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-30
+
 ### Added
 
 - Email domains: whether someone else can send mail that looks like it comes from you. Reads SPF, DKIM and DMARC for each of your domains, says what it means, and gives the records to publish, as a text for whoever runs your DNS
