@@ -2,7 +2,7 @@
 export const PRODUCT = {
   name: 'TenantLantern',
   shortName: 'Lantern',
-  version: '0.20.0',
+  version: '0.21.0',
   tagline: 'See how Microsoft 365 risks connect, and what to fix first.',
   disclaimer:
     'Independent open-source project. Not affiliated with, endorsed by or certified by Microsoft.',

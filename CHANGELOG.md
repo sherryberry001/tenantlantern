@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-30
+
 ### Added
 
 - My tasks: what you own and what waits for your approval, in every tenant you have access to. Late tasks come before the rest, and tasks with a date but no owner are listed too
