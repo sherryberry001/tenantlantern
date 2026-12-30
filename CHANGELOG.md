@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.41.0] - 2026-12-30
+
 ### Added
 
 - Tenant handbook, under Reports: how the tenant is set up, for a handover or an audit. Administrators, sign-in rules and their exceptions, apps, secrets, domains, licences, teams and outside companies, and a page to fill in by hand. What could not be read is said in its chapter
