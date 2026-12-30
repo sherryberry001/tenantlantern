@@ -183,6 +183,12 @@ test('the monthly report opens as a page and as a PDF', async ({ page }) => {
   for (const name of ['Most important now', 'Who does what', 'Risks you have accepted']) await expect(page.getByRole('heading', { name })).toBeVisible();
   const pdf = await page.request.get(`/api${BRIGHTWATER}/reports/monthly.pdf`); expect(pdf.headers()['content-disposition']).toContain('monthly'); expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-');
 });
+test('the tenant handbook describes the tenant, and every report comes as Word', async ({ page }) => {
+  await open(page, `${BRIGHTWATER}/reports`); await page.getByRole('listitem').filter({ hasText: 'Tenant handbook' }).getByRole('link', { name: 'View' }).click(); await expect(page.getByRole('heading', { level: 1, name: 'Tenant handbook' })).toBeVisible();
+  for (const name of ['Administrators', 'Sign-in rules', 'Teams and groups', 'To fill in by hand']) await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Download Word' }).click()]); expect(file.suggestedFilename()).toMatch(/handbook-.*\.docx$/); expect(readFileSync(await file.path()).subarray(0, 2).toString()).toBe('PK');
+  for (const x of ['handbook.pdf', 'executive.docx']) expect((await page.request.get(`/api${BRIGHTWATER}/reports/${x}`)).status(), x).toBe(200);
+});
 test('coming up lists what runs out and saves a calendar file', async ({ page }) => {
   await open(page, BRIGHTWATER); await page.getByRole('link', { name: 'Coming up', exact: true }).first().click(); await expect(page.getByRole('heading', { level: 1, name: 'Coming up' })).toBeVisible(); await expect(page.getByText('Secret', { exact: true }).first()).toBeVisible();
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Calendar file' }).click()]), text = readFileSync(await file.path(), 'utf8'); expect(file.suggestedFilename()).toBe('coming-up.ics'); expect(text).toMatch(/^BEGIN:VCALENDAR\r\n/); expect(text).toContain('BEGIN:VEVENT');

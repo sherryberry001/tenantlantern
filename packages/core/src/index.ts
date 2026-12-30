@@ -43,5 +43,7 @@ export * from './scripts';
 export * from './asked';
 export * from './assistant';
 export * from './reports';
+export * from './handbook';
+export * from './docx';
 export * from './graph/client';
 export { collectLive, liveCollectors, parseCsv } from './graph/collect';

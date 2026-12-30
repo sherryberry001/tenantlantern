@@ -16,6 +16,7 @@ export const SKU_NAMES: Record<string, string> = {
   ENTERPRISEPACK: 'Office 365 E3', EMS: 'Enterprise Mobility + Security E3', EMSPREMIUM: 'Enterprise Mobility + Security E5',
   AAD_PREMIUM: 'Entra ID P1', AAD_PREMIUM_P2: 'Entra ID P2', Microsoft_365_Copilot: 'Microsoft 365 Copilot',
   PROJECTPROFESSIONAL: 'Project Plan 3', VISIOCLIENT: 'Visio Plan 2', POWER_BI_PRO: 'Power BI Pro', SPE_F1: 'Microsoft 365 F3',
+  EXCHANGESTANDARD: 'Exchange Online (Plan 1)', FLOW_FREE: 'Power Automate Free', POWER_BI_STANDARD: 'Microsoft Fabric (Free)', MCOEV: 'Teams Phone Standard', POWERAPPS_VIRAL: 'Power Apps Plan 2 Trial', SMB_APPS: 'Business Apps (free)',
 };
 export const skuName = (part: string) => SKU_NAMES[part] ?? part;
 /** Free and trial-like products are left out of waste calculations. */

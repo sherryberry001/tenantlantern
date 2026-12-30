@@ -28,7 +28,8 @@ Last updated 29 December 2026. Version 0.40.0. Released as a public preview.
 - What if: six changes. It works from collected data and does not read the sign-in log, so it cannot see old programs that sign in with a password. Turning off Anyone links is left out, since Microsoft does not say clearly what happens to links that exist
 - Briefing: access changes in it always cover the time between the two latest assessments, since older evidence is deleted
 - Every page in the menu: dashboard, briefing, what if, scanner, graph, remediation, identity, SharePoint, Copilot, licences, threats, compliance, Lantern AI, PowerShell studio, reports, automation, history, audit log, settings, tenants and control library
-- Seven reports as PDF, CSV, JSON and print
+- Nine reports as PDF, Word, CSV, JSON and print. The Word files are checked as XML and opened with macOS, not in Word itself
+- Tenant handbook: describes the latest assessment and does not judge it. It has the first 300 rows of each list. PIM-eligible roles are not in it
 - Roles, access per tenant, and row level security in PostgreSQL
 - Jobs, schedules, retries, retention and notifications in the app
 - Container image, Compose file, website and documentation

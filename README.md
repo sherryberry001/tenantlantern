@@ -33,7 +33,7 @@ Open <http://localhost:3200>. All organisations and people in the demo are made 
 - **Copilot readiness.** What to tidy up before more people get Copilot.
 - **Remediation.** Owner, due date, approval by someone else, risk acceptance with an end date. A finding is resolved only when a new assessment passes.
 - **Scripts you run yourself.** PowerShell with `-WhatIf`, impact and rollback. Lantern never changes a tenant.
-- **Reports.** Seven reports as PDF, CSV, JSON or print.
+- **Reports.** Nine reports as PDF, Word, CSV, JSON or print, with a handbook for whoever takes over the tenant.
 - **Several tenants.** Kept apart in the application and by row level security in PostgreSQL.
 - **Optional AI.** Off the network by default. No names or accounts are sent when you turn it on.
 
