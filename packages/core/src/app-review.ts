@@ -22,7 +22,7 @@ export const SCOPE_REACH: Record<string, string> = {
 };
 
 /** Microsoft Graph Command Line Tools. The scripts sign in with it, so turning it off would stop them halfway. */
-const SCRIPT_TOOL = '14d82eec-204b-4c2f-b7e8-296a70dab67e';
+export const SCRIPT_TOOL = '14d82eec-204b-4c2f-b7e8-296a70dab67e';
 
 export type AppVerdict = 'Looks unused' | 'Turned off' | 'Partly used' | 'Not known' | 'In use';
 const ORDER: AppVerdict[] = ['Looks unused', 'Turned off', 'Partly used', 'Not known', 'In use'];

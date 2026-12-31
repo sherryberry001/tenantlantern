@@ -79,6 +79,20 @@ Earlier rounds are kept until you delete the assessments or the retention time p
 
 Send the message to the owner first. An archived team can be read but not changed, and can be opened again. A Microsoft 365 group without a team cannot be archived. A deleted team or group can be restored for 30 days. Lantern does not see if a team is already archived, and never deletes anything.
 
+## If the secret of an app leaks
+
+Open an application under **Access** and choose **If it leaks**. A secret needs no password and no MFA, so do this in order:
+
+1. Turn off sign-in for the app. That stops every secret, also one you do not know about.
+2. Remove all its secrets and certificates, not only the one that leaked.
+3. Look at where it signed in from. The query shows which secret was used, if service principal sign-ins are sent to a Log Analytics workspace.
+4. Work out what was read or changed, and look for ways back in.
+5. Find where the secret was kept, give the app a new certificate and turn it on again.
+
+The script does the first step and lists what is left. Start it with `-RemoveSecrets` to remove the secrets too. If the app is not registered in your tenant, the supplier has the secret and has to change it.
+
+Look at **Apps to protect first** on the start page of Access before anything happens.
+
 ## Reuse licences before you buy
 
 On the **Licences** page, say how many you need and of which product. Lantern counts the ones that are not assigned, then those that can be taken back now, and then those where something has to be saved first. The rest is what you have to buy.

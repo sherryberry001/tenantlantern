@@ -10,10 +10,10 @@ export type Reach = 'tenant' | 'wide' | 'own';
 export interface TakeoverLine { title: string; detail: string; start: string | null; strong: boolean }
 export interface Takeover { reach: Reach; summary: string; can: TakeoverLine[]; weak: { text: string; weight: number }[]; steps: LeaverStep[]; gaps: string[] }
 
-const APP_ADMINS = ['9b895d92-2cd3-44c7-9d02-a6ac2d5ea5c3', '158c047a-c907-4556-b7ef-446551a6b5f7'];
+export const APP_ADMINS = ['9b895d92-2cd3-44c7-9d02-a6ac2d5ea5c3', '158c047a-c907-4556-b7ef-446551a6b5f7'];
 const PASSWORD = 'Set a new password for people without an administrator role, and for some lower roles';
 /** From Microsoft's role reference: learn.microsoft.com/entra/identity/role-based-access-control/permissions-reference */
-const ROLE_CAN: Record<string, [Reach, string]> = {
+export const ROLE_CAN: Record<string, [Reach, string]> = {
   '62e90394-69f5-4237-9190-012177145e10': ['tenant', 'Change every account and setting in the tenant'],
   'e8611ab8-c189-46e8-94e1-60213ab1f814': ['tenant', 'Give itself any role, including Global Administrator'],
   '7be44c8a-adaf-4e2a-84d6-ab2649e08a13': ['tenant', 'Set a new password or sign-in method for anyone, including Global Administrators'],
@@ -34,7 +34,7 @@ const ROLE_CAN: Record<string, [Reach, string]> = {
   'f2ef992c-3afb-46b9-b7cf-a126ee74c451': ['wide', 'Read settings and accounts in the whole tenant, but not change them'],
 };
 /** An application with one of these can hand out roles or permissions, and so take over the tenant. */
-const ESCALATES = ['RoleManagement.ReadWrite.Directory', 'AppRoleAssignment.ReadWrite.All'];
+export const ESCALATES = ['RoleManagement.ReadWrite.Directory', 'AppRoleAssignment.ReadWrite.All'];
 const RANK: Record<Reach, number> = { tenant: 0, wide: 1, own: 2 };
 const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
 const read = <K extends DatasetKey>(d: Datasets, k: K) => (['ok', 'partial'].includes(d[k].status) ? (d[k].data as DatasetMap[K] | null) : null);

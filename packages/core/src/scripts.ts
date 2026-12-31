@@ -490,3 +490,48 @@ foreach ($row in $licences) {
 if ($failed) { Write-Warning "$failed failed." }
 Write-Host 'You pay for the same number until you lower it in the subscription.'`) };
 }
+
+/** Closes an app whose secret has leaked. It only removes secrets when asked to, and lists what is left. */
+export function appLeakScript(a: { sp: string; app: string | null; turnOff: boolean }): string | null {
+  if (!GUID.test(a.sp) || (a.app !== null && !GUID.test(a.app))) return null;
+  const permissions = ['Application.ReadWrite.All', 'AuditLog.Read.All'];
+  const parts = [`$spId = '${a.sp}'
+$sp = Get-MgServicePrincipal -ServicePrincipalId $spId -Property Id, AppId, DisplayName, AccountEnabled, PasswordCredentials, KeyCredentials
+$name = "$($sp.DisplayName) ($spId)"
+$failed = 0`];
+  if (a.turnOff) parts.push(`if (-not $sp.AccountEnabled) { Write-Host "$name is already off." }
+elseif ($PSCmdlet.ShouldProcess($name, 'Turn off sign-in')) {
+    try { Update-MgServicePrincipal -ServicePrincipalId $spId -AccountEnabled:$false -Confirm:$false; Write-Host "Turned off $name" }
+    catch { $failed++; Write-Warning "$name was not turned off: $($_.Exception.Message)" }
+}`);
+  if (a.app) parts.push(`$appId = '${a.app}'
+if ($RemoveSecrets) {
+    foreach ($secret in @((Get-MgApplication -ApplicationId $appId -Property Id, PasswordCredentials).PasswordCredentials | Where-Object { $_ })) {
+        if (-not $PSCmdlet.ShouldProcess($name, "Remove secret $($secret.KeyId)")) { continue }
+        try { Remove-MgApplicationPassword -ApplicationId $appId -KeyId $secret.KeyId -Confirm:$false; Write-Host "Removed secret $($secret.KeyId)" }
+        catch { $failed++; Write-Warning "Secret $($secret.KeyId) was not removed: $($_.Exception.Message)" }
+    }
+}`);
+  parts.push(`# What is left. A date you cannot explain can be the way back in.
+$left = @()
+${a.app ? `$app = Get-MgApplication -ApplicationId $appId -Property Id, PasswordCredentials, KeyCredentials
+$left += @($app.PasswordCredentials | Where-Object { $_ } | ForEach-Object { [pscustomobject]@{ Where = 'App registration'; Type = 'Secret'; Added = $_.StartDateTime; Ends = $_.EndDateTime; Id = $_.KeyId } })
+$left += @($app.KeyCredentials | Where-Object { $_ } | ForEach-Object { [pscustomobject]@{ Where = 'App registration'; Type = 'Certificate'; Added = $_.StartDateTime; Ends = $_.EndDateTime; Id = $_.KeyId } })
+try { $left += @(Get-MgApplicationFederatedIdentityCredential -ApplicationId $appId -All | ForEach-Object { [pscustomobject]@{ Where = 'App registration'; Type = 'Federated'; Added = $null; Ends = $null; Id = $_.Id } }) }
+catch { $failed++; Write-Warning "Federated credentials could not be read: $($_.Exception.Message)" }
+` : ''}$left += @($sp.PasswordCredentials | Where-Object { $_ } | ForEach-Object { [pscustomobject]@{ Where = 'Enterprise application'; Type = 'Secret'; Added = $_.StartDateTime; Ends = $_.EndDateTime; Id = $_.KeyId } })
+$left += @($sp.KeyCredentials | Where-Object { $_ } | ForEach-Object { [pscustomobject]@{ Where = 'Enterprise application'; Type = 'Certificate'; Added = $_.StartDateTime; Ends = $_.EndDateTime; Id = $_.KeyId } })
+if ($left) { $left | Sort-Object Added -Descending | Format-Table -AutoSize | Out-String | Write-Host } else { Write-Host 'No secrets or certificates are left.' }`, `# What the app itself has changed in the directory. Mail and files are not in this log.
+$since = [datetime]::UtcNow.AddDays(-7).ToString('yyyy-MM-ddTHH:mm:ssZ')
+try {
+    $done = @(Get-MgAuditLogDirectoryAudit -Filter "activityDateTime ge $since" -All | Where-Object { $_.InitiatedBy.App.ServicePrincipalId -eq $spId })
+    if ($done) { $done | Select-Object ActivityDateTime, ActivityDisplayName, Result | Format-Table -AutoSize | Out-String | Write-Host } else { Write-Host 'The app has changed nothing in the directory the last 7 days.' }
+} catch { $failed++; Write-Warning "The audit log could not be read: $($_.Exception.Message)" }
+if ($failed) { Write-Warning "$failed failed." }`);
+  const head = a.app ? param.replace('param()', `param(
+    # Also removes every secret on the app registration. They cannot come back.
+    [switch] $RemoveSecrets
+)`) : param;
+  return scriptCode({ title: 'Close an app whose secret has leaked', kind: 'change', modules: ['Microsoft.Graph.Applications', 'Microsoft.Graph.Reports'], permissions, impact: 'The app cannot sign in any more, so whatever uses it stops. Access that is already given can work for about an hour more, sometimes longer.', rollback: 'Run Update-MgServicePrincipal -ServicePrincipalId <id> -AccountEnabled:$true. A removed secret cannot come back, so create a new one.' }, `${head}${connect(permissions)}
+${parts.join('\n')}`);
+}

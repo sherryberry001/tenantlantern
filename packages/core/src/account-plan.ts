@@ -31,11 +31,12 @@ export function accountPlan(d: Datasets, id: string, kind: PlanKind, now: Date, 
   const does = [...(u.accountEnabled ? ['Turns off the account in Entra ID'] : []), 'Ends its sessions', ...(roles.length ? [`Removes ${roles.length === 1 ? 'the role' : 'the roles'} ${some(roles.map((r) => r[1]))}`] : []), ...(leave.length ? [`Removes the account from ${leave.length} ${leave.length === 1 ? 'team or group' : 'teams and groups'}`] : []), ...(kind === 'taken' ? ['Lists its sign-in methods and the applications it approved, for you to check'] : [])];
   const byHand = [...(u.onPremisesSyncEnabled ? ['Turn off the account in your local Active Directory first. The next sync can otherwise turn it on again'] : []), ...(kind === 'leave' && alone.length ? [`Choose a new owner for ${some(alone.map((g) => g.displayName))}. The account stays there until then`] : []),
     ...(inherited.length ? [`Remove it from the groups that give the role ${some([...new Set(inherited.map((r) => r.roleName))])}`] : []), kind === 'leave' ? 'The mailbox, OneDrive, licences and sign-in policies' : 'A new password, the mailbox rules and everything else in the list'];
-  return { text: planText(u.displayName, u.userPrincipalName, kind, plan.steps, plan.gaps, now), script: blocked || !assignments ? null : accountScript({ user: raw, turnOff: u.accountEnabled, roles: roles.map((r) => r[0]), groups: leave, inspect: kind === 'taken' }), blocked, does, byHand };
+  return { text: checklistText(`${kind === 'leave' ? 'When someone leaves' : 'If the account is taken over'}: ${u.displayName} (${u.userPrincipalName})`, plan.steps, plan.gaps, now), script: blocked || !assignments ? null : accountScript({ user: raw, turnOff: u.accountEnabled, roles: roles.map((r) => r[0]), groups: leave, inspect: kind === 'taken' }), blocked, does, byHand };
 }
 
-function planText(name: string, email: string, kind: PlanKind, steps: LeaverStep[], gaps: string[], now: Date): string {
-  const lines = [`${kind === 'leave' ? 'When someone leaves' : 'If the account is taken over'}: ${name} (${email})`, `Based on the assessment from ${now.toISOString().slice(0, 10)}`, ''];
+/** A plan as plain text, with boxes to tick. */
+export function checklistText(title: string, steps: LeaverStep[], gaps: string[], now: Date): string {
+  const lines = [title, `Based on the assessment from ${now.toISOString().slice(0, 10)}`, ''];
   if (gaps.length) lines.push('Not complete:', ...gaps.map((g) => `- ${g}`), '');
   steps.forEach((s, i) => lines.push(`[ ] ${i + 1}. ${s.title}${s.urgent ? ' (first)' : ''}`, `    ${s.why}`, ...s.items.map((x) => `    [ ] ${x.name}${x.detail ? ` (${x.detail})` : ''}`)));
   return `${lines.join('\n')}\n`;

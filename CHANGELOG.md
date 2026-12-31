@@ -4,6 +4,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- If it leaks, for every application under Access: what someone could do with a leaked secret, what stops when the app is turned off, and what to do in which order. With a checklist, a script to review and what the audit log says about the app
+- The script turns off the app and lists every secret, certificate and federated credential that is left. It removes secrets only when you start it with `-RemoveSecrets`
+- A query for Azure Monitor that shows which secret was used, and from where
+- Apps to protect first, on the start page of Access: apps that reach far without anyone signing in, and have a known weakness
+
 ## [0.53.0] - 2026-12-31
 
 ### Added

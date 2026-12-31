@@ -81,6 +81,13 @@ test('teams that nobody uses have a message and an archive script', async ({ pag
   expect(await save('Who to ask')).toContain('nobody seems to use any more'); expect(await save('Archive them')).toContain('Invoke-MgArchiveTeam');
   await open(page, `${KESTREL}/ask`); await expect(page.getByText(/Nobody uses: \d+/).first()).toBeVisible();
 });
+test('a leaked app secret has a plan, a script and a query', async ({ page }) => {
+  await open(page, `${ALDER}/graph?view=access`); const first = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Apps to protect first' }) }).getByRole('link').first(), name = (await first.locator('.font-medium').first().textContent())!; await first.click();
+  await expect(page.getByRole('heading', { name, exact: true })).toBeVisible(); await expect(page.getByText('No password and no MFA is asked for.')).toBeVisible(); await expect(page.locator('ol > li').first()).toContainText('Turn off sign-in for the app');
+  const save = async (title: string) => { const [f] = await Promise.all([page.waitForEvent('download'), page.locator('section').filter({ has: page.getByRole('heading', { name: title, exact: true }) }).getByRole('button', { name: 'Download' }).click()]); return readFileSync(await f.path(), 'utf8'); };
+  expect(await save('Checklist')).toContain(`If a secret leaks: ${name}`); expect(await save('Script to review')).toContain('[switch] $RemoveSecrets'); expect(await save('Which secret was used, and from where')).toContain('AADServicePrincipalSignInLogs');
+  await page.getByRole('navigation', { name: 'Questions about this application' }).getByRole('link', { name: 'Access' }).click(); await expect(page.getByText('What this application reaches')).toBeVisible();
+});
 test('licences can be reused before more are bought', async ({ page }) => {
   await open(page, `${KESTREL}/licences`); const box = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Before you buy more' }) });
   await box.getByLabel('How many').fill('500'); await box.getByLabel('Product').selectOption({ label: 'Microsoft 365 E3' }); await box.getByRole('button', { name: 'Check' }).click();
