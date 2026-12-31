@@ -407,3 +407,28 @@ foreach ($id in $groups) {
 }
 if ($failed) { Write-Warning "$failed failed. Groups with a membership rule must be changed in the rule, and synced groups in your local Active Directory." }`);
 }
+
+/** Archives teams, so that they can be read but not changed. Only GUIDs reach the code. */
+export function archiveScript(teams: string[]): string | null {
+  const safe = teams.filter((x) => GUID.test(x)); if (!safe.length) return null;
+  const permissions = ['TeamSettings.ReadWrite.All'];
+  return scriptCode({ title: 'Archive teams that nobody uses', kind: 'change', modules: ['Microsoft.Graph.Teams'], permissions, impact: 'Members can read the channels and files, but not write in the channels. Nobody loses access and nothing is deleted.', rollback: 'Run Invoke-MgUnarchiveTeam -TeamId <id> with the IDs that the script prints, or restore the team in the Teams admin center.' }, `${param}${connect(permissions)}
+# Ask the owners first, and delete the lines you do not want to change.
+$teams = @(
+${safe.map((x) => `    '${x}'`).join('\n')}
+)
+$failed = 0
+foreach ($id in $teams) {
+    try {
+        $team = Get-MgTeam -TeamId $id -ErrorAction Stop
+        if ($team.IsArchived) { Write-Host "$($team.DisplayName) is already archived"; continue }
+        if (-not $PSCmdlet.ShouldProcess($team.DisplayName, 'Archive the team')) { continue }
+        Invoke-MgArchiveTeam -TeamId $id -Confirm:$false -ErrorAction Stop
+        Write-Host "Archiving $($team.DisplayName) ($id). It can take a few minutes."
+    } catch {
+        $failed++
+        Write-Warning "Team ${'$'}{id} was not archived: $($_.Exception.Message)"
+    }
+}
+if ($failed) { Write-Warning "$failed failed." }`);
+}

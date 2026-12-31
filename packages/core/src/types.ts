@@ -179,6 +179,13 @@ export interface SiteUsage {
   storageBytes: number;
   template: string;
 }
+/** When a team or group was last used, by its own ID. */
+export interface GroupActivity {
+  id: string;
+  /** Mail, files or Viva Engage. null means that none is recorded. */ group: string | null;
+  /** Chat and meetings in the channels. undefined when it is not a team in the report, or the report could not be read. */ team?: string | null;
+  files: number; storageBytes: number;
+}
 export interface M365Group {
   id: string;
   displayName: string;
@@ -191,6 +198,8 @@ export interface M365Group {
   ownerIds?: string[];
   sensitivityLabel: string | null;
   isTeam: boolean;
+  /** Missing in assessments older than 0.51. */
+  created?: string;
 }
 export interface SiteSharing {
   siteId: string;
@@ -271,6 +280,8 @@ export interface DatasetMap {
   skus: Sku[];
   sharepointSettings: SharePointSettings;
   siteUsage: SiteUsage[];
+  /** Missing in assessments older than 0.51. */
+  groupActivity: GroupActivity[];
   groups: M365Group[];
   siteSharing: SiteSharing[];
   secureScore: SecureScore[];

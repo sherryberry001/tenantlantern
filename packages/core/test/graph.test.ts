@@ -90,6 +90,12 @@ describe('collectLive', () => {
 });
 it('parses quoted CSV', () => expect(parseCsv('\uFEFFa,b\r\n"x, ""y""",2\r\n')).toEqual([{ a: 'x, "y"', b: '2' }]));
 
+describe('activity in teams and groups', () => {
+  const G = 'Report Refresh Date,Group Display Name,Is Deleted,Last Activity Date,SharePoint Total File Count,SharePoint Site Storage Used (Byte),Group Id\nx,Secret name,False,2026-01-02,5,100,g1\nx,B,False,,0,0,g2\nx,C,True,2026-01-02,5,100,g3', T = 'Team Name,Team Id,Last Activity Date\nA,g1,\nZ,g9,2026-02-02';
+  const read = async (teams: Response) => { const t = setup((u) => (u.includes('getOffice365GroupsActivityDetail') ? new Response(G) : u.includes('getTeamsTeamActivityDetail') ? teams.clone() : json({ error: { code: 'x', message: 'x' } }, 403))); return (await collectLive(t.client, ['core'])).groupActivity; };
+  it('joins the two reports, and keeps no names', async () => { const x = await read(new Response(T)); expect(x).toMatchObject({ status: 'ok' }); expect(x.data).toEqual([{ id: 'g1', group: '2026-01-02', team: null, files: 5, storageBytes: 100 }, { id: 'g2', group: null, files: 0, storageBytes: 0 }]); });
+  it('says so when the chat could not be read', async () => { const x = await read(json({ error: { code: 'x', message: 'x' } }, 400)); expect(x.status).toBe('partial'); expect(x.data!.every((a) => a.team === undefined)).toBe(true); });
+});
 describe('site usage report', () => {
   const read = async (owner: string, url = '') => {
     const csv = `Site Id,Site URL,Owner Display Name,Is Deleted,Last Activity Date,File Count,Storage Used (Byte),Root Web Template\n1a2b3c4d-0000,${url},${owner},False,2026-12-01,5,10,Group`;

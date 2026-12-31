@@ -236,7 +236,7 @@ export async function saveAsked(tenantId: string, id: string, step: AskStep): Pr
     const s = z.enum(['sent', 'answered', 'clear']).parse(step), key = z.string().max(100).parse(id), before = c.tenant.settings.asked, old = before && Object.hasOwn(before, key) ? before[key] : undefined;
     if (s === 'clear') { if (old) await patch(tx, c, (x) => { const asked = { ...x.asked }; delete asked[key]; return { ...x, asked }; }, old.name, 'question.cleared'); return; }
     const l = await latest(tx), d = l && (await datasetsOf(tx, l.assessment.id)); if (!l || !d) throw new Refused('There is no assessment to read the questions from.');
-    const q = questionsByPerson(withKinds(d, c.tenant.settings.accountKinds), l.assessment.assessedAt, settingsOf(c.tenant.settings).inactiveUserDays), group = q.groups.find((g) => `group:${g.key}` === key), p = q.people.find((x) => x.id === key), name = group?.title ?? p?.name;
+    const q = questionsByPerson(withKinds(d, c.tenant.settings.accountKinds), l.assessment.assessedAt, settingsOf(c.tenant.settings).inactiveUserDays, 'en', {}, settingsOf(c.tenant.settings).inactiveSiteDays), group = q.groups.find((g) => `group:${g.key}` === key), p = q.people.find((x) => x.id === key), name = group?.title ?? p?.name;
     if (!name) throw new Refused('There is no question to that person in the latest assessment. Reload the page.');
     if (s === 'answered' && (group || !old)) throw new Refused('Mark it as sent first.');
     const now = new Date().toISOString(), items = p?.items ?? [];

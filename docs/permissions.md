@@ -22,7 +22,7 @@ Leave a permission out and the controls that need it show as Unknown. They never
 | `LicenseAssignment.Read.All` | Core | Subscriptions |
 | `Organization.Read.All` | Core | Organisation, Email records in public DNS |
 | `Policy.Read.All` | Core | Conditional Access policies, Groups in Conditional Access policies, Security defaults, Authorization policy |
-| `Reports.Read.All` | Core | SharePoint site usage report |
+| `Reports.Read.All` | Core | SharePoint site usage report, Activity in teams and groups |
 | `RoleManagement.Read.Directory` | Core | Directory role assignments |
 | `SecurityEvents.Read.All` | Core | Microsoft Secure Score |
 | `SharePointTenantSettings.Read.All` | Core | SharePoint tenant settings |
@@ -51,6 +51,7 @@ Leave a permission out and the controls that need it show as Unknown. They never
 | Subscriptions | `GET /subscribedSkus` | `LicenseAssignment.Read.All` | None |
 | SharePoint tenant settings | `GET /admin/sharepoint/settings` | `SharePointTenantSettings.Read.All` | None |
 | SharePoint site usage report | `GET /reports/getSharePointSiteUsageDetail(period='D180')` | `Reports.Read.All` | None |
+| Activity in teams and groups | `GET /reports/getOffice365GroupsActivityDetail(period='D180'), /reports/getTeamsTeamActivityDetail(period='D180')` | `Reports.Read.All` | None |
 | Microsoft 365 groups | `GET /groups, /groups/{id}/members, /groups/{id}/owners` | `Directory.Read.All` | None |
 | Sharing links in document libraries | `GET /groups/{id}/sites/root, /sites/{id}/drive/root/children` | `Sites.Read.All` | None |
 | Microsoft Secure Score | `GET /security/secureScores` | `SecurityEvents.Read.All` | None |
@@ -66,6 +67,7 @@ Leave a permission out and the controls that need it show as Unknown. They never
 - **App registrations.** Credential metadata only. Secret values are never returned by Microsoft Graph.
 - **Application sign-in activity.** Microsoft only offers this as a beta, so it can change without notice, and it is not available in the US Government and China clouds. A date can come from a sign-in that did not succeed. No score depends on it.
 - **SharePoint site usage report.** If the tenant hides names in usage reports, site names and owners are anonymised and this is reported as partial. Microsoft can also leave out the site addresses. Lantern then shows the start of the site ID and the owner.
+- **Activity in teams and groups.** Two reports that belong together: the first has mail and files, the second has chat and meetings in channels. They can be a few days old. Only dates, the number of files and the storage are kept, not the names of anyone.
 - **Microsoft 365 groups.** Lantern stores who owns and belongs to each group, so that it can show who reaches what. Groups with more than 5 000 members keep their counts only.
 - **Sharing links in document libraries.** Sites.Read.All also allows an app to read file content. Lantern only requests item names and sharing metadata, but the permission itself is broad, so this tier is off by default. Only the top level of the default library is scanned.
 - **Audit log of changes in Entra ID.** Used to say who made a change. Lantern keeps what was done, by whom, when and the IDs of the objects, for the kinds of changes it shows. Values before and after are not kept. Microsoft saves the log for 30 days, or 7 without Entra ID P1. Changes in SharePoint settings and DNS are not in it.

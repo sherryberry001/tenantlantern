@@ -75,6 +75,12 @@ test('an access review gives each owner a list to answer', async ({ page }) => {
   expect((await page.request.get(`/api${KESTREL}/access-review?owner=user:nobody`)).status()).toBe(404);
   await open(page, `${KESTREL}/audit`); await expect(page.locator('tbody').getByText('review.exported').first()).toBeVisible();
 });
+test('teams that nobody uses have a message and an archive script', async ({ page }) => {
+  await open(page, `${KESTREL}/sharepoint?view=unused`); await expect(page.getByText(/^Nothing has happened in \d+ of \d+ teams and groups/)).toBeVisible(); const row = page.locator('tbody tr').filter({ hasText: 'Archive' }).first(); await expect(row).toContainText(/Last used \d+ months ago/); await expect(row.getByText(/^\d{4}-\d\d-\d\d$/)).toBeVisible();
+  const box = (title: string) => page.locator('section').filter({ has: page.getByRole('heading', { name: title }) }), save = async (title: string) => { const [f] = await Promise.all([page.waitForEvent('download'), box(title).getByRole('button', { name: 'Download' }).first().click()]); return readFileSync(await f.path(), 'utf8'); };
+  expect(await save('Who to ask')).toContain('nobody seems to use any more'); expect(await save('Archive them')).toContain('Invoke-MgArchiveTeam');
+  await open(page, `${KESTREL}/ask`); await expect(page.getByText(/Nobody uses: \d+/).first()).toBeVisible();
+});
 test('a new colleague gets what the job needs, and not the roles', async ({ page }) => {
   await open(page, `${BRIGHTWATER}/identity?view=privileged`); await page.locator('tbody tr').filter({ hasText: 'Global Administrator' }).first().getByRole('link').click(); await page.getByRole('link', { name: 'New colleague' }).click();
   await expect(page.getByText(/teams? (or|and) groups? to add, \d+ to ask about and \d+ not to copy\./)).toBeVisible(); const no = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Do not copy' }) }); await expect(no).toContainText('Global Administrator');

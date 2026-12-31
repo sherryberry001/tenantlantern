@@ -1,4 +1,4 @@
-import type { Application, AppSignIn, CaPolicy, DatasetKey, Datasets, DirectoryChange, DirectoryUser, M365Group, MailDomain, PolicyGroup, MfaRegistration, RoleAssignment, ServicePrincipal, SiteSharing, SiteUsage } from '@lantern/core';
+import type { Application, AppSignIn, CaPolicy, DatasetKey, Datasets, DirectoryChange, DirectoryUser, GroupActivity, M365Group, MailDomain, PolicyGroup, MfaRegistration, RoleAssignment, ServicePrincipal, SiteSharing, SiteUsage } from '@lantern/core';
 import { DATASET_KEYS } from '@lantern/core';
 import { HISTORY_STEPS, type DemoProfile } from './profiles';
 import { rng } from './random';
@@ -133,7 +133,7 @@ export function generateDatasets(p: DemoProfile, now: Date, step = HISTORY_STEPS
   if (has('PA-005')) give({ id: servicePrincipals[7]!.id, displayName: servicePrincipals[7]!.displayName }, ROLE.app, 'servicePrincipal');
 
   /* Collaboration */
-  const groups: M365Group[] = [], siteUsage: SiteUsage[] = [], siteSharing: SiteSharing[] = [];
+  const groups: M365Group[] = [], siteUsage: SiteUsage[] = [], siteSharing: SiteSharing[] = [], groupActivity: GroupActivity[] = [];
   const base_url = `https://${p.domain.split('.')[0]}.sharepoint.example/sites/`;
   // One random sequence per group, so that membership never reshuffles anything else.
   const some = (from: DirectoryUser[], n: number, seed: number) => { const pick = rng(seed); const pool = [...from], out: string[] = []; while (out.length < n && pool.length) out.push(pool.splice(pick.int(0, pool.length - 1), 1)[0]!.id); return out; };
@@ -150,6 +150,8 @@ export function generateDatasets(p: DemoProfile, now: Date, step = HISTORY_STEPS
     const memberIds = [...(past && i % 4 === 1 ? inside.slice(0, Math.max(2, inside.length - 2)) : inside), ...(past && i % 5 === 3 && outside ? [outside.id] : []), ...guestIds];
     groups.push({ id, displayName, visibility: pub ? 'Public' : 'Private', ownerCount: ownerIds.length, memberCount: memberIds.length, memberIds, ownerIds, guestIds, sensitivityLabel: labelled ? (i % 3 ? 'Internal' : 'Confidential') : null, isTeam: r.chance(0.7) });
     siteUsage.push({ id: siteId, name: displayName, url, owner: has('SP-006') && (orphan || i % 9 === 4) ? null : `${displayName} Owners`, lastActivity: at(idle && has('SP-005') ? idleFor : last), fileCount: files, storageBytes: files * r.int(200_000, 900_000), template: 'Group' });
+    // Every fifth team talks in the channels without touching a file.
+    const used = siteUsage.at(-1)!; Object.assign(groups.at(-1)!, { created: at(1000 + i) }); groupActivity.push({ id, group: used.lastActivity, ...(groups.at(-1)!.isTeam ? { team: i % 5 === 0 ? at(3) : used.lastActivity } : {}), files, storageBytes: used.storageBytes });
     siteSharing.push({ siteId, siteName: displayName, siteUrl: url, groupId: id, anonymousItems: has('SP-009') ? anon : 0, organisationItems: has('SP-010') ? org : 0, itemsScanned: Math.min(files, 200) });
   });
 
@@ -188,7 +190,7 @@ export function generateDatasets(p: DemoProfile, now: Date, step = HISTORY_STEPS
     },
     applications, servicePrincipals, appSignIns, riskyUsers, skus, directoryChanges,
     sharepointSettings: { sharingCapability: has('SP-001') ? 'externalUserAndGuestSharing' : 'externalUserSharingOnly', isResharingByExternalUsersEnabled: has('SP-002'), sharingDomainRestrictionMode: has('SP-003') ? 'none' : 'allowList', isLegacyAuthProtocolsEnabled: has('SP-004'), idleSignOutEnabled: !has('SP-011') },
-    siteUsage, groups, siteSharing,
+    siteUsage, groupActivity, groups, siteSharing,
     secureScore: [{ date: at(1), currentScore: has('MO-001') ? Math.min(pts, 130) : Math.max(pts, 160), maxScore: max, comparativeAverage: 52 }],
     alerts: [
       { id: r.uuid(), title: 'Suspicious inbox forwarding rule', severity: 'high', status: open ? 'new' : 'resolved', category: 'Exfiltration', source: 'Microsoft Defender for Office 365', createdDateTime: at(3), url: null },

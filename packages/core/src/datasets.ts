@@ -97,6 +97,12 @@ export const DATASETS: Record<DatasetKey, DatasetMeta> = {
     permissions: ['Reports.Read.All'], tier: 'core', docs: learn('reportroot-getsharepointsiteusagedetail'),
     note: 'If the tenant hides names in usage reports, site names and owners are anonymised and this is reported as partial. Microsoft can also leave out the site addresses. Lantern then shows the start of the site ID and the owner.',
   },
+  groupActivity: {
+    key: 'groupActivity', label: 'Activity in teams and groups',
+    endpoint: "GET /reports/getOffice365GroupsActivityDetail(period='D180'), /reports/getTeamsTeamActivityDetail(period='D180')",
+    permissions: ['Reports.Read.All'], tier: 'core', docs: learn('reportroot-getoffice365groupsactivitydetail'),
+    note: 'Two reports that belong together: the first has mail and files, the second has chat and meetings in channels. They can be a few days old. Only dates, the number of files and the storage are kept, not the names of anyone.',
+  },
   groups: {
     key: 'groups', label: 'Microsoft 365 groups', endpoint: 'GET /groups, /groups/{id}/members, /groups/{id}/owners',
     permissions: ['Directory.Read.All'], tier: 'core', docs: learn('group-list'),

@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- raw Graph payloads are normalised here and nowhere else */
 import { DATASET_KEYS, DATASETS, type PermissionTier } from '../datasets';
-import type { Application, CaPolicy, DatasetKey, DatasetMap, Datasets, DirectoryChange, DirectoryUser, M365Group, PolicyGroup, RoleAssignment, ServicePrincipal, SharePointSettings, SiteSharing, SiteUsage } from '../types';
+import type { Application, CaPolicy, DatasetKey, DatasetMap, Datasets, DirectoryChange, DirectoryUser, GroupActivity, M365Group, PolicyGroup, RoleAssignment, ServicePrincipal, SharePointSettings, SiteSharing, SiteUsage } from '../types';
 import { LOG_DAYS, usedActivities } from '../who-changed';
 import { API_APP_IDS } from '../microsoft-apis';
 import { type DnsLookup, readMailDomains } from './mail-dns';
@@ -196,8 +196,14 @@ export const liveCollectors: Collectors = {
       return { id, name: decodeURIComponent(url.split('/').filter(Boolean).at(-1) ?? '') || `Site ${id.slice(0, 8)}${owner(r) && !hidden ? `, owner ${owner(r)}` : ''}`, url, owner: owner(r) || null, lastActivity: r['Last Activity Date'] || null, fileCount: Number(r['File Count']) || 0, storageBytes: Number(r['Storage Used (Byte)']) || 0, template: r['Root Web Template'] ?? '' };
     }) };
   },
+  async groupActivity(g) {
+    const rows = parseCsv(await g.report("/reports/getOffice365GroupsActivityDetail(period='D180')")).filter((r) => r['Is Deleted'] !== 'True' && r['Group Id']);
+    let teams: Map<string, string | null> | null = null;
+    try { teams = new Map(parseCsv(await g.report("/reports/getTeamsTeamActivityDetail(period='D180')")).map((r) => [r['Team Id'] ?? '', r['Last Activity Date'] || null])); } catch (e) { if (e instanceof GraphError && e.forbidden) throw e; }
+    return { partial: teams ? undefined : 'Chat and meetings in teams could not be read', data: rows.map((r): GroupActivity => { const id = r['Group Id']!, team = teams?.get(id); return { id, group: r['Last Activity Date'] || null, ...(team !== undefined ? { team } : {}), files: Number(r['SharePoint Total File Count']) || 0, storageBytes: Number(r['SharePoint Site Storage Used (Byte)']) || 0 }; }) };
+  },
   async groups(g) {
-    const r = await g.list<any>(`/groups?${groupFilter}&$select=id,displayName,visibility,assignedLabels,resourceProvisioningOptions&$expand=owners($select=id)&$top=100`, { max: MAX_GROUPS });
+    const r = await g.list<any>(`/groups?${groupFilter}&$select=id,displayName,visibility,assignedLabels,resourceProvisioningOptions,createdDateTime&$expand=owners($select=id)&$top=100`, { max: MAX_GROUPS });
     let failed = 0, large = 0;
     const data = await mapLimit(r.items, 5, async (x): Promise<M365Group> => {
       let members: any[] = [], owners: any[] = x.owners ?? [], known = true;
@@ -207,7 +213,7 @@ export const liveCollectors: Collectors = {
         if (!m.complete || members.length > MAX_MEMBERS) { known = false; large++; }
         if (owners.length >= EXPANDED) owners = (await g.list<any>(`/groups/${x.id}/owners?$select=id&$top=999`)).items;
       } catch { failed++; known = false; }
-      return { id: x.id, displayName: x.displayName, visibility: x.visibility ?? 'Private', ownerCount: owners.length, memberCount: members.length, guestIds: members.filter((m) => m.userType === 'Guest').map((m) => m.id), ...(known ? { memberIds: members.map((m) => m.id), ownerIds: owners.map((o) => o.id) } : {}), sensitivityLabel: x.assignedLabels?.[0]?.displayName ?? null, isTeam: (x.resourceProvisioningOptions ?? []).includes('Team') };
+      return { id: x.id, displayName: x.displayName, ...(x.createdDateTime ? { created: x.createdDateTime } : {}), visibility: x.visibility ?? 'Private', ownerCount: owners.length, memberCount: members.length, guestIds: members.filter((m) => m.userType === 'Guest').map((m) => m.id), ...(known ? { memberIds: members.map((m) => m.id), ownerIds: owners.map((o) => o.id) } : {}), sensitivityLabel: x.assignedLabels?.[0]?.displayName ?? null, isTeam: (x.resourceProvisioningOptions ?? []).includes('Team') };
     });
     return { data, partial: failed ? `Members of ${failed} groups could not be read` : large ? `Members of ${large} very large groups were not stored` : limited(r.complete, `${MAX_GROUPS} groups`) };
   },

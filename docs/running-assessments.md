@@ -73,6 +73,12 @@ Earlier rounds are kept until you delete the assessments or the retention time p
 
 **Assessment history** shows what changed between any two assessments. Raw evidence is kept for the latest two. Results are kept until you delete them or set a retention time.
 
+## Clean up teams that nobody uses
+
+**Not used** on the SharePoint page lists teams and groups where nothing has happened for 180 days. Change the limit under **Inactive sites** in the tenant settings. Lantern reads two reports from Microsoft, one for mail and files and one for chat and meetings. Both have to be quiet. New teams, and teams that are missing in the reports, are not judged.
+
+Send the message to the owner first. An archived team can be read but not changed, and can be opened again. A Microsoft 365 group without a team cannot be archived. A deleted team or group can be restored for 30 days. Lantern does not see if a team is already archived, and never deletes anything.
+
 ## When someone starts
 
 Open **Intelligence graph**, then **Access**, choose a colleague with the same job, and then **New colleague**. "The same access as Anna" often copies what Anna has collected over many years. Lantern compares her with up to five colleagues who are in nearly the same teams, and sorts the list:

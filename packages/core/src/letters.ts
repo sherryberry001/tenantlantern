@@ -4,7 +4,7 @@ export const LANGUAGES: Record<Lang, string> = { en: 'English', sv: 'Svenska' };
 export const isLang = (x: unknown): x is Lang => typeof x === 'string' && Object.hasOwn(LANGUAGES, x);
 
 export type MfaKey = 'register' | 'allowed' | 'phone' | 'admins';
-export type QuestionKey = MfaKey | 'role' | 'open' | 'outside' | 'owners';
+export type QuestionKey = MfaKey | 'role' | 'open' | 'tidy' | 'outside' | 'owners';
 export interface OutsidePart { name: string; kind: 'Company' | 'Private mail' | 'Other'; state: string; people: string[]; teams: string[] }
 
 const PAGE = 'https://aka.ms/mysecurityinfo';
@@ -66,8 +66,8 @@ export function roleText(lang: Lang, others: string[]): string {
 }
 
 const HEAD: Record<Lang, Record<QuestionKey, string>> = {
-  en: { register: 'Add a second step to your account', allowed: 'Change your second step', admins: 'Add a passkey', phone: 'Move from text messages to an app', role: 'Your admin role', open: 'Teams that everyone can open', outside: 'People from outside', owners: 'Share the ownership' },
-  sv: { register: 'Lägg till ett andra steg på kontot', allowed: 'Byt ditt andra steg', admins: 'Lägg till en nyckel (passkey)', phone: 'Byt från sms till en app', role: 'Din administratörsroll', open: 'Team som alla kan öppna', outside: 'Personer utanför företaget', owners: 'Dela på ägarskapet' },
+  en: { register: 'Add a second step to your account', allowed: 'Change your second step', admins: 'Add a passkey', phone: 'Move from text messages to an app', role: 'Your admin role', open: 'Teams that everyone can open', tidy: 'Teams that nobody uses', outside: 'People from outside', owners: 'Share the ownership' },
+  sv: { register: 'Lägg till ett andra steg på kontot', allowed: 'Byt ditt andra steg', admins: 'Lägg till en nyckel (passkey)', phone: 'Byt från sms till en app', role: 'Din administratörsroll', open: 'Team som alla kan öppna', tidy: 'Team som ingen använder', outside: 'Personer utanför företaget', owners: 'Dela på ägarskapet' },
 };
 /** One message with everything there is to ask one person. */
 export function questionsLetter(lang: Lang, to: { name: string; email: string }, parts: { key: QuestionKey; body: string }[], /** When they were asked before, for a reminder. */ asked?: string): string {
@@ -89,6 +89,14 @@ export const REVIEW_SHEET = {
 export function reviewWord(lang: Lang, s: string): string {
   if (lang === 'en') return s;
   const days = /^Not signed in for (\d+) days$/.exec(s)?.[1]; return days ? `Inte inloggad på ${days} dagar` : ((REVIEW_SHEET[lang].words as Record<string, string>)[s] ?? s);
+}
+
+/** To the owner of teams where nothing happens. */
+export function tidyLetter(lang: Lang, name: string, teams: { name: string; last: string | null }[]): string {
+  const one = teams.length === 1, line = (t: (typeof teams)[number]) => `- ${t.name}${t.last ? (lang === 'sv' ? `, senast använt ${day(t.last, lang, true)}` : `, last used ${day(t.last, lang, true)}`) : lang === 'sv' ? ', ingen aktivitet registrerad' : ', no activity recorded'}`;
+  return [...greet(lang, name), ...(lang === 'sv'
+    ? [`Du äger ${one ? 'ett team eller en grupp' : 'team eller grupper'} i Microsoft 365 som ingen verkar använda längre:`, '', ...teams.map(line), '', `${one ? 'Vad vill du göra med det?' : 'Svara för varje rad.'} Behåll det, arkivera det så att allt kan läsas men inte ändras, eller ta bort det.`, '', 'Titta först om det finns något som behöver sparas, till exempel avtal. Inget händer förrän du har svarat.']
+    : [`You own ${one ? 'a team or group' : 'teams or groups'} in Microsoft 365 that nobody seems to use any more:`, '', ...teams.map(line), '', `${one ? 'What should happen to it?' : 'Please answer for each one.'} Keep it, archive it so that everything can be read but not changed, or delete it.`, '', 'Please look for anything that must be saved first, such as contracts. Nothing happens until we have your answer.']), ''].join('\n');
 }
 
 /** To the owner of teams that a new colleague may need. The name is filled in by whoever sends it. */
