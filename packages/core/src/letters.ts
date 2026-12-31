@@ -108,6 +108,16 @@ export function lookAlikeLetter(lang: Lang, name: string, sets: { name: string; 
     : ['We have teams or groups in Microsoft 365 that look alike, and you own at least one in each list:', '', ...sets.flatMap((s) => [...s.map(line), '']), `Are they all needed${one ? '' : ', in each list'}? If not, which one should we keep? If they are for different things, please suggest clearer names.`, '', 'Nothing happens until we have your answer. Files that are needed are moved first.']), ''].join('\n');
 }
 
+/** For someone who is alone with something. The empty lines are for the answers. */
+export function handoverLetter(lang: Lang, name: string, x: { teams: string[]; apps: { name: string; ends: string }[]; roles: string[] }): string {
+  const sv = lang === 'sv', part = (title: string, items: string[], ask: string[]) => (items.length ? [title, '', ...items.flatMap((i) => [`- ${i}`, ...ask.map((a) => `  ${a}:`), '']), ''].slice(0, -1) : []), who = sv ? 'Vem kan ta över' : 'Who can take over';
+  return [...greet(lang, name), ...(sv
+    ? ['Om du är sjuk eller ledig finns det saker i Microsoft 365 som ingen annan kan ta hand om i dag. Fyll i raderna nedan, så att någon annan kan rycka in.', '',
+      ...part('APPAR SOM BARA DU ÄGER', x.apps.map((a) => `${a.name}, slutar fungera ${day(a.ends, lang, true)} om ingen förnyar`), ['Vad används den till', 'Var körs den', who]), ...part('TEAM OCH GRUPPER SOM BARA DU ÄGER', x.teams, [who]), ...part('ROLLER SOM BARA DU HAR', x.roles, ['Vad använder du den till', who]), 'Skriv aldrig lösenord eller hemligheter i svaret.']
+    : ['If you are ill or on holiday, there are things in Microsoft 365 that nobody else can look after today. Please fill in the lines below, so that someone else can step in.', '',
+      ...part('APPS THAT ONLY YOU OWN', x.apps.map((a) => `${a.name}, stops on ${day(a.ends, lang, true)} if nobody renews it`), ['What is it used for', 'Where does it run', who]), ...part('TEAMS AND GROUPS THAT ONLY YOU OWN', x.teams, [who]), ...part('ROLES THAT ONLY YOU HAVE', x.roles, ['What do you use it for', who]), 'Never write passwords or secrets in the answer.']), ''].join('\n');
+}
+
 export interface SecretLine { app: string; type: 'Secret' | 'Certificate'; ends: string; /** Nothing replaces it, it has run out, or there is a newer one. */ state: 'renew' | 'check' | 'switch' }
 /** To the owner of apps where a secret or certificate runs out. */
 export function secretsLetter(lang: Lang, name: string, rows: SecretLine[]): string {

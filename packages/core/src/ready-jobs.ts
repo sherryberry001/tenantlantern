@@ -3,6 +3,7 @@ import { n } from './controls/helpers';
 import { emergencyAccess } from './emergency-access';
 import { licencePlan } from './licence-plan';
 import { mailReview } from './mail-domains';
+import { keyPeople } from './key-people';
 import { lookAlikes } from './look-alikes';
 import { openSpaces } from './open-spaces';
 import { ownership } from './ownership';
@@ -46,6 +47,7 @@ export function readyJobs(d: Datasets, now: Date, settings: AssessmentSettings):
   const twins = lookAlikes(d, now, settings); if (twins?.asks.length) add('alike', `Ask ${n(twins.asks.length, 'owner')} about teams that look alike`, `${n(twins.sets.length, 'set', 'sets')} with nearly the same name or the same people. Files end up in the wrong one.`, 'Message', '/sharepoint?view=alike');
   const spare = licencePlan(d, now, days); if (spare?.script) add('licences', `Take back ${n(spare.scripted, 'licence')}`, 'On accounts that are turned off, or paid for twice. No mail or files are lost.', 'Script', '/licences');
   if (keys?.script) add('expired', `Remove ${n(keys.scripted, 'secret')} that ${keys.scripted === 1 ? 'has' : 'have'} run out`, 'They do not work any more, and hide the ones that matter.', 'Script', '/identity?view=credentials');
+  const alone = keyPeople(d, now, days)?.rows.filter((r) => r.level === 'High') ?? []; if (alone.length) add('key', `Plan a stand-in for ${n(alone.length, 'person', 'people')}`, `${alone[0]!.name}: ${alone[0]!.worst}.`, 'Message', '/graph?view=key');
   const own = ownership(d, now, days); if (own?.script) add('owners', `Give ${n(own.scripted, 'team or group', 'teams and groups')} one more owner`, 'Nobody, or only one person, can let people in or remove them.', 'Script', '/graph?view=owners');
   ask('phone', (p) => `Ask ${p} to move from text messages to the app`);
   return out;

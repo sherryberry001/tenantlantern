@@ -92,6 +92,16 @@ Send the message to the owner first. An archived team can be read but not change
 
 Let the policy only report for a week, and read the sign-in log before you turn it on. The script moves the policy one step at a time, and `-Undo` puts it back. Mark accounts that a system uses under **Access**, so that Lantern knows that they cannot answer an MFA question.
 
+## When one person is away
+
+**Key people** in the Intelligence graph lists everyone who is alone with something: the only active owner of a team or an app, or the only one with an admin role. Owners who are turned off, do not sign in or are marked as a system do not count.
+
+- **High**: the only Global Administrator, an app that stops within 90 days if nobody renews the secret, or at least eight things.
+- **Medium**: an app, or at least three things.
+- **Low**: the rest.
+
+Send the handover note before the holidays, or when someone is about to change jobs. The person fills in what each app is for and who can take over. Then add a second owner under **Owners**. Do not give away an admin role only to have two of them. For the smaller roles a Global Administrator can step in.
+
 ## Teams that look alike
 
 **Look alike** on the SharePoint page shows teams and groups that seem to be the same thing twice. Lantern compares names without words such as team, group, project and old, and then the members:

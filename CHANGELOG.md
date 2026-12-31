@@ -4,6 +4,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- Key people, in the Intelligence graph: who is the only one that can look after teams, apps and admin roles, what happens if that person is away, and who could step in
+- A handover note for each person to fill in, in English or Swedish
+- How many teams would have no active owner if the people with the most teams were away at once
+- A ready job when only one person is Global Administrator, looks after an app that soon stops, or is alone with a lot
+
 ## [0.56.0] - 2026-12-31
 
 ### Added

@@ -376,3 +376,9 @@ test('two teams for the same thing are shown side by side', async ({ page }) => 
   const set = page.getByRole('listitem', { name: 'Quality' }); await expect(set).toContainText('Easy to mix up'); await expect(set).toContainText('open to everyone here'); await expect(set.getByRole('link', { name: 'Quality Team' })).toHaveAttribute('href', /from=group/);
   await expect(page.getByRole('heading', { name: 'Who to ask' })).toBeVisible(); await open(page, `${BRIGHTWATER}/sharepoint?view=alike`); await expect(page.getByText('Lantern found no teams or groups that look alike.')).toBeVisible();
 });
+
+test('what depends on one person is listed with a handover note', async ({ page }) => {
+  await open(page, `${BRIGHTWATER}/graph`); await page.getByRole('link', { name: 'Key people' }).click(); await expect(page).toHaveURL(/view=key/);
+  const first = page.getByRole('main').getByRole('listitem', { name: 'Elena Dahl' }); await expect(first).toContainText('High'); await expect(first).toContainText(/Site Provisioning stops on \d{4}-\d\d-\d\d if nobody renews it/);
+  const [file] = await Promise.all([page.waitForEvent('download'), first.getByRole('button', { name: /Download/ }).click()]); expect(file.suggestedFilename()).toMatch(/^handover-/);
+});
