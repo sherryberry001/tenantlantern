@@ -19,6 +19,7 @@ export const REPORT_KINDS = {
   licensing: { title: 'Licence optimisation report', description: 'Inventory, unused licences and estimated savings.' },
   compliance: { title: 'Compliance evidence report', description: 'Results grouped by framework reference.' },
   remediation: { title: 'Remediation progress report', description: 'Status, owner and due date for open work.' },
+  questions: { title: 'Answers to security questions', description: 'What insurance companies and customers often ask, answered from the evidence, and what you have to answer yourself. Best as Word.' },
   handbook: { title: 'Tenant handbook', description: 'How the tenant is set up: administrators, sign-in rules, apps, domains, licences and teams. For a handover or an audit, best as Word.' },
 } as const;
 export type ReportKind = keyof typeof REPORT_KINDS;
@@ -46,6 +47,7 @@ export interface ReportInput {
   licences: LicenceAnalysis | null; remediation: (RemediationRow & { acceptedUntil?: string | null })[];
   /** Only the change report uses it. */ changes?: ChangeReportInput | null;
   /** Needs the raw evidence, which is only kept for the latest assessments. */ handbook?: { summary: string[]; blocks: Block[] } | null;
+  /** The same goes for the answers to security questions. */ questions?: { summary: string[]; blocks: Block[] } | null;
   /** About a month earlier, or the closest there is. Only the monthly report uses it. */ before?: BriefingPoint | null;
   /** Stored assessments up to and including this one, oldest first. */
   history: TrendValue[];
@@ -155,10 +157,11 @@ export function buildReport(kind: ReportKind, d: ReportInput): ReportDocument {
   }
   if (kind === 'changes' && d.changes) { const c = changeReport(d.changes); summary = c.summary; limits = c.limits; b.push(...c.blocks); }
   if (kind === 'handbook') { summary = d.handbook?.summary ?? []; b.push(...(d.handbook?.blocks ?? [{ type: 'text' as const, text: 'The data behind this assessment is no longer stored. Run a new assessment to get the handbook.' }])); }
+  if (kind === 'questions') { summary = d.questions?.summary ?? []; b.push(...(d.questions?.blocks ?? [{ type: 'text' as const, text: 'The data behind this assessment is no longer stored. Run a new assessment to get the answers.' }])); }
   const gaps = Object.entries(d.datasetStatus).filter(([, v]) => v !== 'ok').map(([k, v]) => `${DATASETS[k as DatasetKey].label}: ${v!.replace('_', ' ')}.`);
   return {
     kind, title: REPORT_KINDS[kind].title, tenant: d.tenant, demo: d.demo, assessedAt: d.assessedAt, generatedAt: d.generatedAt, headline, summary, blocks: b,
-    methodology: kind === 'changes' ? [`${PRODUCT.name} ${PRODUCT.version}.`, 'Each assessment is compared with the one before. The priority follows fixed rules for what the change can lead to, and says nothing about whether someone meant it.', 'Answers come from people in Lantern. Each one is also in the audit log there.'] : kind === 'handbook' ? [`${PRODUCT.name} ${PRODUCT.version}.`, 'Everything comes from the settings and lists that Lantern read from Microsoft 365 and public DNS. How accounts are used is what someone has said in Lantern.'] : [`${PRODUCT.name} ${PRODUCT.version}, engine ${ENGINE_VERSION}.`, 'Score is earned weight divided by assessed weight. Weights: critical 10, high 6, medium 3, low 1. PASS earns full weight, WARNING half and FAIL none.', 'Controls that could not be assessed lower coverage. They are never counted as passed.'],
+    methodology: kind === 'changes' ? [`${PRODUCT.name} ${PRODUCT.version}.`, 'Each assessment is compared with the one before. The priority follows fixed rules for what the change can lead to, and says nothing about whether someone meant it.', 'Answers come from people in Lantern. Each one is also in the audit log there.'] : kind === 'questions' ? [`${PRODUCT.name} ${PRODUCT.version}.`, 'Yes needs complete data and nothing left to do. Partly means that it is done for some. Data that is missing gives not known, never yes.', 'The questions are common ones in our own words, not from a certain company or standard.'] : kind === 'handbook' ? [`${PRODUCT.name} ${PRODUCT.version}.`, 'Everything comes from the settings and lists that Lantern read from Microsoft 365 and public DNS. How accounts are used is what someone has said in Lantern.'] : [`${PRODUCT.name} ${PRODUCT.version}, engine ${ENGINE_VERSION}.`, 'Score is earned weight divided by assessed weight. Weights: critical 10, high 6, medium 3, low 1. PASS earns full weight, WARNING half and FAIL none.', 'Controls that could not be assessed lower coverage. They are never counted as passed.'],
     limitations: [...(d.demo ? ['This report contains synthetic demo data about a fictional organisation.'] : []), ...limits, ...gaps, 'The assessment is a snapshot of configuration and activity at the time shown.', PRODUCT.disclaimer],
   };
 }

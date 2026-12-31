@@ -382,3 +382,10 @@ test('what depends on one person is listed with a handover note', async ({ page 
   const first = page.getByRole('main').getByRole('listitem', { name: 'Elena Dahl' }); await expect(first).toContainText('High'); await expect(first).toContainText(/Site Provisioning stops on \d{4}-\d\d-\d\d if nobody renews it/);
   const [file] = await Promise.all([page.waitForEvent('download'), first.getByRole('button', { name: /Download/ }).click()]); expect(file.suggestedFilename()).toMatch(/^handover-/);
 });
+
+test('security questions are answered from the evidence, also as Word', async ({ page }) => {
+  await open(page, `${KESTREL}/compliance`); await page.getByRole('link', { name: /^Security questions/ }).click(); await expect(page).toHaveURL(/view=questions/);
+  const mfa = page.getByRole('listitem', { name: /^Is MFA required for everyone/ }); await expect(mfa).toContainText('No'); await expect(mfa).toContainText(/for 0 of \d+ accounts/); await expect(mfa.getByRole('link', { name: 'See the evidence' })).toHaveAttribute('href', /view=protection/);
+  await expect(page.getByRole('listitem', { name: /^Do you have backups/ })).toContainText('restore test'); const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Word document' }).click()]); expect(file.suggestedFilename()).toMatch(/questions.*\.docx$/);
+  await open(page, `${KESTREL}/reports/questions`); await expect(page.getByRole('heading', { name: 'You answer these' })).toBeVisible(); expect((await page.request.get(`/api${KESTREL}/reports/questions.pdf`)).status()).toBe(200);
+});

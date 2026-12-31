@@ -1,5 +1,5 @@
 import 'server-only';
-import { type ChangeReportInput, analyseLicences, briefingBaseline, buildReport, buildRiskGraph, handbook, type ReportDocument, type ReportKind, stillThere, withKinds } from '@lantern/core';
+import { type ChangeReportInput, analyseLicences, briefingBaseline, buildReport, buildRiskGraph, handbook, questionBlocks, type ReportDocument, type ReportKind, securityQuestions, stillThere, withKinds } from '@lantern/core';
 import { users } from '@/db/schema';
 import { changesSince, comparisons, datasetsOf, history, latest, resultsOf, settingsOf, workItems } from './repo';
 import type { TenantContext } from './session';
@@ -24,6 +24,7 @@ export async function loadReport(c: TenantContext, kind: ReportKind, days = 90):
     return buildReport(kind, {
       changes,
       handbook: kind === 'handbook' && d ? handbook(withKinds(d, c.tenant.settings.accountKinds), at, s.inactiveUserDays) : null,
+      questions: kind === 'questions' && d ? questionBlocks(securityQuestions(withKinds(d, c.tenant.settings.accountKinds), l.results, at, s.inactiveUserDays, c.tenant.settings.messageLanguage), c.tenant.settings.messageLanguage ?? 'en') : null,
       history: past, before: base ? { at: base.assessedAt.toISOString(), score: base.scores.overall, coverage: base.scores.coverage, results: await resultsOf(tx, base) } : null,
       tenant: c.tenant.name, demo: c.tenant.mode === 'demo', assessedAt: at.toISOString(), generatedAt: new Date().toISOString(), currency: c.tenant.settings.currency ?? 'USD', results: l.results,
       chains: d ? buildRiskGraph(d, at, s).chains : [], datasetStatus: Object.fromEntries(Object.entries(l.assessment.datasetStatus).map(([k, v]) => [k, v.status])),

@@ -30,6 +30,7 @@ export * from './licence-plan';
 export * from './app-leak';
 export * from './key-people';
 export * from './look-alikes';
+export * from './security-questions';
 export * from './policy-turn-on';
 export * from './new-colleague';
 export * from './outside';

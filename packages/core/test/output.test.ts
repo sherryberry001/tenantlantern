@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { generateDatasets, PROFILES } from '@lantern/demo';
 import { describe, expect, it } from 'vitest';
-import { analyseLicences, buildReport, buildRiskGraph, CONTROL_BY_ID, generateScript, handbook, localAnswer, providerContext, redact, prioritise, REPORT_KINDS, reportToCsv, runAssessment, SCRIPT_TEMPLATES, summarise, toCsv, validateAnswer, type ReportKind } from '../src/index';
+import { analyseLicences, buildReport, buildRiskGraph, CONTROL_BY_ID, generateScript, handbook, localAnswer, providerContext, questionBlocks, securityQuestions, redact, prioritise, REPORT_KINDS, reportToCsv, runAssessment, SCRIPT_TEMPLATES, summarise, toCsv, validateAnswer, type ReportKind } from '../src/index';
 
 const now = new Date('2026-12-28T09:00:00Z'), p = PROFILES[0]!, d = generateDatasets(p, now), results = runAssessment(d, now), chains = buildRiskGraph(d, now).chains;
 const ctx = { results, chains, assessedAt: now.toISOString() };
@@ -70,7 +70,7 @@ describe('licences', () => {
 });
 
 describe('reports', () => {
-  const input = { changes: { days: 90, end: now.toISOString(), cut: false, assessments: [{ at: now.toISOString(), previous: '2026-12-01T00:00:00.000Z', gaps: [] }], changes: [{ seenAt: now.toISOString(), priority: 'high' as const, what: 'Role given', who: 'A', detail: 'B', byName: null, byAt: null, logRead: true, answer: null, answeredBy: null, answeredAt: null, note: '', still: null }] }, handbook: handbook(d, now, 90), tenant: p.name, demo: true, assessedAt: now.toISOString(), generatedAt: now.toISOString(), currency: 'USD', results, chains, datasetStatus: { users: 'partial' as const }, licences: analyseLicences(d.users.data!, d.skus.data!, p.prices, now, 90), remediation: [], history: [{ date: '2026-11-01T00:00:00.000Z', security: 20, copilot: null, coverage: 90 }, { date: '2026-12-01T00:00:00.000Z', security: 30, copilot: 25, coverage: 100 }] };
+  const input = { changes: { days: 90, end: now.toISOString(), cut: false, assessments: [{ at: now.toISOString(), previous: '2026-12-01T00:00:00.000Z', gaps: [] }], changes: [{ seenAt: now.toISOString(), priority: 'high' as const, what: 'Role given', who: 'A', detail: 'B', byName: null, byAt: null, logRead: true, answer: null, answeredBy: null, answeredAt: null, note: '', still: null }] }, handbook: handbook(d, now, 90), questions: questionBlocks(securityQuestions(d, results, now, 90), 'en'), tenant: p.name, demo: true, assessedAt: now.toISOString(), generatedAt: now.toISOString(), currency: 'USD', results, chains, datasetStatus: { users: 'partial' as const }, licences: analyseLicences(d.users.data!, d.skus.data!, p.prices, now, 90), remediation: [], history: [{ date: '2026-11-01T00:00:00.000Z', security: 20, copilot: null, coverage: 90 }, { date: '2026-12-01T00:00:00.000Z', security: 30, copilot: 25, coverage: 100 }] };
   it.each(Object.keys(REPORT_KINDS) as ReportKind[])('%s is complete and labelled', (k) => {
     const r = buildReport(k, input);
     expect(r.blocks.length).toBeGreaterThan(1); expect(r.limitations.join(' ')).toMatch(/synthetic demo data/); expect(r.limitations.join(' ')).toMatch(/partial/);

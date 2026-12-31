@@ -4,6 +4,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- Security questions, under Compliance: 12 questions that insurance companies and customers often ask, answered yes, partly or no from the evidence, with numbers to paste in the form
+- Nine questions that Lantern cannot answer, such as backup and training, with where to look
+- Questions and answers in English or Swedish, following the language for messages
+- A new report, Answers to security questions, as Word, PDF, CSV and JSON, with what to do to answer yes
+
 ## [0.57.0] - 2026-12-31
 
 ### Added

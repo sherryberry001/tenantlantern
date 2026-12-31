@@ -92,6 +92,16 @@ Send the message to the owner first. An archived team can be read but not change
 
 Let the policy only report for a week, and read the sign-in log before you turn it on. The script moves the policy one step at a time, and `-Undo` puts it back. Mark accounts that a system uses under **Access**, so that Lantern knows that they cannot answer an MFA question.
 
+## Answer security questions
+
+**Security questions** under Compliance answers what insurance companies and customers often ask. Copy an answer, or download them all as Word.
+
+- **Yes** needs complete data and nothing left to do. Marked emergency accounts can be left out, and the answer says so.
+- **Partly** means that it is done for some, with the numbers.
+- **Not known** means that the data could not be read. It is never counted as a yes.
+
+You are responsible for the form. Read the exact words in it, and check every answer. Some questions, such as backup, updates and training, have nothing to do with what Lantern reads. Those come with a hint about where to look. Under **Tenant settings** you choose if messages, and these answers, are in English or Swedish.
+
 ## When one person is away
 
 **Key people** in the Intelligence graph lists everyone who is alone with something: the only active owner of a team or an app, or the only one with an admin role. Owners who are turned off, do not sign in or are marked as a system do not count.

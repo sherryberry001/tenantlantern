@@ -13,10 +13,10 @@ export default async function Report({ params, searchParams }: { params: Promise
   const p = await params, days = reportDays((await searchParams).days), period = p.kind === 'changes' ? `?days=${days}` : '', c = await requireTenant(p.tenantId);
   if (!Object.hasOwn(REPORT_KINDS, p.kind)) notFound();
   const r = await loadReport(c, p.kind as ReportKind, days);
-  if (!r) notFound();
+  if (!r) notFound(); const word = p.kind === 'handbook' || p.kind === 'questions';
   return (
     <article className="mx-auto max-w-5xl">
-      <div className="no-print mb-5 flex flex-wrap justify-between gap-2"><Link href={`/t/${c.tenant.id}/reports`} className={buttonClass('ghost')}>All reports</Link><div className="flex flex-wrap gap-2"><PrintButton /><a href={`/api/t/${c.tenant.id}/reports/${p.kind}.docx${period}`} className={buttonClass(p.kind === 'handbook' ? 'primary' : 'secondary')}>Download Word</a><a href={`/api/t/${c.tenant.id}/reports/${p.kind}.pdf${period}`} className={buttonClass(p.kind === 'handbook' ? 'secondary' : 'primary')}>Download PDF</a></div></div>
+      <div className="no-print mb-5 flex flex-wrap justify-between gap-2"><Link href={`/t/${c.tenant.id}/reports`} className={buttonClass('ghost')}>All reports</Link><div className="flex flex-wrap gap-2"><PrintButton /><a href={`/api/t/${c.tenant.id}/reports/${p.kind}.docx${period}`} className={buttonClass(word ? 'primary' : 'secondary')}>Download Word</a><a href={`/api/t/${c.tenant.id}/reports/${p.kind}.pdf${period}`} className={buttonClass(word ? 'secondary' : 'primary')}>Download PDF</a></div></div>
       {period && <nav aria-label="Period" className="no-print mb-5 flex flex-wrap gap-1">{REPORT_DAYS.map((x) => <Link key={x} href={`/t/${c.tenant.id}/reports/changes?days=${x}`} aria-current={x === days ? 'true' : undefined} className={buttonClass(x === days ? 'secondary' : 'ghost')}>{x === 365 ? 'Last year' : `Last ${x} days`}</Link>)}</nav>}
       <p className="text-sm font-semibold text-accent">{PRODUCT.name}</p><h1 className="mt-1 text-3xl font-semibold">{r.title}</h1><p className="mt-1 mb-4 text-ink-2">{r.tenant}. Assessed {when(r.assessedAt)}.</p>
       {r.demo && <Notice tone="accent">Demo data. The organisation, people and findings are fictional.</Notice>}

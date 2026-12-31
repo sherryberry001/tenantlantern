@@ -8,7 +8,7 @@ import type { DatasetKey, DatasetMap, Datasets, DirectoryUser } from './types';
 
 const read = <K extends DatasetKey>(d: Datasets, k: K) => (['ok', 'partial'].includes(d[k].status) ? (d[k].data as DatasetMap[K] | null) : null);
 /** Exchange Online Plan 1, Plan 2 and Kiosk. */
-const MAILBOX = /^EXCHANGE_[SBL]_(STANDARD|ENTERPRISE|DESKLESS)/;
+export const MAILBOX = /^EXCHANGE_[SBL]_(STANDARD|ENTERPRISE|DESKLESS)/;
 export type RoleAdvice = 'Remove now' | 'Ask first' | 'Smaller role' | 'Own admin account' | 'Emergency' | 'Nothing to do';
 export const ROLE_ADVICE: RoleAdvice[] = ['Remove now', 'Ask first', 'Smaller role', 'Own admin account', 'Emergency', 'Nothing to do'];
 export interface RoleReviewRow { id: string; start: string; name: string; email: string; roles: string[]; advice: RoleAdvice; why: string; synced: boolean; last: string | null | undefined }

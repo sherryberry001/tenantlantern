@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { generateDatasets, PROFILES } from '@lantern/demo';
 import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
-import { type Block, buildReport, type Datasets, handbook, HANDBOOK_ROWS, REPORT_KINDS, type ReportKind, reportToDocx, runAssessment, withKinds } from '../src/index';
+import { type Block, buildReport, type Datasets, handbook, HANDBOOK_ROWS, REPORT_KINDS, type ReportKind, questionBlocks, reportToDocx, runAssessment, securityQuestions, withKinds } from '../src/index';
 
 const now = new Date('2026-12-30T09:00:00Z'), demo = (i = 0) => structuredClone(generateDatasets(PROFILES[i]!, now));
 /** Everything in one chapter. */
@@ -36,7 +36,7 @@ describe('tenant handbook', () => {
   });
 });
 describe('reports as Word', () => {
-  const d = demo(), a = runAssessment(d, now), input = { tenant: 'Åkermark & <Søn>\u0001', demo: true, assessedAt: now.toISOString(), generatedAt: now.toISOString(), currency: 'USD', results: a, chains: [], datasetStatus: {}, licences: null, remediation: [], history: [{ date: '2026-11-01T00:00:00.000Z', security: 20, copilot: null, coverage: 90 }, { date: '2026-12-01T00:00:00.000Z', security: 30, copilot: 25, coverage: 100 }], handbook: handbook(d, now, 90) };
+  const d = demo(), a = runAssessment(d, now), input = { tenant: 'Åkermark & <Søn>\u0001', demo: true, assessedAt: now.toISOString(), generatedAt: now.toISOString(), currency: 'USD', results: a, chains: [], datasetStatus: {}, licences: null, remediation: [], history: [{ date: '2026-11-01T00:00:00.000Z', security: 20, copilot: null, coverage: 90 }, { date: '2026-12-01T00:00:00.000Z', security: 30, copilot: 25, coverage: 100 }], handbook: handbook(d, now, 90), questions: questionBlocks(securityQuestions(d, a, now, 90, 'sv'), 'sv') };
   const files = (Object.keys(REPORT_KINDS) as ReportKind[]).map((k) => [k, reportToDocx(buildReport(k, input))] as const);
   it.each(files)('%s has every cell, and every table fits the page', (k, file) => {
     const xml = strFromU8(unzipSync(file)['word/document.xml']!), r = buildReport(k, input); expect(xml).toContain('Åkermark &amp; &lt;Søn&gt;<'); expect(xml).toContain('Demo data.');
@@ -45,5 +45,5 @@ describe('reports as Word', () => {
     expect(xml.match(/<w:tr>/g)?.length ?? 0).toBe(r.blocks.reduce((n, b) => n + (b.type === 'table' && b.rows.length ? b.rows.length + 1 : b.type === 'facts' || b.type === 'bars' ? b.items.length + 1 : b.type === 'trend' ? b.points.length + 1 : 0), 0));
   });
   it('says so when the raw data is gone', () => expect(JSON.stringify(buildReport('handbook', { ...input, handbook: null }).blocks)).toContain('no longer stored'));
-  it.skipIf(spawnSync('xmllint', ['--version']).status !== 0)('is well-formed in every part', () => { const dir = mkdtempSync(join(tmpdir(), 'lantern-docx-')); for (const [k, file] of files) for (const [name, x] of Object.entries(unzipSync(file))) { const f = join(dir, `${k}-${name.replace(/\W/g, '_')}`); writeFileSync(f, x); execFileSync('xmllint', ['--noout', f]); } });
+  it.skipIf(spawnSync('xmllint', ['--version']).status !== 0)('is well-formed in every part', () => { const dir = mkdtempSync(join(tmpdir(), 'lantern-docx-')); const parts = files.flatMap(([k, file]) => Object.entries(unzipSync(file)).map(([name, x]) => { const f = join(dir, `${k}-${name.replace(/\W/g, '_')}`); writeFileSync(f, x); return f; })); expect(parts.length).toBeGreaterThan(files.length); execFileSync('xmllint', ['--noout', ...parts]); });
 });
