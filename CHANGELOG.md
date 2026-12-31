@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.60.0] - 2026-12-31
+
 ### Added
 
 - When you stop working with a company: open a company under Intelligence graph, Outside, to see its accounts, admin roles, teams, apps, mail records and exceptions from sign-in policies, with the order to close them in
