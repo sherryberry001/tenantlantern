@@ -20,7 +20,7 @@
 ```bash
 az group create --name lantern --location swedencentral
 az deployment group create --resource-group lantern --template-file infra/azure/main.bicep \
-  --parameters name=lantern image=<registry>/lantern:0.52.0 baseUrl=https://lantern.contoso.com \
+  --parameters name=lantern image=<registry>/lantern:0.53.0 baseUrl=https://lantern.contoso.com \
   signInClientId=<id> collectorClientId=<id> collectorCertThumbprint=<sha256>
 ```
 

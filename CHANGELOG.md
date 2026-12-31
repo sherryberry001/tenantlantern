@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.53.0] - 2026-12-31
+
 ### Added
 
 - Before you buy more, on the Licences page: say how many you need of a product, and see how many are free, can be taken back now, or can be taken back when a mailbox is saved. Then how many you have to buy
