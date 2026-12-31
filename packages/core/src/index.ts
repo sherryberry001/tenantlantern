@@ -33,6 +33,7 @@ export * from './look-alikes';
 export * from './ways-around';
 export * from './supplier-exit';
 export * from './pretenders';
+export * from './group-goes';
 export * from './security-questions';
 export * from './policy-turn-on';
 export * from './new-colleague';

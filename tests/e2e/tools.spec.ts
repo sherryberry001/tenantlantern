@@ -410,3 +410,10 @@ test('guests and apps that are not what they seem come with what to do', async (
   await expect(page.locator('tbody tr').filter({ hasText: 'rclone' })).toContainText('can copy all files'); await expect(page.locator('tbody tr').filter({ hasText: 'a1derfinch.example' }).first()).toContainText('easy to take for alderfinch.example'); await expect(page.getByText('Never ask through the account itself').or(page.getByText('Call the person who invited them')).first()).toBeVisible();
   await page.getByLabel('Filter by priority').selectOption('High'); await expect(page.locator('tbody tr')).toHaveCount(2); await page.getByRole('link', { name: 'rclone' }).click(); await expect(page).toHaveURL(/from=app/);
 });
+
+test('a team says what stops if you delete it', async ({ page }) => {
+  await open(page, `${KESTREL}/sharepoint?view=unused`); await page.locator('tbody tr').filter({ hasText: 'Archive' }).first().getByRole('link').first().click(); await expect(page).toHaveURL(/show=delete/); await expect(page.getByRole('heading', { name: 'What to do, in this order' })).toBeVisible();
+  const box = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Message to the members' }) }); await box.locator('summary').click(); await expect(box).toContainText('closes on [date]'); await expect(page.getByRole('heading', { name: 'Archive it first' })).toBeVisible();
+  await open(page, `${ALDER}/identity?view=around`); await page.getByRole('main').getByRole('listitem').filter({ hasText: 'anyone here can join it' }).getByRole('link').first().click(); await page.getByRole('link', { name: 'If you delete it' }).click();
+  await expect(page.getByText('Stop first')).toBeVisible(); await expect(page.getByText('Everyone in it is let through today, and is blocked afterwards')).toBeVisible(); await expect(page.getByRole('heading', { name: 'Script to archive the team' })).toHaveCount(0);
+});

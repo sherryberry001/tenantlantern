@@ -118,6 +118,14 @@ export function handoverLetter(lang: Lang, name: string, x: { teams: string[]; a
       ...part('APPS THAT ONLY YOU OWN', x.apps.map((a) => `${a.name}, stops on ${day(a.ends, lang, true)} if nobody renews it`), ['What is it used for', 'Where does it run', who]), ...part('TEAMS AND GROUPS THAT ONLY YOU OWN', x.teams, [who]), ...part('ROLES THAT ONLY YOU HAVE', x.roles, ['What do you use it for', who]), 'Never write passwords or secrets in the answer.']), ''].join('\n');
 }
 
+/** To everyone in a team or group that is closed. The day is filled in by hand. */
+export function closingLetter(lang: Lang, name: string, type: 'team' | 'group'): string {
+  const sv = lang === 'sv', it = sv ? (type === 'team' ? 'Teamet' : 'Gruppen') : `The ${type}`, neuter = type === 'team';
+  return [...greet(lang, ''), ...(sv
+    ? [`${it} ${name} stängs den [datum].`, '', 'Innan dess:', '', '- spara eller flytta filer som behövs', '- säg till om något annat använder dem, till exempel ett formulär, ett flöde eller en länk på en webbsida', `- säg till om du tycker att ${neuter ? 'det' : 'den'} ska vara kvar`, '', `Efter den dagen kan ingen öppna ${neuter ? 'det' : 'den'}. Upptäcker du att något saknas, hör av dig inom 30 dagar.`]
+    : [`${it} ${name} closes on [date].`, '', 'Before that:', '', '- save or move the files you need', '- tell me if something else uses them, such as a form, a flow or a link on a web page', '- tell me if you think it should stay', '', 'After that day nobody can open it. If you find that something is missing, tell me within 30 days.']), ''].join('\n');
+}
+
 /** To a company that you stop working with. The day is filled in by hand. */
 export function exitLetter(lang: Lang, people: string[], apps: string[]): string {
   const sv = lang === 'sv', part = (title: string, xs: string[]) => (xs.length ? [title, '', ...xs.map((x) => `- ${x}`), ''] : []);

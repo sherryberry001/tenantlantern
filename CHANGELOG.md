@@ -4,6 +4,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- If you delete it, for every team and Microsoft 365 group: which sign-in policies and admin roles depend on it, if it is in use, how many files go with it, which guests have nothing left, and what to do in which order
+- A message to the members in English or Swedish, and a script that archives the team first. There is no script that deletes
+
+### Changed
+
+- A team under Unused teams opens on what stops if you delete it
+
 ## [0.61.0] - 2026-12-31
 
 ### Added

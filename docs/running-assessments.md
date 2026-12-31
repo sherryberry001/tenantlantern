@@ -92,6 +92,18 @@ Send the message to the owner first. An archived team can be read but not change
 
 Let the policy only report for a week, and read the sign-in log before you turn it on. The script moves the policy one step at a time, and `-Undo` puts it back. Mark accounts that a system uses under **Access**, so that Lantern knows that they cannot answer an MFA question.
 
+## Before you delete a team
+
+Open a team under **Intelligence graph**, **Access**, and choose **If you delete it**. Teams under **SharePoint**, **Unused** open there at once.
+
+- **Stop first** means that a sign-in policy or an admin role depends on it.
+- **Still in use** means that someone has used it lately.
+- **Ask first** means that files or shared links go with it.
+- **Not known** means that something could not be read. It is never shown as safe.
+- **Looks safe** means that Lantern found nothing that needs it. Ask the owner anyway.
+
+A deleted team can be brought back for 30 days. Archive it first, and wait a month.
+
 ## Guests and apps that are not what they seem
 
 **Not what it seems** under Threat signals lists what could be taken for something else:
