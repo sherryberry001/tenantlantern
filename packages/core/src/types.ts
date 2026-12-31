@@ -119,6 +119,8 @@ export interface Application {
   displayName: string;
   createdDateTime: string;
   ownerCount: number;
+  /** Can be people or other apps. Missing in assessments older than 0.52. */
+  ownerIds?: string[];
   credentials: AppCredential[];
 }
 export interface ServicePrincipal {

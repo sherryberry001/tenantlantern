@@ -81,6 +81,13 @@ test('teams that nobody uses have a message and an archive script', async ({ pag
   expect(await save('Who to ask')).toContain('nobody seems to use any more'); expect(await save('Archive them')).toContain('Invoke-MgArchiveTeam');
   await open(page, `${KESTREL}/ask`); await expect(page.getByText(/Nobody uses: \d+/).first()).toBeVisible();
 });
+test('secrets that run out have advice, a message and a script', async ({ page }) => {
+  await open(page, `${ALDER}/identity?view=credentials`); const rows = page.locator('tbody tr'), box = (title: string) => page.locator('section').filter({ has: page.getByRole('heading', { name: title }) }); await expect(rows.first()).toContainText('nothing replaces it'); await expect(page.getByRole('link', { name: /^Secrets/ })).toBeInViewport({ ratio: 0.95 }); await expect(rows.first()).toContainText('Renew');
+  const save = async (title: string) => { const [f] = await Promise.all([page.waitForEvent('download'), box(title).getByRole('button', { name: 'Download' }).first().click()]); return readFileSync(await f.path(), 'utf8'); };
+  expect(await save('Who to ask')).toContain('Never send a secret by mail or chat.'); expect(await save('Remove what has run out')).toContain('Remove-MgApplicationPassword');
+  await page.getByLabel('Filter by advice').selectOption('Switch over'); await expect(rows).toHaveCount(1); await expect(rows).toContainText('HR Data Bridge');
+  await open(page, `${ALDER}/ask`); await expect(page.getByText(/Secrets that run out: \d+/).first()).toBeVisible();
+});
 test('a new colleague gets what the job needs, and not the roles', async ({ page }) => {
   await open(page, `${BRIGHTWATER}/identity?view=privileged`); await page.locator('tbody tr').filter({ hasText: 'Global Administrator' }).first().getByRole('link').click(); await page.getByRole('link', { name: 'New colleague' }).click();
   await expect(page.getByText(/teams? (or|and) groups? to add, \d+ to ask about and \d+ not to copy\./)).toBeVisible(); const no = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Do not copy' }) }); await expect(no).toContainText('Global Administrator');

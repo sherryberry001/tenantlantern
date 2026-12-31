@@ -36,7 +36,7 @@ describe('teams that nobody uses', () => {
   });
   it('asks one active owner, also in the message with everything', () => {
     const rows = [{ name: 'B', owners: [3, 2, 1] }, { name: 'A' }, { name: 'C', owners: [3] }], x = of(rows); expect(x.asks).toHaveLength(1); expect(x.asks[0]!.teams).toEqual(['A', 'B']); expect(x.asks[0]!.message).toContain('- A, last used 8 March 2022'); expect(unusedTeams(data(rows), now, DEFAULT_SETTINGS, 'sv')!.asks[0]!.message).toContain('- A, senast använt 8 mars 2022');
-    const q = questionsByPerson(data(rows), now, 90).people[0]!; expect(q.questions.some((y) => y.key === 'tidy')).toBe(true); expect(q.message).toContain('TEAMS THAT NOBODY USES'); expect(questionsByPerson(data(rows), now, 90, 'en', {}, 1095 * 3).people.flatMap((p) => p.questions).some((y) => y.key === 'tidy')).toBe(false);
+    const q = questionsByPerson(data(rows), now, 90).people[0]!; expect(q.questions.some((y) => y.key === 'tidy')).toBe(true); expect(q.message).toContain('TEAMS THAT NOBODY USES'); expect(questionsByPerson(data(rows), now, 90, 'en', {}, { inactiveSiteDays: 1095 * 3 }).people.flatMap((p) => p.questions).some((y) => y.key === 'tidy')).toBe(false);
   });
   it('archives teams only', () => { const x = of([{ name: 'T' }, { name: 'G', isTeam: false }, { name: 'E', files: 0 }]); expect(x.scripted).toBe(2); expect(x.script).not.toContain(guid(101)); expect(archiveScript(["'; evil"])).toBeNull(); });
   it.skipIf(spawnSync('pwsh', ['-v']).status !== 0)('the script skips what is archived, goes on after an error, and changes nothing with -WhatIf', { timeout: 60_000 }, () => {

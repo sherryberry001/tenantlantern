@@ -25,7 +25,7 @@ export function comingUp(d: Pick<Datasets, 'applications'>, work: BriefingInput[
     for (const [date, same] of byDay) {
       const c = same[0]!, many = same.length > 1;
       const newer = last.slice(0, 10) > date, what = c.type === 'secret' ? 'secret' : 'certificate'; if (away(date) < (newer ? 0 : -RECENT)) continue;
-      add({ id: `credential:${a.id}:${c.keyId}`, date, kind: c.type === 'secret' ? 'Secret' : 'Certificate', title: a.displayName, path: '/identity?view=apps', breaks: !newer, detail: (many ? `${same.length} secrets and certificates run out this day. ` : '') + (newer ? `The application also has a credential that lasts longer. Check which one is in use.` : away(date) < 0 ? many ? 'There is no newer one.' : `The ${what} has run out, and there is no newer one.` : `There is no newer one. If ${many ? 'they are' : 'it is'} in use, the integration stops that day.`) });
+      add({ id: `credential:${a.id}:${c.keyId}`, date, kind: c.type === 'secret' ? 'Secret' : 'Certificate', title: a.displayName, path: '/identity?view=credentials', breaks: !newer, detail: (many ? `${same.length} secrets and certificates run out this day. ` : '') + (newer ? `The application also has a credential that lasts longer. Check which one is in use.` : away(date) < 0 ? many ? 'There is no newer one.' : `The ${what} has run out, and there is no newer one.` : `There is no newer one. If ${many ? 'they are' : 'it is'} in use, the integration stops that day.`) });
     }
   }
   for (const w of work) {

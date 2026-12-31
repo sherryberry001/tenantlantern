@@ -3,6 +3,7 @@ import { cn, Mono, Notice, Severity, StatusPill } from '@lantern/ui';
 import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import type { AssessmentMeta } from '@/server/repo';
+import { TabBar } from './tab-bar';
 
 export const when = (d: Date | string) => new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) + ' UTC';
 export const day = (d: Date | string | null | undefined) => (d ? new Date(d).toISOString().slice(0, 10) : null);
@@ -31,5 +32,5 @@ export function ScoreDetails({ s }: { s: Score }) {
   return <details className="text-sm"><summary className="text-ink-2 hover:text-ink">How this is calculated</summary><div className="mt-2 space-y-2 text-ink-2"><p>{s.earned} of {s.possible} points earned, which gives {s.value ?? 'no score'}. A further {s.unassessed} points could not be assessed, so coverage is {s.coverage}%.</p><p>Critical controls weigh 10, high 6, medium 3 and low 1. A pass earns full weight, a warning half and a fail nothing. Controls that do not apply are left out.</p></div></details>;
 }
 export function Tabs({ items, current, base }: { items: { key: string; label: string; count?: number }[]; current: string; base: string }) {
-  return <nav aria-label="Views" className="no-print mb-4 flex gap-1 overflow-x-auto border-b">{items.map((i) => <Link key={i.key} href={`${base}?view=${i.key}`} aria-current={i.key === current ? 'page' : undefined} className={cn('-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-sm', i.key === current ? 'border-accent font-medium text-ink' : 'border-transparent text-ink-2 hover:text-ink')}>{i.label}{i.count !== undefined && <span className="text-xs text-ink-3 tabular-nums">{i.count}</span>}</Link>)}</nav>;
+  return <TabBar current={current}>{items.map((i) => <Link key={i.key} href={`${base}?view=${i.key}`} aria-current={i.key === current ? 'page' : undefined} className={cn('-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-sm', i.key === current ? 'border-accent font-medium text-ink' : 'border-transparent text-ink-2 hover:text-ink')}>{i.label}{i.count !== undefined && <span className="text-xs text-ink-3 tabular-nums">{i.count}</span>}</Link>)}</TabBar>;
 }

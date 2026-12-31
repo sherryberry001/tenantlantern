@@ -65,7 +65,7 @@ export const DATASETS: Record<DatasetKey, DatasetMeta> = {
   applications: {
     key: 'applications', label: 'App registrations', endpoint: 'GET /applications',
     permissions: ['Application.Read.All'], tier: 'core', docs: learn('application-list'),
-    note: 'Credential metadata only. Secret values are never returned by Microsoft Graph.',
+    note: 'Credential metadata and the IDs of the owners. Secret values are never returned by Microsoft Graph.',
   },
   servicePrincipals: {
     key: 'servicePrincipals', label: 'Enterprise applications and granted permissions',

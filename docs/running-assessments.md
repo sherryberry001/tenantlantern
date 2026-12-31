@@ -79,6 +79,19 @@ Earlier rounds are kept until you delete the assessments or the retention time p
 
 Send the message to the owner first. An archived team can be read but not changed, and can be opened again. A Microsoft 365 group without a team cannot be archived. A deleted team or group can be restored for 30 days. Lantern does not see if a team is already archived, and never deletes anything.
 
+## Renew secrets before something stops
+
+**Secrets** under Identity has one piece of advice for every secret and certificate in your app registrations. It compares the end date with the last sign-in of the app.
+
+- **Renew**: runs out soon, and nothing replaces it.
+- **Check now**: has run out, and the app was in use until then or is still trying.
+- **Switch over**: runs out soon, and there is a newer one. Check that the app uses it.
+- **Ask which is used**: the app has several that work. Remove those that are not used.
+- **Looks unused** and **Let it run out**: no sign-in by the app is recorded for 90 days, or the limit you have set.
+- **Remove**: has run out, so nothing can sign in with it. There is a script for the secrets.
+
+Lantern can never read a secret, and Microsoft does not say which one an app signed in with. Some apps only run once a year, so ask before you remove one that works. Certificates for single sign-on are not in the list.
+
 ## When someone starts
 
 Open **Intelligence graph**, then **Access**, choose a colleague with the same job, and then **New colleague**. "The same access as Anna" often copies what Anna has collected over many years. Lantern compares her with up to five colleagues who are in nearly the same teams, and sorts the list:

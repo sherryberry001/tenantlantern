@@ -147,7 +147,7 @@ export const liveCollectors: Collectors = {
   async applications(g) {
     const r = await g.list<any>('/applications?$select=id,appId,displayName,createdDateTime,passwordCredentials,keyCredentials&$expand=owners($select=id)&$top=100');
     const cred = (type: 'secret' | 'certificate') => (c: any) => ({ keyId: c.keyId, type, startDateTime: c.startDateTime ?? null, endDateTime: c.endDateTime });
-    return { partial: limited(r.complete, '50 000 applications'), data: r.items.map((a): Application => ({ id: a.id, appId: a.appId, displayName: a.displayName, createdDateTime: a.createdDateTime, ownerCount: (a.owners ?? []).length, credentials: [...(a.passwordCredentials ?? []).map(cred('secret')), ...(a.keyCredentials ?? []).map(cred('certificate'))].filter((c) => c.endDateTime) })) };
+    return { partial: limited(r.complete, '50 000 applications'), data: r.items.map((a): Application => ({ id: a.id, appId: a.appId, displayName: a.displayName, createdDateTime: a.createdDateTime, ownerCount: (a.owners ?? []).length, ownerIds: (a.owners ?? []).map((o: { id: string }) => o.id), credentials: [...(a.passwordCredentials ?? []).map(cred('secret')), ...(a.keyCredentials ?? []).map(cred('certificate'))].filter((c) => c.endDateTime) })) };
   },
   async servicePrincipals(g) {
     const r = await g.list<any>('/servicePrincipals?$select=id,appId,displayName,appOwnerOrganizationId,publisherName,verifiedPublisher,accountEnabled&$top=500');

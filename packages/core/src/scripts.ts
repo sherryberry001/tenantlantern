@@ -432,3 +432,29 @@ foreach ($id in $teams) {
 }
 if ($failed) { Write-Warning "$failed failed." }`);
 }
+
+/** Removes secrets that have run out. Each date is checked again when it runs, so a secret that works is never removed. */
+export function expiredSecretsScript(keys: { app: string; key: string }[]): { script: string | null; scripted: number } {
+  const safe = keys.filter((k) => GUID.test(k.app) && GUID.test(k.key)); if (!safe.length) return { script: null, scripted: 0 };
+  const permissions = ['Application.ReadWrite.All'];
+  return { scripted: safe.length, script: scriptCode({ title: 'Remove secrets that have run out', kind: 'change', modules: ['Microsoft.Graph.Applications'], permissions, impact: 'Secrets that have already run out are removed. Nothing can sign in with them, so nothing stops. Secrets that work, and certificates, are left alone.', rollback: 'A removed secret cannot come back, but it did not work. Create a new one if the app needs it.' }, `${param}${connect(permissions)}
+$secrets = @(
+${safe.map((k) => `    @{ App = '${k.app}'; Key = '${k.key}' }`).join('\n')}
+)
+$failed = 0
+foreach ($row in $secrets) {
+    try {
+        $app = Get-MgApplication -ApplicationId $row.App -Property Id, DisplayName, PasswordCredentials -ErrorAction Stop
+        $secret = @($app.PasswordCredentials) | Where-Object { $_.KeyId -eq $row.Key }
+        if (-not $secret) { Write-Host "Secret $($row.Key) in $($app.DisplayName) is already gone"; continue }
+        if (-not $secret.EndDateTime -or $secret.EndDateTime.ToUniversalTime() -ge [datetime]::UtcNow) { Write-Warning "Secret $($row.Key) in $($app.DisplayName) has not run out, so it was left alone."; continue }
+        if (-not $PSCmdlet.ShouldProcess($app.DisplayName, "Remove secret $($row.Key), which ran out $($secret.EndDateTime.ToString('yyyy-MM-dd'))")) { continue }
+        Remove-MgApplicationPassword -ApplicationId $row.App -KeyId $row.Key -Confirm:$false -ErrorAction Stop
+        Write-Host "Removed secret $($row.Key) from $($app.DisplayName)"
+    } catch {
+        $failed++
+        Write-Warning "Secret $($row.Key) was not removed: $($_.Exception.Message)"
+    }
+}
+if ($failed) { Write-Warning "$failed failed." }`) };
+}

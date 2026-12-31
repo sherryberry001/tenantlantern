@@ -7,6 +7,7 @@ import { ownership } from './ownership';
 import { policyReview } from './policy-review';
 import { roleReview } from './role-review';
 import { type MethodAsk, signInMethods } from './sign-in-methods';
+import { secrets } from './secrets';
 import { samePeople } from './same-person';
 import { signInProtection } from './sign-in-protection';
 import type { AssessmentSettings, Datasets } from './types';
@@ -27,6 +28,7 @@ export function readyJobs(d: Datasets, now: Date, settings: AssessmentSettings):
   const e = emergencyAccess(d, now), methods = signInMethods(d, now, days), ask = (key: MethodAsk['key'], title: (people: string) => string) => { const a = methods?.asks.find((x) => x.key === key); if (a) add(key, title(n(a.people.length, 'person', 'people')), a.why, 'Message', '/identity?view=methods'); };
   if (e && e.ready < 2) add('emergency', e.ready ? 'Prepare a second emergency account' : 'Prepare an emergency account', e.ready ? 'One can get you back in if everyone else is locked out. Microsoft recommends two.' : 'No account is ready to get you back in if a policy locks everyone out.', 'Checklist', '/identity?view=privileged');
   const dead = roleReview(d, now, days); if (dead?.script) add('roles', `Remove admin roles from ${n(dead.scripted, 'account')} that cannot use them`, 'Turned off, or invited and never accepted. The role waits for whoever gets in.', 'Script', '/identity?view=privileged');
+  const keys = secrets(d, now, settings), soon = keys ? keys.count.Renew + keys.count['Check now'] : 0; if (keys && soon) add('secrets', `Renew or check ${n(soon, 'app secret')}`, `${keys.rows[0]!.appName}: ${keys.rows[0]!.why}`, keys.asks.length ? 'Message' : 'List', '/identity?view=credentials');
   const behind = samePeople(d, now, days)?.rows.filter((r) => r.advice === 'Still open') ?? []; if (behind.length) add('same', `Check ${n(behind.length, 'person', 'people')} with an account left open`, 'Their ordinary account is turned off, but another one still works.', 'List', '/identity?view=several');
   ask('register', (p) => `Ask ${p} to register MFA`);
   // An account that should be an exception, or looks like an emergency account, is not a job here.
@@ -39,6 +41,7 @@ export function readyJobs(d: Datasets, now: Date, settings: AssessmentSettings):
   const wrong = policyReview(d, now)?.rows.filter((p) => p.issues.some((i) => i.level !== 'low')) ?? []; if (wrong.length) add('policies', `Look at ${n(wrong.length, 'policy', 'policies')}`, `${wrong[0]!.name}: ${wrong[0]!.issues.find((i) => i.level !== 'low')!.text}.`, 'List', '/identity?view=access');
   const unused = unusedAccess(d, now, days)?.start; if (unused) add('unused', `Remove ${n(unused.accounts, 'account')} from teams`, 'Accounts that are turned off, and guests who do not sign in, still have their place.', 'Script', '/graph?view=unused');
   const tidy = unusedTeams(d, now, settings); if (tidy?.asks.length) add('tidy', `Ask ${n(tidy.asks.length, 'owner')} about teams that nobody uses`, `${n(tidy.rows.filter((r) => r.advice !== 'Leave alone').length, 'team or group has', 'teams and groups have')} been quiet for ${settings.inactiveSiteDays} days. The access is still there.`, 'Message', '/sharepoint?view=unused');
+  if (keys?.script) add('expired', `Remove ${n(keys.scripted, 'secret')} that ${keys.scripted === 1 ? 'has' : 'have'} run out`, 'They do not work any more, and hide the ones that matter.', 'Script', '/identity?view=credentials');
   const own = ownership(d, now, days); if (own?.script) add('owners', `Give ${n(own.scripted, 'team or group', 'teams and groups')} one more owner`, 'Nobody, or only one person, can let people in or remove them.', 'Script', '/graph?view=owners');
   ask('phone', (p) => `Ask ${p} to move from text messages to the app`);
   return out;

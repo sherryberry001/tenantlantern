@@ -1,4 +1,4 @@
-import { ACCOUNT_KINDS, appReview, emergencyAccess, signInProtection, daysUntil, HIGH_RISK_APP_PERMISSIONS, isInactive, isPrivileged, policyReview, policyText, roleReview, samePeople, sharedAdmins, signInMethods } from '@lantern/core';
+import { ACCOUNT_KINDS, appReview, emergencyAccess, signInProtection, HIGH_RISK_APP_PERMISSIONS, isInactive, isPrivileged, policyReview, policyText, roleReview, samePeople, secrets, sharedAdmins, signInMethods } from '@lantern/core';
 import { PageHeader } from '@lantern/ui';
 import { type Column, DataTable, type Row } from '@/components/data-table';
 import { EmergencyView } from '@/components/emergency-view';
@@ -6,6 +6,7 @@ import { MethodsView } from '@/components/methods-view';
 import { PolicyIssues } from '@/components/policy-issues';
 import { RoleAdvicePanel } from '@/components/role-advice';
 import { SamePeopleView } from '@/components/same-people';
+import { SecretsView } from '@/components/secrets-view';
 import { SharedAdminsPanel } from '@/components/shared-admins';
 import { ProtectionView } from '@/components/protection-view';
 import { AppReviewView } from '@/components/app-review-view';
@@ -20,7 +21,7 @@ export const metadata = { title: 'Identity' };
 export default async function Identity({ params, searchParams }: { params: Promise<{ tenantId: string }>; searchParams: Promise<{ view?: string; q?: string }> }) {
   const v = await loadTenant(params), sp = await searchParams, d = v.datasets;
   if (!v.latest || !d) return <NoAssessment c={v.c} jobId={v.jobId} />;
-  const users = d.users.data ?? [], mfa = new Map((d.mfaRegistration.data ?? []).map((m) => [m.id, m])), roles = d.roleAssignments.data ?? [], sps = (d.servicePrincipals.data ?? []).filter((s) => !s.microsoftFirstParty), regs = d.applications.data ?? [];
+  const users = d.users.data ?? [], mfa = new Map((d.mfaRegistration.data ?? []).map((m) => [m.id, m])), roles = d.roleAssignments.data ?? [], sps = (d.servicePrincipals.data ?? []).filter((s) => !s.microsoftFirstParty);
   const held = new Map<string, string[]>(); for (const r of roles) held.set(r.principalId, [...(held.get(r.principalId) ?? []), r.roleName]);
   const idle = (u: (typeof users)[number]) => isInactive(u, v.now, v.settings.inactiveUserDays);
   const state = (u: (typeof users)[number]) => (!u.accountEnabled ? 'Disabled' : u.externalUserState === 'PendingAcceptance' ? 'Invited' : idle(u) ? 'Inactive' : 'Active');
@@ -40,7 +41,6 @@ export default async function Identity({ params, searchParams }: { params: Promi
     roles: { label: 'Roles', keys: ['roleAssignments'], columns: [{ key: 'role', label: 'Role' }, { key: 'level', label: 'Level', kind: 'pill', filter: true, tones: { Privileged: 'high' } }, { key: 'count', label: 'Assignments', kind: 'number' }, { key: 'who', label: 'Held by', kind: 'tags' }], rows: [...new Set(roles.map((r) => r.roleId))].map((id) => { const x = roles.filter((r) => r.roleId === id); return { id, cells: { role: x[0]!.roleName, level: isPrivileged(id) ? 'Privileged' : 'Standard', count: x.length, who: x.map((r) => r.principalName) } }; }) },
     access: { label: 'Policies', keys: ['caPolicies', 'policyGroups', 'users', 'roleAssignments'], columns: [{ key: 'name', label: 'Policy' }, { key: 'does', label: 'What it does', wide: true }, { key: 'state', label: 'State', kind: 'pill', filter: true, tones: { On: 'good', 'Report-only': 'medium' } }, { key: 'reaches', label: 'Accounts', kind: 'number' }, { key: 'out', label: 'Exceptions', kind: 'number' }], rows: (policies?.rows ?? []).map((p) => ({ id: p.id, cells: { name: p.name, does: p.does, state: p.state, reaches: p.reaches, out: p.reaches === null ? null : p.out.length } })) },
     apps: { label: 'Apps', keys: ['servicePrincipals'], columns: [{ key: 'name', label: 'Application' }, { key: 'publisher', label: 'Publisher', hideOnMobile: true }, { key: 'impact', label: 'Impact', kind: 'pill', filter: true, tones: { High: 'high' } }, { key: 'app', label: 'Application permissions', kind: 'tags' }, { key: 'scopes', label: 'Tenant-wide scopes', kind: 'tags', hideOnMobile: true }], rows: sps.map((s) => ({ id: s.id, cells: { name: s.displayName, publisher: s.publisher, impact: s.applicationPermissions.some((p) => HIGH_RISK_APP_PERMISSIONS.has(p)) ? 'High' : 'Normal', app: s.applicationPermissions, scopes: s.tenantWideScopes } })) },
-    credentials: { label: 'Credentials', keys: ['applications'], columns: [{ key: 'name', label: 'Application' }, { key: 'type', label: 'Type', filter: true }, { key: 'state', label: 'State', kind: 'pill', filter: true, tones: { Expired: 'critical', 'Expires soon': 'high', Valid: 'good' } }, { key: 'expires', label: 'Expires', kind: 'date' }, { key: 'days', label: 'Days left', kind: 'number' }, { key: 'owners', label: 'Owners', kind: 'number' }], rows: regs.flatMap((a) => a.credentials.map((c) => { const n = daysUntil(c.endDateTime, v.now); return { id: c.keyId, cells: { name: a.displayName, type: c.type, state: n < 0 ? 'Expired' : n <= v.settings.credentialWarningDays ? 'Expires soon' : 'Valid', expires: day(c.endDateTime), days: n, owners: a.ownerCount } }; })) },
     risky: { label: 'Risky', keys: ['riskyUsers'], columns: [{ key: 'name', label: 'Account' }, { key: 'level', label: 'Risk', kind: 'pill', filter: true, tones: { high: 'critical', medium: 'medium' } }, { key: 'state', label: 'State', filter: true }, { key: 'at', label: 'Updated', kind: 'date' }], rows: (d.riskyUsers.data ?? []).map((r) => ({ id: r.id, cells: { name: r.userPrincipalName, level: r.riskLevel, state: r.riskState, at: day(r.riskLastUpdated) } })) },
   };
   const review = appReview(d, v.now, v.settings.inactiveUserDays), reviewing = sp.view === 'app-review';
@@ -50,14 +50,16 @@ export default async function Identity({ params, searchParams }: { params: Promi
   items.splice(items.findIndex((i) => i.key === 'access') + 1, 0, { key: 'protection', label: 'Not protected', count: protection ? protection.rows.length - protection.count.Protected : 0 });
   const methods = signInMethods(d, v.now, v.settings.inactiveUserDays, v.lang), asking = sp.view === 'methods';
   items.splice(items.findIndex((i) => i.key === 'access'), 0, { key: 'methods', label: 'MFA methods', count: methods?.asks.reduce((t, a) => t + a.people.length, 0) ?? 0 });
+  const keys = secrets(d, v.now, v.settings, v.lang), renewing = sp.view === 'credentials';
+  items.splice(items.findIndex((i) => i.key === 'app-review') + 1, 0, { key: 'credentials', label: 'Secrets', count: keys?.rows.length ?? 0 });
   const several = samePeople(d, v.now, v.settings.inactiveUserDays), pairing = sp.view === 'several';
   items.splice(items.findIndex((i) => i.key === 'inactive') + 1, 0, { key: 'several', label: 'Several accounts', count: several?.rows.length ?? 0 });
   const key = sp.view && Object.hasOwn(views, sp.view) ? sp.view : 'users', view = views[key]!;
   return (
     <>
       <PageHeader title="Identity" lead="Accounts, roles, sign-in protection and applications, as collected in the latest assessment." />
-      <Tabs base={`${v.base}/identity`} current={pairing ? 'several' : asking ? 'methods' : protecting ? 'protection' : reviewing ? 'app-review' : key} items={items} />
-      {pairing ? <><DataGaps a={v.latest.assessment} keys={['users', 'roleAssignments', 'groups']} /><SamePeopleView people={several} base={v.base} /></> : asking ? <><DataGaps a={v.latest.assessment} keys={['users', 'mfaRegistration', 'roleAssignments']} /><MethodsView methods={methods} base={v.base} /></> : protecting ? <><DataGaps a={v.latest.assessment} keys={['users', 'caPolicies', 'policyGroups', 'securityDefaults', 'roleAssignments', 'mfaRegistration']} /><ProtectionView protection={protection} base={v.base} /></> : reviewing ? <><DataGaps a={v.latest.assessment} keys={['servicePrincipals', 'appSignIns', 'applications', 'roleAssignments']} /><AppReviewView review={review} base={v.base} inactiveDays={v.settings.inactiveUserDays} /></> : <>
+      <Tabs base={`${v.base}/identity`} current={renewing ? 'credentials' : pairing ? 'several' : asking ? 'methods' : protecting ? 'protection' : reviewing ? 'app-review' : key} items={items} />
+      {renewing ? <><DataGaps a={v.latest.assessment} keys={['applications', 'appSignIns', 'users']} /><SecretsView secrets={keys} base={v.base} warn={v.settings.credentialWarningDays} /></> : pairing ? <><DataGaps a={v.latest.assessment} keys={['users', 'roleAssignments', 'groups']} /><SamePeopleView people={several} base={v.base} /></> : asking ? <><DataGaps a={v.latest.assessment} keys={['users', 'mfaRegistration', 'roleAssignments']} /><MethodsView methods={methods} base={v.base} /></> : protecting ? <><DataGaps a={v.latest.assessment} keys={['users', 'caPolicies', 'policyGroups', 'securityDefaults', 'roleAssignments', 'mfaRegistration']} /><ProtectionView protection={protection} base={v.base} /></> : reviewing ? <><DataGaps a={v.latest.assessment} keys={['servicePrincipals', 'appSignIns', 'applications', 'roleAssignments']} /><AppReviewView review={review} base={v.base} inactiveDays={v.settings.inactiveUserDays} /></> : <>
       <DataGaps a={v.latest.assessment} keys={view.keys} />
       {view.rows.length > MAX && <p className="mb-2 text-sm text-ink-2">Showing the first {MAX.toLocaleString('en-US')} of {view.rows.length.toLocaleString('en-US')}.</p>}
       {key === 'privileged' && <EmergencyView access={emergencyAccess(d, v.now)} base={v.base} />}

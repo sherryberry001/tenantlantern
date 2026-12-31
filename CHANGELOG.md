@@ -4,6 +4,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- Secrets, under Identity, takes the place of Credentials: one piece of advice for every app secret and certificate. Says which to renew before something stops, which ran out and may have stopped something already, which are left from a renewal and which nobody seems to use. With a message to one owner of each app in English or Swedish
+- A script that removes secrets that have run out. It checks each date again when it runs, and skips any that still work
+- The question to owners is in Who to ask, and both jobs are in Ready to do
+- Lantern now keeps the ids of who owns an app registration. It uses a permission that Lantern already has
+
+### Changed
+
+- Secrets and certificates in Coming up open the new page
+- A long row of tabs moves so that the chosen one can be seen
+
 ## [0.51.0] - 2026-12-31
 
 ### Added

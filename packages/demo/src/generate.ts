@@ -118,7 +118,10 @@ export function generateDatasets(p: DemoProfile, now: Date, step = HISTORY_STEPS
   names.forEach((displayName, i) => {
     const appId = r.uuid(), id = r.uuid(), spId = r.uuid(), started = r.int(60, 300);
     const long = has('APP-005') && (i === 2 || i === 6), soon = has('APP-003') && (i === 0 || i === 3);
-    applications.push({ id, appId, displayName, createdDateTime: at(started + 200), ownerCount: has('APP-006') && [2, 4, 6].includes(i) ? 0 : 2, credentials: [{ keyId: r.uuid(), type: i % 3 === 1 ? 'certificate' : 'secret', startDateTime: at(long ? 200 : soon ? 345 : started), endDateTime: at(long ? -900 : soon ? -(9 + i * 4) : started - 364 < -31 ? started - 364 : -120) }] });
+    applications.push({ id, appId, displayName, createdDateTime: at(started + 200), ...((none) => ({ ownerCount: none ? 0 : 2, ownerIds: none ? [] : [m(14 + i).id, m(24 + i).id] }))(has('APP-006') && [2, 4, 6].includes(i)), credentials: [{ keyId: r.uuid(), type: i % 3 === 1 ? 'certificate' : 'secret', startDateTime: at(long ? 200 : soon ? 345 : started), endDateTime: at(long ? -900 : soon ? -(9 + i * 4) : started - 364 < -31 ? started - 364 : -120) }] });
+    // Left from renewals. The IDs come from the app, so that no random number moves.
+    const old = (k: string, type: 'secret' | 'certificate', from: number, to: number) => applications.at(-1)!.credentials.push({ keyId: `${id.slice(0, -1)}${k}`, type, startDateTime: at(from), endDateTime: at(to) });
+    if (i === 1) old('a', 'certificate', 350, -12); if (i === 4) { old('a', 'secret', 500, 140); old('b', 'secret', 900, 535); }
     const broad = has('APP-004') && !(past && i === 7) ? ({ 1: ['User.ReadWrite.All'], 2: ['Sites.Read.All', 'Mail.Read'], 6: ['Mail.ReadWrite'], 7: ['Sites.FullControl.All'] } as Record<number, string[]>)[i] ?? [] : [];
     servicePrincipals.push({ id: spId, appId, displayName, publisher: p.name, verifiedPublisher: false, microsoftFirstParty: false, accountEnabled: true, applicationPermissions: ['User.Read.All', ...broad], tenantWideScopes: ['User.Read'] });
   });

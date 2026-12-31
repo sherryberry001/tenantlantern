@@ -4,7 +4,7 @@ export const LANGUAGES: Record<Lang, string> = { en: 'English', sv: 'Svenska' };
 export const isLang = (x: unknown): x is Lang => typeof x === 'string' && Object.hasOwn(LANGUAGES, x);
 
 export type MfaKey = 'register' | 'allowed' | 'phone' | 'admins';
-export type QuestionKey = MfaKey | 'role' | 'open' | 'tidy' | 'outside' | 'owners';
+export type QuestionKey = MfaKey | 'role' | 'open' | 'tidy' | 'secrets' | 'outside' | 'owners';
 export interface OutsidePart { name: string; kind: 'Company' | 'Private mail' | 'Other'; state: string; people: string[]; teams: string[] }
 
 const PAGE = 'https://aka.ms/mysecurityinfo';
@@ -66,8 +66,8 @@ export function roleText(lang: Lang, others: string[]): string {
 }
 
 const HEAD: Record<Lang, Record<QuestionKey, string>> = {
-  en: { register: 'Add a second step to your account', allowed: 'Change your second step', admins: 'Add a passkey', phone: 'Move from text messages to an app', role: 'Your admin role', open: 'Teams that everyone can open', tidy: 'Teams that nobody uses', outside: 'People from outside', owners: 'Share the ownership' },
-  sv: { register: 'Lägg till ett andra steg på kontot', allowed: 'Byt ditt andra steg', admins: 'Lägg till en nyckel (passkey)', phone: 'Byt från sms till en app', role: 'Din administratörsroll', open: 'Team som alla kan öppna', tidy: 'Team som ingen använder', outside: 'Personer utanför företaget', owners: 'Dela på ägarskapet' },
+  en: { register: 'Add a second step to your account', allowed: 'Change your second step', admins: 'Add a passkey', phone: 'Move from text messages to an app', role: 'Your admin role', open: 'Teams that everyone can open', tidy: 'Teams that nobody uses', secrets: 'Apps with a secret that runs out', outside: 'People from outside', owners: 'Share the ownership' },
+  sv: { register: 'Lägg till ett andra steg på kontot', allowed: 'Byt ditt andra steg', admins: 'Lägg till en nyckel (passkey)', phone: 'Byt från sms till en app', role: 'Din administratörsroll', open: 'Team som alla kan öppna', tidy: 'Team som ingen använder', secrets: 'Appar med en hemlighet som går ut', outside: 'Personer utanför företaget', owners: 'Dela på ägarskapet' },
 };
 /** One message with everything there is to ask one person. */
 export function questionsLetter(lang: Lang, to: { name: string; email: string }, parts: { key: QuestionKey; body: string }[], /** When they were asked before, for a reminder. */ asked?: string): string {
@@ -97,6 +97,17 @@ export function tidyLetter(lang: Lang, name: string, teams: { name: string; last
   return [...greet(lang, name), ...(lang === 'sv'
     ? [`Du äger ${one ? 'ett team eller en grupp' : 'team eller grupper'} i Microsoft 365 som ingen verkar använda längre:`, '', ...teams.map(line), '', `${one ? 'Vad vill du göra med det?' : 'Svara för varje rad.'} Behåll det, arkivera det så att allt kan läsas men inte ändras, eller ta bort det.`, '', 'Titta först om det finns något som behöver sparas, till exempel avtal. Inget händer förrän du har svarat.']
     : [`You own ${one ? 'a team or group' : 'teams or groups'} in Microsoft 365 that nobody seems to use any more:`, '', ...teams.map(line), '', `${one ? 'What should happen to it?' : 'Please answer for each one.'} Keep it, archive it so that everything can be read but not changed, or delete it.`, '', 'Please look for anything that must be saved first, such as contracts. Nothing happens until we have your answer.']), ''].join('\n');
+}
+
+export interface SecretLine { app: string; type: 'Secret' | 'Certificate'; ends: string; /** Nothing replaces it, it has run out, or there is a newer one. */ state: 'renew' | 'check' | 'switch' }
+/** To the owner of apps where a secret or certificate runs out. */
+export function secretsLetter(lang: Lang, name: string, rows: SecretLine[]): string {
+  const sv = lang === 'sv', one = new Set(rows.map((r) => r.app)).size === 1;
+  const line = (r: SecretLine) => { const what = sv ? (r.type === 'Secret' ? 'hemligheten' : 'certifikatet') : r.type === 'Secret' ? 'the secret' : 'the certificate', on = day(r.ends, lang, true);
+    return `- ${r.app}: ${r.state === 'renew' ? (sv ? `${what} går ut den ${on}, och det finns inget som ersätter` : `${what} runs out on ${on}, and nothing replaces it`) : r.state === 'switch' ? (sv ? `${what} går ut den ${on}. Det finns en nyare. Är det den som används?` : `${what} runs out on ${on}. There is a newer one. Is that the one in use?`) : sv ? `${what} gick ut den ${on}, och inget har ersatt. Fungerar appen fortfarande?` : `${what} ran out on ${on}, and nothing replaced it. Does the app still work?`}`; };
+  return [...greet(lang, name), ...(sv
+    ? [`Du äger ${one ? 'en app' : 'appar'} i Microsoft 365 som loggar in med en hemlighet (client secret) eller ett certifikat. När den tiden är slut stannar det som använder appen:`, '', ...rows.map(line), '', `Används ${one ? 'appen' : 'apparna'} fortfarande? Skapa i så fall en ny hemlighet eller ett nytt certifikat i god tid, lägg in det där appen körs och testa. Säg till om ${one ? 'den inte behövs' : 'någon inte behövs'} längre.`, '', 'Skicka aldrig en hemlighet i mejl eller chatt.']
+    : [`You own ${one ? 'an app' : 'apps'} in Microsoft 365 that ${one ? 'signs' : 'sign'} in with a secret or a certificate. When it runs out, whatever uses the app stops:`, '', ...rows.map(line), '', `Is ${one ? 'the app' : 'each app'} still used? If so, make a new secret or certificate in good time, put it where the app runs, and test it. If not, please tell me.`, '', 'Never send a secret by mail or chat.']), ''].join('\n');
 }
 
 /** To the owner of teams that a new colleague may need. The name is filled in by whoever sends it. */

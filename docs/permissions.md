@@ -64,7 +64,7 @@ Leave a permission out and the controls that need it show as Unknown. They never
 - **Authentication method registration.** Microsoft does not report disabled users here.
 - **Directory role assignments.** Active assignments only. PIM-eligible assignments are not included.
 - **Groups in Conditional Access policies.** Only groups that a policy includes or excludes. Lantern needs them to know who a policy applies to.
-- **App registrations.** Credential metadata only. Secret values are never returned by Microsoft Graph.
+- **App registrations.** Credential metadata and the IDs of the owners. Secret values are never returned by Microsoft Graph.
 - **Application sign-in activity.** Microsoft only offers this as a beta, so it can change without notice, and it is not available in the US Government and China clouds. A date can come from a sign-in that did not succeed. No score depends on it.
 - **SharePoint site usage report.** If the tenant hides names in usage reports, site names and owners are anonymised and this is reported as partial. Microsoft can also leave out the site addresses. Lantern then shows the start of the site ID and the owner.
 - **Activity in teams and groups.** Two reports that belong together: the first has mail and files, the second has chat and meetings in channels. They can be a few days old. Only dates, the number of files and the storage are kept, not the names of anyone.
