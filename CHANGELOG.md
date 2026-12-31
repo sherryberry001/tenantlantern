@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-12-31
+
 ### Added
 
 - Ask the person who did it: a ready message to each person that the audit log names for changes without an answer, in English or Swedish. Marked as sent, the changes count as being looked into. The message asks the person to call if they do not recognise the change, since somebody else may be using the account
