@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.62.0] - 2026-12-31
+
 ### Added
 
 - If you delete it, for every team and Microsoft 365 group: which sign-in policies and admin roles depend on it, if it is in use, how many files go with it, which guests have nothing left, and what to do in which order
