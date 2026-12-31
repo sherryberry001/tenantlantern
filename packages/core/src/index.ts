@@ -28,6 +28,7 @@ export * from './unused-teams';
 export * from './secrets';
 export * from './licence-plan';
 export * from './app-leak';
+export * from './look-alikes';
 export * from './policy-turn-on';
 export * from './new-colleague';
 export * from './outside';

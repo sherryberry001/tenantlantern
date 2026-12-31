@@ -370,3 +370,9 @@ test('a policy that is off shows who it would stop before anyone turns it on', a
   await page.getByText('Show the script').click(); await expect(page.getByRole('region', { name: 'Script' })).toContainText("'enabledForReportingButNotEnforced'"); await expect(page.getByRole('region', { name: 'Script' })).not.toContainText('Require MFA');
   await page.getByRole('link', { name: 'All policies' }).click(); await expect(page.getByRole('heading', { name: 'Policies to look at' })).toBeVisible();
 });
+
+test('two teams for the same thing are shown side by side', async ({ page }) => {
+  await open(page, `${KESTREL}/sharepoint`); await page.getByRole('link', { name: /^Look alike/ }).click(); await expect(page).toHaveURL(/view=alike/);
+  const set = page.getByRole('listitem', { name: 'Quality' }); await expect(set).toContainText('Easy to mix up'); await expect(set).toContainText('open to everyone here'); await expect(set.getByRole('link', { name: 'Quality Team' })).toHaveAttribute('href', /from=group/);
+  await expect(page.getByRole('heading', { name: 'Who to ask' })).toBeVisible(); await open(page, `${BRIGHTWATER}/sharepoint?view=alike`); await expect(page.getByText('Lantern found no teams or groups that look alike.')).toBeVisible();
+});

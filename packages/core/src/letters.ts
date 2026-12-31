@@ -99,6 +99,15 @@ export function tidyLetter(lang: Lang, name: string, teams: { name: string; last
     : [`You own ${one ? 'a team or group' : 'teams or groups'} in Microsoft 365 that nobody seems to use any more:`, '', ...teams.map(line), '', `${one ? 'What should happen to it?' : 'Please answer for each one.'} Keep it, archive it so that everything can be read but not changed, or delete it.`, '', 'Please look for anything that must be saved first, such as contracts. Nothing happens until we have your answer.']), ''].join('\n');
 }
 
+/** To an owner of teams that look like the same thing twice. */
+export function lookAlikeLetter(lang: Lang, name: string, sets: { name: string; type: 'Team' | 'Group'; last: string | null | undefined; files: number | null }[][]): string {
+  const sv = lang === 'sv', one = sets.length === 1;
+  const line = (t: (typeof sets)[number][number]) => `- ${t.name} (${[sv ? (t.type === 'Team' ? 'team' : 'grupp') : t.type.toLowerCase(), ...(t.last === undefined ? [] : [t.last ? `${sv ? 'senast använt' : 'last used'} ${day(t.last, lang, true)}` : sv ? 'ingen aktivitet registrerad' : 'no activity recorded']), ...(t.files === null ? [] : [sv ? `${t.files} ${t.files === 1 ? 'fil' : 'filer'}` : `${t.files} ${t.files === 1 ? 'file' : 'files'}`])].join(', ')})`;
+  return [...greet(lang, name), ...(sv
+    ? ['Vi har team eller grupper i Microsoft 365 som liknar varandra, och du äger minst en i varje lista:', '', ...sets.flatMap((s) => [...s.map(line), '']), `Behövs ${one ? 'alla' : 'alla i varje lista'}? Om inte, vilken ska vi behålla? Om de är till för olika saker, föreslå gärna tydligare namn.`, '', 'Inget händer förrän du har svarat. Filer som behövs flyttar vi först.']
+    : ['We have teams or groups in Microsoft 365 that look alike, and you own at least one in each list:', '', ...sets.flatMap((s) => [...s.map(line), '']), `Are they all needed${one ? '' : ', in each list'}? If not, which one should we keep? If they are for different things, please suggest clearer names.`, '', 'Nothing happens until we have your answer. Files that are needed are moved first.']), ''].join('\n');
+}
+
 export interface SecretLine { app: string; type: 'Secret' | 'Certificate'; ends: string; /** Nothing replaces it, it has run out, or there is a newer one. */ state: 'renew' | 'check' | 'switch' }
 /** To the owner of apps where a secret or certificate runs out. */
 export function secretsLetter(lang: Lang, name: string, rows: SecretLine[]): string {

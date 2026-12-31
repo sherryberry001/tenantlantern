@@ -92,6 +92,15 @@ Send the message to the owner first. An archived team can be read but not change
 
 Let the policy only report for a week, and read the sign-in log before you turn it on. The script moves the policy one step at a time, and `-Undo` puts it back. Mark accounts that a system uses under **Access**, so that Lantern knows that they cannot answer an MFA question.
 
+## Teams that look alike
+
+**Look alike** on the SharePoint page shows teams and groups that seem to be the same thing twice. Lantern compares names without words such as team, group, project and old, and then the members:
+
+- **Same name** or **Similar name**: the names are about the same thing. When one name is only a part of the other, half of the smaller team also has to be the same people.
+- **Same people**: at least four people, and nearly the same ones, under different names. Teams with nearly everyone in the organisation are left out.
+
+**Easy to mix up** comes first: both are in use, and only one is open to everyone or has guests. Rename one the same day. For the others, ask the owner, move the files and then archive the one that nobody uses. Numbers count as different, so teams for two years are not listed.
+
 ## If the secret of an app leaks
 
 Open an application under **Access** and choose **If it leaks**. A secret needs no password and no MFA, so do this in order:

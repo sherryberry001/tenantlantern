@@ -4,6 +4,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- Look alike, on the SharePoint page: teams and groups that have nearly the same name or the same people, side by side with activity, files, members and owners
+- Easy to mix up: a warning when both are in use, and only one of them is open to everyone or has guests
+- Which one to keep, when the activity is known, and a message to one owner for each set, in English or Swedish
+- A ready job on Remediation for the owners to ask
+
 ## [0.55.0] - 2026-12-31
 
 ### Added
