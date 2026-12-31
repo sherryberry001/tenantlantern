@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.45.0] - 2026-12-31
+
 ### Added
 
 - How to put it back, for every change with high priority: the steps in the admin center, what to think of first, and a script to review when that is safe. Scripts for roles, permissions, secrets, policies that were turned off, groups that were opened and tenant settings. They check how things are now before they change anything
