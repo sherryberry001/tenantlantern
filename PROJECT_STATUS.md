@@ -9,6 +9,7 @@ Last updated 29 December 2026. Version 0.45.0. Released as a public preview.
 - Access view: what a person, guest, team, role or application reaches. Permissions on folders, files and SharePoint groups are not read
 - Changes view: access and settings that changed between the two latest assessments. Older evidence is deleted, so earlier pairs cannot be compared
 - Saved changes start with the first assessment after 0.43. An answer is what a person says, and Lantern does not check it. Only high priority is asked about
+- Shared admin accounts are guessed from the name, in English and Swedish. Lantern cannot see how many people use an account
 - How to put a change back is for high priority and changes saved from 0.45. The scripts are tested with stand-in cmdlets, never against a tenant. Lantern cannot tell whether an edited policy has been set back
 - Messages about changes go to the accounts in the audit log, for high priority and changes saved from 0.44. Lantern does not send them. In Swedish, the values of a setting or a policy are left out
 - Who made a change comes from the Entra audit log, 29 days back and at most 10 000 events. Checked against a real tenant for new accounts, applications with new access and policies. Events for roles, PIM, removed members, user settings and deleted MFA methods follow the documentation and have not been seen live. Changes in SharePoint settings and DNS are not in that log

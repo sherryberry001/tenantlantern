@@ -283,6 +283,13 @@ test('someone says whether a change was meant, and the briefing stops asking', a
   await become(page, 'Ravi Castellan'); await open(page, `${ALDER}/graph?view=changes`); await expect(page.getByRole('heading', { name: /Did someone mean/ })).toBeVisible(); await expect(page.getByRole('button', { name: /^Expected/ })).toHaveCount(0);
 });
 
+test('an admin account without a person behind it is pointed out', async ({ page }) => {
+  await open(page, `${BRIGHTWATER}/identity?view=privileged`); const box = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Who is behind the account?' }) }), row = box.getByRole('listitem', { name: 'IT Admin' });
+  await expect(row).toContainText('Guessed from the name'); await expect(row).toContainText('App permissions, 1 entry'); await expect(page.locator('tbody tr').filter({ hasText: 'IT Admin' })).toContainText('Ask first');
+  await open(page, `${BRIGHTWATER}/graph?view=changes`); await expect(page.getByRole('listitem', { name: 'IT Admin' })).toContainText('May be shared');
+  await open(page, `${ALDER}/identity?view=privileged`); await expect(page.getByRole('heading', { name: 'Who should keep the role' })).toBeVisible(); await expect(page.getByRole('heading', { name: 'Who is behind the account?' })).toHaveCount(0);
+});
+
 test('a change comes with a way back, and says when it is put right but still there', async ({ page }) => {
   const url = `${ALDER}/graph?view=changes`; await open(page, url); const app = page.getByRole('listitem', { name: 'Application got more access: Site Provisioning' });
   await app.getByText('How to put it back').click(); await expect(app.getByText('Remove: Sites.FullControl.All.')).toBeVisible(); await expect(app.getByRole('region', { name: /^Script for/ })).toContainText("'Sites.FullControl.All'"); await expect(app.getByRole('region', { name: /^Script for/ })).not.toContainText('Site Provisioning'); await expect(app.getByText('The latest assessment still has this change.')).toBeVisible();

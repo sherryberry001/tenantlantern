@@ -3,6 +3,7 @@ import { ACCOUNT_KINDS } from './account-kinds';
 import { daysSince, GLOBAL_ADMIN, isInactive, isPrivileged, n, SYNC_ROLE } from './controls/helpers';
 import { emergencyAccess } from './emergency-access';
 import { deadRolesScript } from './scripts';
+import { sharedAdmins } from './shared-admins';
 import type { DatasetKey, DatasetMap, Datasets, DirectoryUser } from './types';
 
 const read = <K extends DatasetKey>(d: Datasets, k: K) => (['ok', 'partial'].includes(d[k].status) ? (d[k].data as DatasetMap[K] | null) : null);
@@ -17,12 +18,13 @@ export interface RoleReview { rows: RoleReviewRow[]; count: Record<RoleAdvice, n
 export function roleReview(d: Datasets, now: Date, inactiveDays: number): RoleReview | null {
   const users = read(d, 'users'), all = read(d, 'roleAssignments'); if (!users || !all) return null;
   const held = new Map<string, typeof all>(); for (const r of all) held.set(r.principalId, [...(held.get(r.principalId) ?? []), r]);
-  const mail = new Set((read(d, 'skus') ?? []).filter((s) => s.servicePlans.some((p) => MAILBOX.test(p))).map((s) => s.skuId)), emergency = new Set(emergencyAccess(d, now)?.accounts.map((a) => a.id)), gaps: string[] = [], dead: string[] = [];
+  const mail = new Set((read(d, 'skus') ?? []).filter((s) => s.servicePlans.some((p) => MAILBOX.test(p))).map((s) => s.skuId)), emergency = new Set(emergencyAccess(d, now)?.accounts.map((a) => a.id)), shared = new Set(sharedAdmins(d, now)?.rows.filter((r) => !r.marked).map((r) => r.id)), gaps: string[] = [], dead: string[] = [];
   const advise = (u: DirectoryUser, mine: typeof all): [RoleAdvice, string] => {
     const age = daysSince(u.createdDateTime, now) ?? 0, seen = daysSince(u.lastSignIn, now), guest = u.userType === 'Guest', groups = [...new Set(mine.flatMap((r) => viaGroup(r, all)?.principalName ?? []))], through = groups.length ? `. The role comes through ${groups.join(', ')}, so take the person out of that group` : '';
     if (u.kind === 'emergency') return ['Emergency', 'Marked as an emergency account. What is missing is listed above'];
     if (!u.accountEnabled) return ['Remove now', `The account is turned off, but the roles come back if someone turns it on${through}`];
     if (u.externalUserState === 'PendingAcceptance') return ['Remove now', `Invited ${n(age, 'day')} ago and never accepted. Whoever opens the invitation gets the role${through}`];
+    if (shared.has(u.id)) return ['Ask first', 'The name is not a person. If several people use it, the log cannot say who did what'];
     if (emergency.has(u.id)) return ['Emergency', 'Looks like an emergency account. Mark it if it is one. If not, go through it like the others'];
     if (mine.some((r) => r.roleId === SYNC_ROLE)) return ['Nothing to do', 'Syncs your local Active Directory'];
     if (guest) return ['Ask first', `An administrator from another organisation, whose sign-in you do not control${through}`];

@@ -65,6 +65,12 @@ Open **Intelligence graph**, then **Reviews**.
 
 **Assessment history** shows what changed between any two assessments. Raw evidence is kept for the latest two. Results are kept until you delete them or set a retention time.
 
+## Find shared admin accounts
+
+**Privileged** on the Identity page has the list **Who is behind the account?** when an administrator has a name like "IT Admin" or "support", or is marked as shared. It shows what the audit log says the account was used for, and the smallest role for each kind of work. The log only has the changes that Lantern looks for, so ask before you take a role away.
+
+The name is a guess. It says nothing about how many people know the password, and an account with a person's name can be shared too. Accounts that nobody has used for 90 days are left out, since the other advice covers them. If the account is for emergencies or used by a system, open it and mark it.
+
 ## Answer changes
 
 The **Changes** tab in the intelligence graph asks about every change with high priority: did someone mean to do this? Choose **Expected**, or **Look into it** and later **Put right**. A note can hold a case number. The briefing does not bring up a change again when it is expected or put right.

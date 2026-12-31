@@ -1,10 +1,11 @@
-import { ACCOUNT_KINDS, appReview, emergencyAccess, signInProtection, daysUntil, HIGH_RISK_APP_PERMISSIONS, isInactive, isPrivileged, policyReview, policyText, roleReview, signInMethods } from '@lantern/core';
+import { ACCOUNT_KINDS, appReview, emergencyAccess, signInProtection, daysUntil, HIGH_RISK_APP_PERMISSIONS, isInactive, isPrivileged, policyReview, policyText, roleReview, sharedAdmins, signInMethods } from '@lantern/core';
 import { PageHeader } from '@lantern/ui';
 import { type Column, DataTable, type Row } from '@/components/data-table';
 import { EmergencyView } from '@/components/emergency-view';
 import { MethodsView } from '@/components/methods-view';
 import { PolicyIssues } from '@/components/policy-issues';
 import { RoleAdvicePanel } from '@/components/role-advice';
+import { SharedAdminsPanel } from '@/components/shared-admins';
 import { ProtectionView } from '@/components/protection-view';
 import { AppReviewView } from '@/components/app-review-view';
 import { DataGaps, day, Tabs } from '@/components/shared';
@@ -29,6 +30,7 @@ export default async function Identity({ params, searchParams }: { params: Promi
   const reach = (u: (typeof users)[number]) => `${v.base}/graph?view=access&from=${u.userType === 'Guest' ? 'guest' : 'user'}:${u.id}`;
   const policies = policyReview(d, v.now);
   const admins = roleReview(d, v.now, v.settings.inactiveUserDays);
+  const shared = sharedAdmins(d, v.now);
   const views: Record<string, { label: string; keys: DatasetKey[]; columns: Column[]; rows: Row[] }> = {
     users: { label: 'Users', keys: ['users', 'mfaRegistration'], columns: person, rows: people(users.filter((u) => u.userType === 'Member')) },
     guests: { label: 'Guests', keys: ['users'], columns: person.filter((c) => c.key !== 'mfa'), rows: people(users.filter((u) => u.userType === 'Guest')) },
@@ -56,6 +58,7 @@ export default async function Identity({ params, searchParams }: { params: Promi
       <DataGaps a={v.latest.assessment} keys={view.keys} />
       {view.rows.length > MAX && <p className="mb-2 text-sm text-ink-2">Showing the first {MAX.toLocaleString('en-US')} of {view.rows.length.toLocaleString('en-US')}.</p>}
       {key === 'privileged' && <EmergencyView access={emergencyAccess(d, v.now)} base={v.base} />}
+      {key === 'privileged' && shared && <SharedAdminsPanel shared={shared} base={v.base} />}
       {key === 'privileged' && admins && <RoleAdvicePanel review={admins} />}
       {key === 'access' && policies && policies.rows.length > 0 && <PolicyIssues review={policies} text={policyText(v.c.tenant.name, day(v.now)!, policies)} />}
       <DataTable key={key + (sp.q ?? '')} name={`identity-${key}`} columns={view.columns} rows={view.rows.slice(0, MAX)} initialQuery={sp.q ?? ''} />

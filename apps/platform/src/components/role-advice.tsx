@@ -15,6 +15,6 @@ export function RoleAdvicePanel({ review: r }: { review: RoleReview }) {
     {r.gaps.length > 0 && <div className="mb-3"><Notice tone="medium" title="This list is not complete">{r.gaps.map((g) => <span key={g} className="block">{g}</span>)}</Notice></div>}
     {lines.length ? <ul className="list-disc space-y-1 pl-5 text-sm">{lines.map((l) => <li key={String(l)}>{l}</li>)}</ul> : <p className="text-sm">Nothing stands out.</p>}
     {r.script && <details className="mt-3 border-t pt-2"><summary className="cursor-pointer py-1 text-sm font-medium">Show the script for {r.scripted === 1 ? '1 account' : `${r.scripted} accounts`} that cannot sign in</summary><pre tabIndex={0} role="region" aria-label="Script" className="mt-2 max-h-96 overflow-auto rounded-md border p-4 font-mono text-xs">{r.script}</pre></details>}
-    <p className="mt-3 border-t pt-3 text-sm text-ink-2">The table has the advice for each person.{r.script && ' Run the script with -WhatIf first. Lantern never runs it.'} Lantern does not see what an administrator does, so ask before a role goes. <a href={DOCS} target="_blank" rel="noreferrer" className="text-accent underline">Guidance from Microsoft</a></p>
+    <p className="mt-3 border-t pt-3 text-sm text-ink-2">The table has the advice for each person.{r.script && ' Run the script with -WhatIf first. Lantern never runs it.'} Lantern only sees some of what an administrator does, so ask before a role goes. <a href={DOCS} target="_blank" rel="noreferrer" className="text-accent underline">Guidance from Microsoft</a></p>
   </Panel>;
 }

@@ -11,6 +11,8 @@ export interface DemoProfile {
   groups: string[];
   /** Weaknesses that exist in the starting state. */
   problems: string[];
+  /** One of the administrators is an account that nobody's name is on. */
+  sharedAdmin?: true;
   /** Fixes already made, by history step (1 is oldest). */
   fixed: Record<string, number>;
   skus: { part: string; enabled: number; share: number; plans: string[] }[];
@@ -32,7 +34,7 @@ export const PROFILES: DemoProfile[] = [
     prices: { SPE_E3: 36, AAD_PREMIUM_P2: 9, EMS: 10.6, Microsoft_365_Copilot: 30, VISIOCLIENT: 15 }, gaps: {},
   },
   {
-    id: 'c3b8e9a4-52d7-4f1c-8e06-9b7f1d4a2c02', name: 'Brightwater Clinics', domain: 'brightwater.example', industry: 'Healthcare', seed: 8821,
+    id: 'c3b8e9a4-52d7-4f1c-8e06-9b7f1d4a2c02', name: 'Brightwater Clinics', domain: 'brightwater.example', industry: 'Healthcare', seed: 8821, sharedAdmin: true,
     members: 86, guests: 11,
     groups: ['Clinical Governance', 'Reception', 'Patient Safety', 'Rota Planning', 'Finance and Payroll', 'Research Partners', 'Estates', 'All Staff News', 'Training', 'Practice Managers', 'Data Protection'],
     problems: ['ID-002', 'ID-003', 'ID-005', 'ID-007', 'PA-003', 'CA-004', 'CA-005', 'APP-003', 'APP-004', 'APP-006', 'SP-003', 'SP-005', 'SP-007', 'SP-008', 'DG-001', 'LI-001', 'LI-002', 'ID-001', 'PA-001', 'APP-002', 'SP-002', 'SP-001', 'CA-001', 'EM-003'],
