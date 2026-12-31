@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.49.0] - 2026-12-31
+
 ### Added
 
 - Several accounts, on the Identity page: people who seem to have more than one account, worked out from names and addresses. Shows who has an account left open when the ordinary one is turned off, a role on a guest account or on both accounts, a guest with a private address, and accounts that were probably replaced
