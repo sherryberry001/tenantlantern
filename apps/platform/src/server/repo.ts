@@ -40,7 +40,7 @@ export interface OpenChanges { total: number; rows: ChangeLogRow[]; /** The late
 export const MAX_SAVED = 2000, CHANGE_DAYS = 365;
 const newestFirst = [desc(changeLog.seenAt), asc(changeLog.id)];
 export async function saveChanges(tx: Tx, tenantId: string, since: Date, seenAt: Date, found: AccessChanges) {
-  const rows = found.changes.slice(0, MAX_SAVED).map((c) => ({ tenantId, seenAt, since, priority: c.priority, what: c.what, who: c.who, detail: c.detail, page: c.page ?? null, start: c.start, logRead: found.log.read, byName: c.by?.who ?? null, byAt: c.by ? new Date(c.by.at) : null }));
+  const rows = found.changes.slice(0, MAX_SAVED).map((c) => ({ tenantId, seenAt, since, priority: c.priority, what: c.what, who: c.who, detail: c.detail, page: c.page ?? null, start: c.start, logRead: found.log.read, byName: c.by?.who ?? null, byAt: c.by ? new Date(c.by.at) : null, byIds: c.by?.ids ?? [] }));
   for (let i = 0; i < rows.length; i += 500) await tx.insert(changeLog).values(rows.slice(i, i + 500));
 }
 export const savedChanges = (tx: Tx, limit = 5000) => tx.select().from(changeLog).orderBy(...newestFirst).limit(limit);
@@ -51,6 +51,8 @@ export async function openChanges(tx: Tx, limit = 10): Promise<OpenChanges> {
   const [n] = await tx.select({ n: count() }).from(changeLog).where(open);
   return { total: n!.n, rows: await tx.select().from(changeLog).where(open).orderBy(...newestFirst).limit(limit), lately: await tx.select().from(changeLog).where(and(isNotNull(changeLog.answeredAt), inArray(changeLog.answer, ['expected', 'settled']))).orderBy(desc(changeLog.answeredAt), desc(changeLog.id)).limit(5) };
 }
+/** Changes with high priority where nobody has said anything yet. */
+export const unanswered = (tx: Tx, limit = 500) => tx.select().from(changeLog).where(and(inArray(changeLog.priority, ['critical', 'high']), isNull(changeLog.answer))).orderBy(...newestFirst).limit(limit);
 /** The same change, in the evidence and in the saved list. */
 export const changeKey = (c: { what: string; who: string; detail: string }) => JSON.stringify([c.what, c.who, c.detail]);
 /** Changes from one assessment that someone has said were meant or are put right. */

@@ -9,6 +9,7 @@ export * from './access';
 export * from './access-changes';
 export * from './tenant-settings';
 export * from './who-changed';
+export * from './change-questions';
 export * from './access-person';
 export * from './access-review';
 export * from './review-status';

@@ -104,3 +104,35 @@ export function reviewReminder(r: { ownerName: string; dueDate: string | null; s
     ? [`${r.sentAt ? `Den ${day(r.sentAt, lang)} skickade jag` : 'Jag har skickat'} en lista över vilka som har åtkomst till dina team och grupper i Microsoft 365.${r.dueDate ? ` Svaret skulle ha kommit den ${day(r.dueDate, lang)}.` : ''}`, '', 'Svara för varje person i listan och skicka tillbaka listan. Om du inte längre äger teamen, berätta vem som gör det.']
     : [`${r.sentAt ? `On ${day(r.sentAt, lang)} I sent you a list` : 'I sent you a list'} of the people who have access to your teams and groups in Microsoft 365.${r.dueDate ? ` The answer was due on ${day(r.dueDate, lang)}.` : ''}`, '', 'Please choose yes or no for each person and send the list back. If you no longer own these teams, tell me who does.']), ''].join('\n');
 }
+
+export interface ChangePart { what: string; who: string; detail: string; at: Date | string | null; /** The log names more than one, so this person may not be the one. */ several: boolean }
+const SETTING_SV: Record<string, string> = {
+  'Who can invite guests': 'Vem som kan bjuda in gäster', 'What guests can see': 'Vad gäster kan se', 'Users can register apps': 'Användare kan registrera appar', 'Users can approve apps': 'Användare kan godkänna appar', 'Security defaults': 'Säkerhetsstandarder (security defaults)',
+  'Sharing outside the organisation': 'Delning utanför organisationen', 'Which domains': 'Vilka domäner man kan dela med', 'Guests can share further': 'Gäster kan dela vidare', 'Old sign-in methods allowed': 'Gamla inloggningsmetoder tillåts', 'Signs out idle browsers': 'Utloggning av webbläsare som inte används',
+};
+/** A change in one sentence, without its ending. In Swedish, details that are English sentences are left out. */
+export function changeLine(lang: Lang, c: Pick<ChangePart, 'what' | 'who' | 'detail'>): string {
+  const sv = lang === 'sv', { who } = c, detail = sv ? c.detail.replace(/ and (\d+) more\b/g, ' och $1 till').replace(', for a part of the tenant', ', för en del av organisationen').replace(/, through /, ', genom ') : c.detail, after = detail.slice(detail.indexOf(': ') + 2);
+  switch (c.what) {
+    case 'Role given': return sv ? `${who} fick rollen ${detail}` : `${who} got the role ${detail}`;
+    case 'Opened to everyone': return sv ? `${who} öppnades för alla i organisationen` : `${who} was opened to everyone in the organisation`;
+    case 'New application with access': case 'Application got more access': { const all = c.detail.startsWith('For all users'); return sv ? `Appen ${who} fick de här behörigheterna${all ? ' för alla användare' : ', utan att någon är inloggad'}: ${after}` : `The app ${who} got these permissions${all ? ' for all users' : ', without anyone signed in'}: ${after}`; }
+    case 'New application credential': return sv ? `Appen ${who} fick en ny hemlighet eller ett nytt certifikat` : `The app ${who} got a new secret or certificate`;
+    case 'Policy no longer enforced': return sv ? `Policyn ${who} gäller inte längre` : `The policy ${who} is no longer enforced`;
+    case 'Policy removed': return sv ? `Policyn ${who} togs bort` : `The policy ${who} was removed`;
+    case 'New exception in a policy': return sv ? `Policyn ${who} fick ett nytt undantag: ${detail.replace(/an account without a known name/g, 'ett konto utan känt namn').replace(/a group without a known name/g, 'en grupp utan känt namn')}` : `The policy ${who} got a new exception: ${detail}`;
+    case 'Policy settings changed': return sv ? `Inställningarna i policyn ${who} ändrades` : `The settings of the policy ${who} were changed. ${detail.replace(/\.$/, '')}`;
+    case 'No longer has MFA': return sv ? `${who} har inte längre MFA` : `${who} no longer has MFA`;
+    case 'Tenant setting changed': return sv ? `Inställningen "${SETTING_SV[who] ?? who}" ändrades` : `The setting "${who}" was changed. ${detail.replace(/\.$/, '')}`;
+    default: return sv ? who : `${c.what}: ${who}, ${detail.replace(/\.$/, '')}`;
+  }
+}
+/** To the person that the audit log names. It also has to work when somebody else uses the account. */
+export function changeLetter(lang: Lang, to: { name: string; email: string | null }, changes: ChangePart[]): string {
+  const sv = lang === 'sv', one = changes.length === 1, unsure = changes.some((c) => c.several);
+  const line = (c: ChangePart) => `- ${c.at ? `${day(c.at, lang)}: ` : ''}${changeLine(lang, c)}${c.several && !changes.every((x) => x.several) ? (sv ? ' (loggen nämner flera personer)' : ' (the log names several people)') : ''}`;
+  return [...(to.email ? [`To: ${to.email}`] : []), `Subject: ${sv ? `Var det du som gjorde ${one ? 'den här ändringen' : 'de här ändringarna'}?` : `Did you make ${one ? 'this change' : 'these changes'}?`}`, '', ...greet(lang, to.name),
+    sv ? `Enligt loggen i Microsoft 365 har ${unsure ? 'du kanske' : 'du'} gjort ${one ? 'den här ändringen' : 'de här ändringarna'}:` : `The log in Microsoft 365 says that you ${unsure ? 'may have ' : ''}made ${one ? 'this change' : 'these changes'}:`, '', ...changes.map(line), '',
+    sv ? `Var ${one ? 'den' : 'de'} planerad${one ? '' : 'e'}? Berätta kort varför, gärna med ett ärendenummer.` : `Was ${one ? 'it' : 'each of them'} planned? Tell me briefly why, with a case number if there is one.`, '',
+    sv ? 'Om du inte känner igen det här, ring mig direkt. Då kan någon annan använda ditt konto.' : 'If you do not recognise this, call me right away. Somebody else may then be using your account.', '', sv ? 'Tack' : 'Thank you', ''].join('\n');
+}

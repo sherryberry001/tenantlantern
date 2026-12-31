@@ -69,4 +69,6 @@ Open **Intelligence graph**, then **Reviews**.
 
 The **Changes** tab in the intelligence graph asks about every change with high priority: did someone mean to do this? Choose **Expected**, or **Look into it** and later **Put right**. A note can hold a case number. The briefing does not bring up a change again when it is expected or put right.
 
+Under **Ask the person who did it** there is a message for each person that the audit log names. Copy it, send it yourself, and choose **Mark as sent**. If a change looks wrong, call instead of writing, since whoever has taken over an account can also answer its mail.
+
 **All saved changes** lists what every assessment has found, with who did it and who answered. Choose **CSV** to give it to an auditor. Changes are kept for a year, or for the retention time you have set. A change that was made and undone between two assessments is never seen.

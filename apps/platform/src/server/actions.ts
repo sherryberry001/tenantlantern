@@ -1,6 +1,6 @@
 'use server';
 import { ACCOUNT_KINDS, CONTROL_BY_ID, isLang, MAX_ASKED, MAX_LISTS, ownerReview, ownersToAsk, reviewOverview, questionsByPerson, withKinds, TIERS, type AccountKind, type PermissionTier, WHAT_IFS } from '@lantern/core';
-import { and, eq, isNull, lt, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, lt, sql } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -238,6 +238,16 @@ export async function answerChange(tenantId: string, id: number, answer: 'expect
     const [r] = await tx.update(changeLog).set(a ? { answer: a, note: text, answeredBy: c.viewer.name, answeredAt: new Date() } : { answer: null, note: '', answeredBy: null, answeredAt: null }).where(who).returning();
     if (!r) throw new Refused('That change is no longer saved.');
     await audit(tx, entry(c, 'change.answered', `${r.what}: ${r.who}. ${a ? ANSWER[a] : 'Answer removed'}${text && a ? `. ${text}` : ''}`));
+  });
+}
+/** Exactly the changes in the message. Those that got an answer in the meantime are left as they are. */
+export async function markChangesAsked(tenantId: string, person: string, ids: number[]): Promise<Result> {
+  return act(tenantId, 'analyst', async (tx, c) => {
+    const who = z.string().max(100).parse(person), wanted = z.array(z.number().int().positive()).min(1).max(500).parse(ids), l = await latest(tx), u = l && (await datasetsOf(tx, l.assessment.id))?.users.data?.find((x) => x.id === who);
+    if (!u) throw new Refused('That account is not in the latest assessment.');
+    const rows = await tx.update(changeLog).set({ answer: 'look', note: `Asked ${u.displayName}`.slice(0, 300), answeredBy: c.viewer.name, answeredAt: new Date() }).where(and(inArray(changeLog.id, wanted), isNull(changeLog.answer), sql`${changeLog.byIds} ? ${who}`)).returning({ id: changeLog.id });
+    if (!rows.length) throw new Refused('These changes already have an answer.');
+    await audit(tx, entry(c, 'change.asked', `${u.displayName}: ${rows.length} ${rows.length === 1 ? 'change' : 'changes'}`));
   });
 }
 export async function savePrices(tenantId: string, currency: string, prices: Record<string, string>): Promise<Result> {

@@ -28,7 +28,7 @@ export function usedActivities(activity: string, properties: string[]): string[]
   return (only ? only.filter((p) => properties.includes(p)).map((p) => `${name}: ${p}`) : [name]).filter((a) => KNOWN.has(a));
 }
 
-export interface ChangedBy { who: string; at: string }
+export interface ChangedBy { who: string; at: string; /** The accounts of the people named. Apps are left out. */ ids: string[]; /** More than one person or app is named. */ several: boolean }
 type Who = (acts: string[][], since: string | undefined, ...ids: string[]) => DirectoryChange[];
 /** Finds events by what was done, on which objects, after a point in time. */
 export function auditLookup(log: DirectoryChange[]): Who {
@@ -46,5 +46,5 @@ export function changedBy(events: DirectoryChange[], d: Datasets): ChangedBy | n
   const sorted = [...events].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   const name = (e: DirectoryChange) => (e.app ? `${e.by ?? d.servicePrincipals?.data?.find((s) => s.id === e.byId)?.displayName ?? 'Unknown'} (app)` : d.users?.data?.find((u) => u.id === e.byId)?.displayName ?? e.by ?? 'An account without a known name');
   const names = [...new Set(sorted.map(name))];
-  return { who: names.slice(0, 3).join(', ') + (names.length > 3 ? ` and ${names.length - 3} more` : ''), at: sorted[0]!.at };
+  return { who: names.slice(0, 3).join(', ') + (names.length > 3 ? ` and ${names.length - 3} more` : ''), at: sorted[0]!.at, ids: [...new Set(sorted.flatMap((e) => (!e.app && e.byId ? [e.byId] : [])))], several: names.length > 1 };
 }

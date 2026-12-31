@@ -1,11 +1,14 @@
-import { accessChanges, type Datasets } from '@lantern/core';
-import { buttonClass, Empty, Notice, Panel } from '@lantern/ui';
+import { accessChanges, changeQuestions, type Datasets, type Lang } from '@lantern/core';
+import { buttonClass, Empty, Notice, Panel, Pill } from '@lantern/ui';
 import { History } from 'lucide-react';
 import Link from 'next/link';
 import type { ChangeLogRow, OpenChanges } from '@/server/repo';
+import { ChangeAsked } from './change-asked';
 import { ChangeCheck, type OpenChange } from './change-check';
 import { ANSWER } from './change-labels';
+import { CodeActions } from './code-actions';
 import { DataTable } from './data-table';
+import { MessageLanguage } from './message-language';
 import { when } from './shared';
 
 const MAX_ROWS = 5000, SHOW = 10;
@@ -20,10 +23,25 @@ function ToCheck({ tenantId, open, canEdit }: { tenantId: string; open: OpenChan
   </Panel>;
 }
 
-export function ChangesView({ before, after, base, tenantId, canEdit, open, log }: { before: { at: Date; datasets: Datasets | null } | null; after: { at: Date; datasets: Datasets }; base: string; tenantId: string; canEdit: boolean; open: OpenChanges; /** Set when the saved changes are asked for. */ log: ChangeLogRow[] | null }) {
+/** A message to each person that the audit log names. */
+function AskThem({ tenantId, rows, datasets, lang, canEdit }: { tenantId: string; rows: ChangeLogRow[]; datasets: Datasets; lang: Lang; canEdit: boolean }) {
+  const q = changeQuestions(rows.map((r) => ({ id: r.id, what: r.what, who: r.who, detail: r.detail, at: r.byAt, byIds: r.byIds, several: (r.byName ?? '').includes(', ') || r.byIds.length > 1 })), datasets, lang);
+  if (!q?.people.length) return null;
+  return <Panel title="Ask the person who did it" note="Changes without an answer, in one message each. Lantern sends nothing. When you mark it as sent, they count as being looked into." action={<MessageLanguage tenantId={tenantId} lang={lang} canEdit={canEdit} />}>
+    <ul className="-my-3 divide-y">{q.people.slice(0, SHOW).map((p) => <li key={p.id} aria-label={p.name} className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2 py-3">
+      <div className="min-w-0 flex-1 basis-72 text-sm"><p className="flex flex-wrap items-center gap-2"><span className="font-medium">{p.name}</span>{p.off && <Pill tone="medium">Account is turned off</Pill>}</p><p className="text-ink-2">{p.changes.length} {p.changes.length === 1 ? 'change' : 'changes'}{p.email ? `, ${p.email}` : ', a guest. Find the address yourself'}</p>
+        <details className="mt-2"><summary className="cursor-pointer text-ink-2">Read the message</summary><pre tabIndex={0} role="region" aria-label={`Message to ${p.name}`} lang={lang} className="mt-2 max-h-96 overflow-auto rounded-md border p-4 font-sans whitespace-pre-wrap">{p.message}</pre></details></div>
+      <div className="flex flex-col items-start gap-2 sm:items-end"><CodeActions code={p.message} filename={`change-${p.id.slice(0, 8)}.txt`} />{canEdit && <ChangeAsked tenantId={tenantId} person={p.id} name={p.name} changes={p.changes} />}</div>
+    </li>)}</ul>
+    <p className="mt-3 border-t pt-3 text-sm text-ink-3">{q.people.length > SHOW && `And ${q.people.length - SHOW} more people. `}{q.nobody > 0 && `${q.nobody} ${q.nobody === 1 ? 'change has' : 'changes have'} no person in the log. `}If a change looks wrong, call instead. Whoever has taken over an account can also answer its mail.</p>
+  </Panel>;
+}
+
+export function ChangesView({ before, after, base, tenantId, canEdit, open, unanswered, lang, log }: { before: { at: Date; datasets: Datasets | null } | null; after: { at: Date; datasets: Datasets }; base: string; tenantId: string; canEdit: boolean; open: OpenChanges; unanswered: ChangeLogRow[]; lang: Lang; /** Set when the saved changes are asked for. */ log: ChangeLogRow[] | null }) {
   const url = `${base}/graph?view=changes`;
   return <div className="space-y-4">
     <ToCheck tenantId={tenantId} open={open} canEdit={canEdit} />
+    <AskThem tenantId={tenantId} rows={unanswered} datasets={after.datasets} lang={lang} canEdit={canEdit} />
     <nav aria-label="Which changes" className="flex flex-wrap gap-1"><Link href={url} aria-current={log ? undefined : 'true'} className={buttonClass(log ? 'ghost' : 'secondary')}>Since the assessment before</Link><Link href={`${url}&all=1`} aria-current={log ? 'true' : undefined} className={buttonClass(log ? 'secondary' : 'ghost')}>All saved changes</Link></nav>
     {log ? <Saved log={log} /> : <Latest before={before} after={after} base={base} />}
   </div>;

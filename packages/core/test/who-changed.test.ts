@@ -11,13 +11,13 @@ const policy = (d: Datasets) => d.caPolicies.data!.find((p) => p.state === 'enab
 
 describe('who made the change', () => {
   const pid = policy(demo()).id, off = (events: DirectoryChange[], more?: (a: Datasets) => void) => run((a) => { policy(a).state = 'disabled'; a.directoryChanges.data = events; more?.(a); }).changes[0]!;
-  it('names the person the way the user list does', () => { expect(off([ev('Update conditional access policy', [pid])]).by).toEqual({ who: user.displayName, at }); });
+  it('names the person the way the user list does', () => { expect(off([ev('Update conditional access policy', [pid])]).by).toEqual({ who: user.displayName, at, ids: [user.id], several: false }); });
   it('says nothing when the event is about something else, is another kind or is too old', () => {
     for (const e of [ev('Update conditional access policy', ['x']), ev('Delete conditional access policy', [pid]), ev('Update conditional access policy', [pid], { at: '2026-12-19T09:00:00Z' })]) expect(off([e]).by).toBeNull();
   });
   it('names everyone who can have done it, latest first, and tells apps apart', () => {
     const by = off([ev('Update conditional access policy', [pid]), ev('Update conditional access policy', [pid], { byId: other.id, at: '2026-12-25T09:00:00Z' }), ev('Update conditional access policy', [pid], { app: true, by: 'Sync', byId: null })]).by!;
-    expect(by.who).toBe(`${other.displayName}, ${user.displayName}, Sync (app)`); expect(by.at).toBe('2026-12-25T09:00:00Z');
+    expect(by.who).toBe(`${other.displayName}, ${user.displayName}, Sync (app)`); expect(by.at).toBe('2026-12-25T09:00:00Z'); expect(by.ids).toEqual([other.id, user.id]); expect(by.several).toBe(true);
   });
   it('leaves the answer out when the log was not read, also in old assessments', () => {
     for (const status of ['forbidden', 'error', 'unlicensed', 'not_collected'] as const) { const r = run((a) => { policy(a).state = 'disabled'; Object.assign(a.directoryChanges, { status, data: null }); }); expect(r.changes[0]).not.toHaveProperty('by'); expect(r.log.read).toBe(false); expect(r.gaps).toEqual([]); }
