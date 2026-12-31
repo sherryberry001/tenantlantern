@@ -17,7 +17,7 @@ it('saves each change once, and keeps it when the evidence is gone', async () =>
   await storeAssessment(c.db, scope, d, NOW, 'manual'); expect(await read(scope, savedChanges)).toEqual([]);
   await storeAssessment(c.db, scope, off(d), day(1), 'scheduled');
   for (const n of [2, 3, 4]) await storeAssessment(c.db, scope, off(d), day(n), 'scheduled');
-  const rows = await read(scope, savedChanges); expect(rows).toHaveLength(1); expect(rows[0]).toMatchObject({ what: 'Policy no longer enforced', priority: 'high', seenAt: day(1), since: NOW, answer: null, logRead: true });
+  const rows = await read(scope, savedChanges); expect(rows).toHaveLength(1); expect(rows[0]).toMatchObject({ what: 'Policy no longer enforced', priority: 'high', seenAt: day(1), since: NOW, answer: null, logRead: true, undo: { kind: 'policyOff', policy: d.caPolicies.data!.find((p) => p.state === 'enabled')!.id } });
 });
 it('asks until there is a final answer', async () => {
   const w = await workspace(c, 1), scope = w.scope(0), d = data(), set = (answer: 'look' | 'expected' | 'settled') => read(scope, (tx) => tx.update(changeLog).set({ answer, answeredBy: 'x', answeredAt: NOW }));

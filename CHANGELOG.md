@@ -4,6 +4,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- How to put it back, for every change with high priority: the steps in the admin center, what to think of first, and a script to review when that is safe. Scripts for roles, permissions, secrets, policies that were turned off, groups that were opened and tenant settings. They check how things are now before they change anything
+- Whether a change is still in place in the latest assessment. One that is gone says **Already put back**, and one that was answered as put right but is not says **Still in place**
+
 ## [0.44.0] - 2026-12-31
 
 ### Added

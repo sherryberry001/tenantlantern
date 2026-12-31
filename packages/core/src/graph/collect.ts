@@ -2,6 +2,7 @@
 import { DATASET_KEYS, DATASETS, type PermissionTier } from '../datasets';
 import type { Application, CaPolicy, DatasetKey, DatasetMap, Datasets, DirectoryChange, DirectoryUser, M365Group, PolicyGroup, RoleAssignment, ServicePrincipal, SharePointSettings, SiteSharing, SiteUsage } from '../types';
 import { LOG_DAYS, usedActivities } from '../who-changed';
+import { API_APP_IDS } from '../microsoft-apis';
 import { type DnsLookup, readMailDomains } from './mail-dns';
 import { GraphClient, GraphError, mapLimit } from './client';
 
@@ -9,8 +10,6 @@ type Collected<K extends DatasetKey> = { data: DatasetMap[K]; partial?: string }
 type Collectors = { [K in DatasetKey]: (g: GraphClient, dns?: DnsLookup) => Promise<Collected<K>> };
 
 const MICROSOFT_TENANTS = new Set(['f8cdef31-a31e-4b4a-93e4-5f571e91255a', '72f988bf-86f1-41af-91ab-2d7cd011db47']);
-/** Resources whose application permissions we resolve: Graph, Exchange Online and SharePoint Online. */
-const RESOURCES = ['00000003-0000-0000-c000-000000000000', '00000002-0000-0ff1-ce00-000000000000', '00000003-0000-0ff1-ce00-000000000000'];
 const MAX_GROUPS = 1000, MAX_SITES = 200, MAX_EVENTS = 10_000;
 const AUDIT = ['Policy', 'AuthorizationPolicy', 'RoleManagement', 'ApplicationManagement', 'GroupManagement', 'UserManagement'].map((c) => `category eq '${c}'`).join(' or ');
 /** Properties that say which objects an event was about, besides its targets. */
@@ -153,7 +152,7 @@ export const liveCollectors: Collectors = {
   async servicePrincipals(g) {
     const r = await g.list<any>('/servicePrincipals?$select=id,appId,displayName,appOwnerOrganizationId,publisherName,verifiedPublisher,accountEnabled&$top=500');
     const granted = new Map<string, string[]>(), scopes = new Map<string, string[]>();
-    for (const appId of RESOURCES) {
+    for (const appId of API_APP_IDS) {
       const sp = r.items.find((s) => s.appId === appId);
       if (!sp) continue;
       const roles = new Map(((await g.get<any>(`/servicePrincipals/${sp.id}?$select=id,appRoles`)).appRoles ?? []).map((x: any) => [x.id, x.value as string]));

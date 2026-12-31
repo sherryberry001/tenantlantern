@@ -1,4 +1,4 @@
-import { accessChanges, changeQuestions, type Datasets, type Lang } from '@lantern/core';
+import { accessChanges, changeQuestions, type Datasets, type Lang, stillThere, undoPlan } from '@lantern/core';
 import { buttonClass, Empty, Notice, Panel, Pill } from '@lantern/ui';
 import { History } from 'lucide-react';
 import Link from 'next/link';
@@ -13,13 +13,13 @@ import { when } from './shared';
 
 const MAX_ROWS = 5000, SHOW = 10;
 const minute = (d: Date | string) => new Date(d).toISOString().slice(0, 16).replace('T', ' ');
-const item = (r: ChangeLogRow): OpenChange => ({ id: r.id, priority: r.priority, what: r.what, who: r.who, detail: r.detail, by: r.byName, found: when(r.seenAt), answer: r.answer, answered: r.answeredBy && r.answeredAt ? `${r.answeredBy}, ${when(r.answeredAt)}` : null, note: r.note });
+const item = (r: ChangeLogRow, d: Datasets): OpenChange => ({ undo: r.undo ? undoPlan(r.undo) : null, still: r.undo ? stillThere(r.undo, d) : null, id: r.id, priority: r.priority, what: r.what, who: r.who, detail: r.detail, by: r.byName, found: when(r.seenAt), answer: r.answer, answered: r.answeredBy && r.answeredAt ? `${r.answeredBy}, ${when(r.answeredAt)}` : null, note: r.note });
 
-function ToCheck({ tenantId, open, canEdit }: { tenantId: string; open: OpenChanges; canEdit: boolean }) {
+function ToCheck({ tenantId, open, datasets, canEdit }: { tenantId: string; open: OpenChanges; datasets: Datasets; canEdit: boolean }) {
   if (!open.total && !open.lately.length) return null;
   return <Panel title={open.total ? `Did someone mean to do this? ${open.total} to answer` : 'All important changes have an answer'} note="Changes with high priority, from every assessment that is saved here.">
-    {open.rows.length > 0 && <ul className="-my-3 divide-y">{open.rows.slice(0, SHOW).map((r) => <ChangeCheck key={`${r.id}-${r.answer}`} tenantId={tenantId} change={item(r)} canEdit={canEdit} />)}{open.total > SHOW && <li className="py-3 text-sm text-ink-3">And {(open.total - SHOW).toLocaleString('en-US')} more. They come up when you have answered these.</li>}</ul>}
-    {open.lately.length > 0 && <details className={open.rows.length ? 'mt-4 border-t pt-3' : ''}><summary className="cursor-pointer text-sm text-ink-2">Latest answers</summary><ul className="divide-y">{open.lately.map((r) => <ChangeCheck key={`${r.id}-${r.answer}`} tenantId={tenantId} change={item(r)} canEdit={canEdit} />)}</ul></details>}
+    {open.rows.length > 0 && <ul className="-my-3 divide-y">{open.rows.slice(0, SHOW).map((r) => <ChangeCheck key={`${r.id}-${r.answer}`} tenantId={tenantId} change={item(r, datasets)} canEdit={canEdit} />)}{open.total > SHOW && <li className="py-3 text-sm text-ink-3">And {(open.total - SHOW).toLocaleString('en-US')} more. They come up when you have answered these.</li>}</ul>}
+    {open.lately.length > 0 && <details className={open.rows.length ? 'mt-4 border-t pt-3' : ''}><summary className="cursor-pointer text-sm text-ink-2">Latest answers</summary><ul className="divide-y">{open.lately.map((r) => <ChangeCheck key={`${r.id}-${r.answer}`} tenantId={tenantId} change={item(r, datasets)} canEdit={canEdit} />)}</ul></details>}
   </Panel>;
 }
 
@@ -40,7 +40,7 @@ function AskThem({ tenantId, rows, datasets, lang, canEdit }: { tenantId: string
 export function ChangesView({ before, after, base, tenantId, canEdit, open, unanswered, lang, log }: { before: { at: Date; datasets: Datasets | null } | null; after: { at: Date; datasets: Datasets }; base: string; tenantId: string; canEdit: boolean; open: OpenChanges; unanswered: ChangeLogRow[]; lang: Lang; /** Set when the saved changes are asked for. */ log: ChangeLogRow[] | null }) {
   const url = `${base}/graph?view=changes`;
   return <div className="space-y-4">
-    <ToCheck tenantId={tenantId} open={open} canEdit={canEdit} />
+    <ToCheck tenantId={tenantId} open={open} datasets={after.datasets} canEdit={canEdit} />
     <AskThem tenantId={tenantId} rows={unanswered} datasets={after.datasets} lang={lang} canEdit={canEdit} />
     <nav aria-label="Which changes" className="flex flex-wrap gap-1"><Link href={url} aria-current={log ? undefined : 'true'} className={buttonClass(log ? 'ghost' : 'secondary')}>Since the assessment before</Link><Link href={`${url}&all=1`} aria-current={log ? 'true' : undefined} className={buttonClass(log ? 'secondary' : 'ghost')}>All saved changes</Link></nav>
     {log ? <Saved log={log} /> : <Latest before={before} after={after} base={base} />}

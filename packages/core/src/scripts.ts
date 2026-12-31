@@ -13,7 +13,7 @@ export interface ScriptTemplate {
 }
 export interface GeneratedScript extends Omit<ScriptTemplate, 'body'> { code: string; filename: string }
 
-const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /**
  * Only GUIDs from tenant data ever reach a script. Display names and other free text are left out,
  * because a user could name an object so that it breaks out of a string.
@@ -25,8 +25,8 @@ const list = (name: string, refs: EntityRef[], types: EntityRef['type'][]) => `$
 const ps = 'https://learn.microsoft.com/en-us/powershell/module/';
 const g = (m: string, c: string) => ({ title: c, url: `${ps}microsoft.graph.${m}/${c.toLowerCase()}` });
 const spo = (c: string) => ({ title: c, url: `${ps}microsoft.online.sharepoint.powershell/${c.toLowerCase()}` });
-const param = `[CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')]\nparam()\n$ErrorActionPreference = 'Stop'\n`;
-const connect = (scopes: string[]) => `Connect-MgGraph -Scopes ${scopes.map((s) => `'${s}'`).join(', ')} -NoWelcome\nWrite-Host "Connected to tenant $((Get-MgContext).TenantId)"\n`;
+export const param = `[CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')]\nparam()\n$ErrorActionPreference = 'Stop'\n`;
+export const connect = (scopes: string[]) => `Connect-MgGraph -Scopes ${scopes.map((s) => `'${s}'`).join(', ')} -NoWelcome\nWrite-Host "Connected to tenant $((Get-MgContext).TenantId)"\n`;
 
 const caScopes = ['Policy.Read.All', 'Policy.ReadWrite.ConditionalAccess', 'Application.Read.All'];
 function caPolicy(controlId: string, title: string, name: string, conditions: string, grant: string, extra = ''): ScriptTemplate {
@@ -189,6 +189,13 @@ foreach ($id in $groupIds) {
   spoTenant('SP-004', 'Block legacy authentication in SharePoint', 'LegacyAuthProtocolsEnabled', '$false', 'Old Office versions and scripts lose access.'),
   spoTenant('SP-010', 'Default to links for specific people', 'DefaultSharingLinkType', 'Direct', 'Changes the default for new links. Existing links are not changed.'),
 ];
+/** Sets the sharing level back. null for a level that is not known, and for the most open one. */
+export function sharingScript(level: string): string | null {
+  const to = { disabled: 'Disabled', existingExternalUserSharingOnly: 'ExistingExternalUserSharingOnly', externalUserSharingOnly: 'ExternalUserSharingOnly' }[level];
+  if (!to) return null;
+  const { body, ...t } = spoTenant('SP-001', 'Set the sharing level', 'SharingCapability', to, 'Links and guests that need a more open level stop working in SharePoint and OneDrive.');
+  return scriptCode(t, body([]));
+}
 const BY_CONTROL = new Map(SCRIPT_TEMPLATES.map((t) => [t.controlId, t]));
 export const hasScript = (controlId: string) => BY_CONTROL.has(controlId);
 

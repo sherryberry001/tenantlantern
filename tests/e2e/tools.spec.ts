@@ -283,6 +283,14 @@ test('someone says whether a change was meant, and the briefing stops asking', a
   await become(page, 'Ravi Castellan'); await open(page, `${ALDER}/graph?view=changes`); await expect(page.getByRole('heading', { name: /Did someone mean/ })).toBeVisible(); await expect(page.getByRole('button', { name: /^Expected/ })).toHaveCount(0);
 });
 
+test('a change comes with a way back, and says when it is put right but still there', async ({ page }) => {
+  const url = `${ALDER}/graph?view=changes`; await open(page, url); const app = page.getByRole('listitem', { name: 'Application got more access: Site Provisioning' });
+  await app.getByText('How to put it back').click(); await expect(app.getByText('Remove: Sites.FullControl.All.')).toBeVisible(); await expect(app.getByRole('region', { name: /^Script for/ })).toContainText("'Sites.FullControl.All'"); await expect(app.getByRole('region', { name: /^Script for/ })).not.toContainText('Site Provisioning'); await expect(app.getByText('The latest assessment still has this change.')).toBeVisible();
+  const look = app.getByRole('button', { name: /^Look into it/ }); if (await look.count()) { await look.click(); await toast(page, 'Saved as: being looked into.'); }
+  await app.getByRole('button', { name: /^Put right/ }).click(); await toast(page, 'Saved as: put right.'); await page.getByText('Latest answers').click(); await expect(app.getByText('Still in place')).toBeVisible();
+  await app.getByRole('button', { name: /^Undo/ }).click(); await toast(page, 'The answer is removed.');
+});
+
 test('a message asks the person who made the change', async ({ page }) => {
   const url = `${BRIGHTWATER}/graph?view=changes`; await open(page, url); await expect(page.getByRole('heading', { name: 'Ask the person who did it' })).toBeVisible();
   await page.getByText('Read the message').click(); await expect(page.getByRole('region', { name: /^Message to/ })).toContainText('The app Site Provisioning got these permissions, without anyone signed in: Sites.FullControl.All'); await expect(page.getByRole('region', { name: /^Message to/ })).toContainText('call me right away');

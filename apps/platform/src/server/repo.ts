@@ -40,7 +40,7 @@ export interface OpenChanges { total: number; rows: ChangeLogRow[]; /** The late
 export const MAX_SAVED = 2000, CHANGE_DAYS = 365;
 const newestFirst = [desc(changeLog.seenAt), asc(changeLog.id)];
 export async function saveChanges(tx: Tx, tenantId: string, since: Date, seenAt: Date, found: AccessChanges) {
-  const rows = found.changes.slice(0, MAX_SAVED).map((c) => ({ tenantId, seenAt, since, priority: c.priority, what: c.what, who: c.who, detail: c.detail, page: c.page ?? null, start: c.start, logRead: found.log.read, byName: c.by?.who ?? null, byAt: c.by ? new Date(c.by.at) : null, byIds: c.by?.ids ?? [] }));
+  const rows = found.changes.slice(0, MAX_SAVED).map((c) => ({ tenantId, seenAt, since, priority: c.priority, what: c.what, who: c.who, detail: c.detail, page: c.page ?? null, start: c.start, logRead: found.log.read, byName: c.by?.who ?? null, byAt: c.by ? new Date(c.by.at) : null, byIds: c.by?.ids ?? [], undo: c.undo ?? null }));
   for (let i = 0; i < rows.length; i += 500) await tx.insert(changeLog).values(rows.slice(i, i + 500));
 }
 export const savedChanges = (tx: Tx, limit = 5000) => tx.select().from(changeLog).orderBy(...newestFirst).limit(limit);

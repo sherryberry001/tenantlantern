@@ -2,6 +2,7 @@ import { mailChanges } from './mail-changes';
 import { policyDiff } from './policy-review';
 import { settingChanges, sharingSettings, userSettings } from './tenant-settings';
 import { ACTS, auditLookup, changedBy, type ChangedBy, LOG_DAYS } from './who-changed';
+import { settingUndo, type Undo } from './undo';
 import type { AppCredential, CaPolicy, DatasetKey, DatasetMap, Datasets, DirectoryChange, DirectoryUser, M365Group, RoleAssignment, ServicePrincipal, Severity } from './types';
 
 export interface AccessChange {
@@ -15,6 +16,8 @@ export interface AccessChange {
   page?: 'email';
   /** Who did it, from the audit log. null when the log does not say. Missing when the log was not read. */
   by?: ChangedBy | null;
+  /** What is needed to put it back. Only for high priority. */
+  undo?: Undo;
 }
 export interface AccessChanges { changes: AccessChange[]; gaps: string[]; /** Whether the audit log was read, and what limits it. */ log: { read: boolean; note: string | null } }
 
@@ -31,7 +34,7 @@ const FULL_BELOW: Partial<Record<DatasetKey, number>> = { users: 50_000, groups:
  */
 export function accessChanges(before: Datasets, after: Datasets): AccessChanges {
   const out: AccessChange[] = [], gaps: string[] = [];
-  const add = (priority: Severity, what: string, who: string, detail: string, start: string | null = null, by: DirectoryChange[] = []) => out.push({ id: String(out.length), priority, what, who, detail, start, ...(log ? { by: changedBy(by, after) } : {}) });
+  const add = (priority: Severity, what: string, who: string, detail: string, start: string | null = null, by: DirectoryChange[] = [], undo?: Undo) => out.push({ id: String(out.length), priority, what, who, detail, start, ...(log ? { by: changedBy(by, after) } : {}), ...(undo && priority === 'high' ? { undo } : {}) });
   const list = <K extends DatasetKey>(d: Datasets, k: K): { data: DatasetMap[K]; full: boolean } | null => {
     const x = d[k], data = x?.data as DatasetMap[K] | null | undefined;
     if (!data || !['ok', 'partial'].includes(x.status)) return null;
@@ -72,7 +75,7 @@ export function accessChanges(before: Datasets, after: Datasets): AccessChanges 
   if (roles) {
     const key = (r: RoleAssignment) => `${r.principalId}|${r.roleId}|${r.scope}`, b = new Map(roles.b.map((r) => [key(r), r])), a = new Map(roles.a.map((r) => [key(r), r]));
     const text = (r: RoleAssignment) => `${r.roleName}${r.scope === '/' ? '' : ', for a part of the tenant'}`, start = (r: RoleAssignment) => (r.principalType === 'user' ? ref(r.principalId) : null) ?? `role:${r.roleId}`;
-    if (roles.canAdd) for (const [k, r] of a) if (!b.has(k)) add(/reader/i.test(r.roleName) ? 'medium' : 'high', 'Role given', r.principalName, text(r), start(r), did('roleAssignments', ACTS.roleNew, r.principalId, r.roleId));
+    if (roles.canAdd) for (const [k, r] of a) if (!b.has(k)) add(/reader/i.test(r.roleName) ? 'medium' : 'high', 'Role given', r.principalName, text(r), start(r), did('roleAssignments', ACTS.roleNew, r.principalId, r.roleId), { kind: 'role', principal: r.principalId, type: r.principalType, role: r.roleId, scope: r.scope, viaGroup: r.id.includes(':') });
     if (roles.canRemove) for (const [k, r] of b) if (!a.has(k)) add('low', 'Role removed', r.principalName, text(r), r.principalType === 'user' ? ref(r.principalId) : null, did('roleAssignments', ACTS.roleGone, r.principalId, r.roleId));
   }
 
@@ -82,7 +85,7 @@ export function accessChanges(before: Datasets, after: Datasets): AccessChanges 
     if (groups.canRemove) for (const [id, g] of gb) if (!ga.has(id)) add('low', g.isTeam ? 'Team removed' : 'Group removed', g.displayName, `Had ${plural(g.memberCount, 'member')}`, null, did('groups', ACTS.groupGone, id));
     for (const [id, g] of ga) {
       const o = gb.get(id), start = `group:${id}`; if (!o) continue;
-      if (o.visibility !== 'Public' && g.visibility === 'Public') add('high', 'Opened to everyone', g.displayName, `Was private. ${plural(g.memberCount, 'member')}`, start, did('groups', ACTS.groupOpen, id));
+      if (o.visibility !== 'Public' && g.visibility === 'Public') add('high', 'Opened to everyone', g.displayName, `Was private. ${plural(g.memberCount, 'member')}`, start, did('groups', ACTS.groupOpen, id), { kind: 'groupOpen', group: id });
       if (o.visibility === 'Public' && g.visibility !== 'Public') add('low', 'Made private', g.displayName, 'Was open to everyone in the organisation', start, did('groups', ACTS.groupOpen, id));
       if (!o.memberIds || !o.ownerIds || !g.memberIds || !g.ownerIds) { hidden++; continue; }
       const place = (x: M365Group, u: string) => (x.ownerIds!.includes(u) ? 'owner' : x.memberIds!.includes(u) ? 'member' : null);
@@ -105,7 +108,7 @@ export function accessChanges(before: Datasets, after: Datasets): AccessChanges 
     for (const s of sps.a) {
       const o = b.get(s.id); if (s.microsoftFirstParty || (!o && !sps.canAdd)) continue;
       const start = reach(s) ? `app:${s.id}` : null, own = diff(o?.applicationPermissions ?? [], s.applicationPermissions), user = diff(o?.tenantWideScopes ?? [], s.tenantWideScopes);
-      if (own.length) add('high', o ? 'Application got more access' : 'New application with access', s.displayName, `Without a signed-in user: ${some(own)}`, start, did('servicePrincipals', ACTS.appAccess, s.id));
+      if (own.length) add('high', o ? 'Application got more access' : 'New application with access', s.displayName, `Without a signed-in user: ${some(own)}`, start, did('servicePrincipals', ACTS.appAccess, s.id), { kind: 'app', app: s.id, permissions: own });
       if (user.length) add('medium', o ? 'Application got more access' : 'New application with access', s.displayName, `For all users: ${some(user)}`, start, did('servicePrincipals', ACTS.appScope, s.id));
       if (!o) continue;
       const less = [...diff(s.applicationPermissions, o.applicationPermissions), ...diff(s.tenantWideScopes, o.tenantWideScopes)];
@@ -117,7 +120,7 @@ export function accessChanges(before: Datasets, after: Datasets): AccessChanges 
   const apps = pair('applications');
   if (apps) {
     const b = byId(apps.b), sp = new Map((sps?.a ?? []).map((s) => [s.appId, s])), say = (c: AppCredential[]) => c.map((k) => `${k.type}, valid to ${k.endDateTime.slice(0, 10)}`);
-    for (const x of apps.a) { const o = b.get(x.id), s = sp.get(x.appId); if (!o) continue; const c = x.credentials.filter((k) => !o.credentials.some((y) => y.keyId === k.keyId)); if (c.length) add(s?.applicationPermissions.length ? 'high' : 'medium', 'New application credential', x.displayName, some(say(c)), s && reach(s) ? `app:${s.id}` : null, did('applications', ACTS.credential, x.id)); }
+    for (const x of apps.a) { const o = b.get(x.id), s = sp.get(x.appId); if (!o) continue; const c = x.credentials.filter((k) => !o.credentials.some((y) => y.keyId === k.keyId)); if (c.length) add(s?.applicationPermissions.length ? 'high' : 'medium', 'New application credential', x.displayName, some(say(c)), s && reach(s) ? `app:${s.id}` : null, did('applications', ACTS.credential, x.id), { kind: 'credential', app: x.id, keys: c.map((k) => ({ id: k.keyId, type: k.type })) }); }
   }
 
   const ca = pair('caPolicies');
@@ -127,33 +130,33 @@ export function accessChanges(before: Datasets, after: Datasets): AccessChanges 
     const except = (u: string[], g: string[]) => [u.length ? some(u.map((x) => (person(x) ? name(x) : 'an account without a known name'))) : '', g.length ? some(g.map((x) => inGroups.a.get(x)?.displayName ?? inGroups.b.get(x)?.displayName ?? 'a group without a known name')) : ''].filter(Boolean).join(', ');
     const STATE: Record<CaPolicy['state'], string> = { enabled: 'on', disabled: 'off', enabledForReportingButNotEnforced: 'report-only' };
     if (ca.canAdd) for (const p of ca.a) if (!b.has(p.id)) add('low', 'New policy', p.displayName, `Is ${STATE[p.state]}`, null, did('caPolicies', ACTS.policyNew, p.id));
-    if (ca.canRemove) for (const p of ca.b) if (!a.has(p.id)) add(on(p) ? 'high' : 'low', 'Policy removed', p.displayName, `Was ${STATE[p.state]}`, null, did('caPolicies', ACTS.policyGone, p.id));
+    if (ca.canRemove) for (const p of ca.b) if (!a.has(p.id)) add(on(p) ? 'high' : 'low', 'Policy removed', p.displayName, `Was ${STATE[p.state]}`, null, did('caPolicies', ACTS.policyGone, p.id), { kind: 'policyGone', policy: p.id });
     for (const p of ca.a) {
       const o = b.get(p.id); if (!o) continue;
       const rows = out.length, edit = () => did('caPolicies', ACTS.policyEdit, p.id), label = (x: string) => (person(x) ? name(x) : 'an account without a known name');
-      if (o.state !== p.state) add(on(o) ? 'high' : 'low', on(p) ? 'Policy turned on' : on(o) ? 'Policy no longer enforced' : 'Policy changed state', p.displayName, `From ${STATE[o.state]} to ${STATE[p.state]}`, null, edit());
+      if (o.state !== p.state) add(on(o) ? 'high' : 'low', on(p) ? 'Policy turned on' : on(o) ? 'Policy no longer enforced' : 'Policy changed state', p.displayName, `From ${STATE[o.state]} to ${STATE[p.state]}`, null, edit(), { kind: 'policyOff', policy: p.id });
       const u = p.excludeUsers.filter((x) => !o.excludeUsers.includes(x)), g = p.excludeGroups.filter((x) => !o.excludeGroups.includes(x));
       if (on(p)) for (const id of p.excludeGroups) {
         const x = inGroups.b.get(id), y = inGroups.a.get(id), more = x?.memberIds && y?.memberIds?.filter((m) => !x.memberIds!.includes(m));
-        if (more && more.length && !g.includes(id)) add('high', 'New exception in a policy', p.displayName, `${some(more.map(label))}, through ${y!.displayName}`, null, more.flatMap((m) => did('policyGroups', ACTS.memberNew, m, id)));
+        if (more && more.length && !g.includes(id)) add('high', 'New exception in a policy', p.displayName, `${some(more.map(label))}, through ${y!.displayName}`, null, more.flatMap((m) => did('policyGroups', ACTS.memberNew, m, id)), { kind: 'exceptionGroup', group: id, users: more });
       }
-      if (u.length || g.length) add(on(p) ? 'high' : 'medium', 'New exception in a policy', p.displayName, except(u, g), null, edit());
+      if (u.length || g.length) add(on(p) ? 'high' : 'medium', 'New exception in a policy', p.displayName, except(u, g), null, edit(), { kind: 'exception', policy: p.id, users: u, groups: g });
       const back = [o.excludeUsers.filter((x) => !p.excludeUsers.includes(x)), o.excludeGroups.filter((x) => !p.excludeGroups.includes(x))] as const;
       if (back[0].length || back[1].length) add('low', 'Exception removed from a policy', p.displayName, except(...back), null, edit());
       const d = policyDiff(before, o, after, p);
-      if (d) add(d.weaker && on(p) ? 'high' : 'medium', 'Policy settings changed', p.displayName, d.text, null, edit());
+      if (d) add(d.weaker && on(p) ? 'high' : 'medium', 'Policy settings changed', p.displayName, d.text, null, edit(), { kind: 'policyEdit', policy: p.id });
       // The date moved, but everything Lantern reads is the same.
       else if (out.length === rows && o.displayName === p.displayName && o.changed && p.changed && o.changed !== p.changed) add('medium', 'Policy settings changed', p.displayName, 'Someone saved it. What Lantern reads is the same, so look at places, devices and filters.', null, edit());
     }
   }
 
   const mfa = pair('mfaRegistration');
-  if (mfa) { const b = byId(mfa.b); for (const m of mfa.a) if (b.get(m.id)?.isMfaRegistered && !m.isMfaRegistered) add(m.isAdmin ? 'high' : 'medium', 'No longer has MFA', person(m.id)?.displayName ?? m.userPrincipalName, m.isAdmin ? 'Has an administrator role' : m.userPrincipalName, ref(m.id), did('mfaRegistration', ACTS.mfaGone, m.id)); }
+  if (mfa) { const b = byId(mfa.b); for (const m of mfa.a) if (b.get(m.id)?.isMfaRegistered && !m.isMfaRegistered) add(m.isAdmin ? 'high' : 'medium', 'No longer has MFA', person(m.id)?.displayName ?? m.userPrincipalName, m.isAdmin ? 'Has an administrator role' : m.userPrincipalName, ref(m.id), did('mfaRegistration', ACTS.mfaGone, m.id), { kind: 'mfa', user: m.id }); }
 
-  const setting = (rows: ReturnType<typeof settingChanges>, acts: string[][] | null) => { for (const s of rows) add(s.priority, 'Tenant setting changed', s.name, s.detail, null, acts ? did(s.dataset, acts) : []); };
+  const setting = (rows: ReturnType<typeof settingChanges>, acts: string[][] | null) => { for (const s of rows) add(s.priority, 'Tenant setting changed', s.name, s.detail, null, acts ? did(s.dataset, acts) : [], settingUndo(s.name, before)); };
   const rules = pair('authorizationPolicy'), standard = pair('securityDefaults'), sharing = pair('sharepointSettings');
   if (rules) setting(settingChanges('authorizationPolicy', userSettings(rules.b), userSettings(rules.a)), ACTS.userSettings);
-  if (standard && standard.b.isEnabled !== standard.a.isEnabled) add(standard.a.isEnabled ? 'low' : 'high', 'Tenant setting changed', 'Security defaults', standard.a.isEnabled ? 'Was: Off. Now: On.' : 'Was: On. Now: Off. Conditional Access has to ask for MFA instead.', null, did('securityDefaults', ACTS.securityDefaults));
+  if (standard && standard.b.isEnabled !== standard.a.isEnabled) add(standard.a.isEnabled ? 'low' : 'high', 'Tenant setting changed', 'Security defaults', standard.a.isEnabled ? 'Was: Off. Now: On.' : 'Was: On. Now: Off. Conditional Access has to ask for MFA instead.', null, did('securityDefaults', ACTS.securityDefaults), settingUndo('Security defaults', before));
   // The audit log in Entra ID does not have SharePoint settings.
   if (sharing) setting(settingChanges('sharepointSettings', sharingSettings(sharing.b), sharingSettings(sharing.a)), null);
 

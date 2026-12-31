@@ -8,6 +8,8 @@ export const usesMicrosoft = (d: MailDomain) => d.mx.some((m) => MS_MX.test(m)) 
 export const isParked = (d: MailDomain) => !d.mx.length && d.spf.every((s) => /^v=spf1\s+-all$/i.test(s));
 
 export type DmarcState = 'Stops fakes' | 'Partly' | 'Only watches' | 'Missing';
+/** From weak to strong. */
+export const DMARC_RANK: DmarcState[] = ['Missing', 'Only watches', 'Partly', 'Stops fakes'];
 export function dmarcState(d: MailDomain): DmarcState {
   if (!d.dmarc) return 'Missing';
   const tags = new Map(d.dmarc.record.split(';').map((t) => { const [k = '', v = ''] = t.split('='); return [k.trim().toLowerCase(), v.trim().toLowerCase()] as const; }));
