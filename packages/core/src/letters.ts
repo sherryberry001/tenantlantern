@@ -91,6 +91,14 @@ export function reviewWord(lang: Lang, s: string): string {
   const days = /^Not signed in for (\d+) days$/.exec(s)?.[1]; return days ? `Inte inloggad på ${days} dagar` : ((REVIEW_SHEET[lang].words as Record<string, string>)[s] ?? s);
 }
 
+/** To the owner of teams that a new colleague may need. The name is filled in by whoever sends it. */
+export function newColleagueLetter(lang: Lang, name: string, like: string | null, teams: string[]): string {
+  const one = teams.length === 1;
+  return [...greet(lang, name), ...(lang === 'sv'
+    ? [`[Namn] börjar hos oss och ska ha samma arbetsuppgifter som ${like ?? 'du'}. Du äger ${one ? 'det här teamet eller den här gruppen' : 'de här teamen och grupperna'} i Microsoft 365:`, '', ...teams.map((t) => `- ${t}`), '', `Behöver [Namn] vara med${one ? '' : ' i dem'} för att göra sitt jobb? ${one ? 'Svara ja eller nej' : 'Svara ja eller nej för varje rad'}. Inget läggs till förrän du har svarat.`]
+    : [`[Name] is starting here and will do the same work as ${like ?? 'you'}. You own ${one ? 'this team or group' : 'these teams and groups'} in Microsoft 365:`, '', ...teams.map((t) => `- ${t}`), '', `Does [Name] need to be a member to do the job? Please answer yes or no${one ? '' : ' for each one'}. Nothing is added until we have your answer.`]), ''].join('\n');
+}
+
 /** Goes with the Excel list, and uses the same words. */
 export function reviewLetter(lang: Lang, name: string, spaces: string[], date: Date | string, again = false): string {
   const what = spaces.length === 1 ? `"${spaces[0]}"` : null, on = day(date, lang, true);

@@ -28,6 +28,9 @@ export interface OpenSpaces { rows: OpenSpace[]; total: number; staff: number | 
 /** What the name of a team says it is about, or null. */
 export const topicOf = (name: string): string | null => TOPICS.find(([, r]) => r.test(name))?.[0] ?? null;
 
+/** True when the name sounds like it is for the whole organisation. */
+export const isBroad = (name: string) => EVERYONE.test(name);
+
 /** Teams and groups that everyone in the organisation can open, and so can Copilot for them. null when groups could not be read. */
 export function openSpaces(d: Datasets, now: Date, inactiveDays: number, lang: Lang = 'en'): OpenSpaces | null {
   const groups = read(d, 'groups'); if (!groups) return null;

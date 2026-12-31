@@ -75,6 +75,13 @@ test('an access review gives each owner a list to answer', async ({ page }) => {
   expect((await page.request.get(`/api${KESTREL}/access-review?owner=user:nobody`)).status()).toBe(404);
   await open(page, `${KESTREL}/audit`); await expect(page.locator('tbody').getByText('review.exported').first()).toBeVisible();
 });
+test('a new colleague gets what the job needs, and not the roles', async ({ page }) => {
+  await open(page, `${BRIGHTWATER}/identity?view=privileged`); await page.locator('tbody tr').filter({ hasText: 'Global Administrator' }).first().getByRole('link').click(); await page.getByRole('link', { name: 'New colleague' }).click();
+  await expect(page.getByText(/teams? (or|and) groups? to add, \d+ to ask about and \d+ not to copy\./)).toBeVisible(); const no = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Do not copy' }) }); await expect(no).toContainText('Global Administrator');
+  const [file] = await Promise.all([page.waitForEvent('download'), page.locator('section').filter({ has: page.getByRole('heading', { name: 'Script to review' }) }).getByRole('button', { name: 'Download' }).click()]), code = readFileSync(await file.path(), 'utf8'); expect(file.suggestedFilename()).toBe('add-new-colleague.ps1'); expect(code).toContain('[string]$NewUser'); expect(code).not.toContain('62e90394');
+  await open(page, `${ALDER}/graph?view=access&show=new&from=user:47370409-6574-4260-a589-906550eef7fa`); await page.locator('section').filter({ has: page.getByRole('heading', { name: 'Messages to the owners' }) }).locator('summary').first().click(); await expect(page.getByText('[Name] is starting here').first()).toBeVisible();
+  await open(page, `${KESTREL}/identity?view=guests`); await page.locator('tbody tr').first().getByRole('link').click(); await expect(page.getByRole('link', { name: 'If they leave' })).toBeVisible(); await expect(page.getByRole('link', { name: 'New colleague' })).toHaveCount(0);
+});
 test('someone who left one account open is found, with what to remove', async ({ page }) => {
   await open(page, `${ALDER}/identity?view=several`); const first = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Look at these first' }) });
   await expect(first).toContainText('The ordinary account is turned off.'); await first.getByRole('link', { name: 'What to remove' }).click(); await expect(page.getByText('What to hand over and remove')).toBeVisible();

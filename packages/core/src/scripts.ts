@@ -378,3 +378,32 @@ try {
   parts.push(`if ($script:failed) { Write-Warning "$($script:failed) failed. Read the warnings above and do those by hand." }`);
   return scriptCode({ title: a.inspect ? 'Close an account that may be taken over' : 'Close the account of someone who leaves', kind: 'change', modules, permissions, impact: 'The person can no longer sign in. Sessions can take a few minutes to end.', rollback: 'Turn on the account again, and add back the roles and memberships that the script prints.' }, `${param}${connect(permissions)}\n${parts.join('\n\n')}`);
 }
+
+/** Adds a new account to teams and groups. The address is given when it runs. Groups that need an answer first are there as comments. Only GUIDs reach the code. */
+export function addMemberScript(give: string[], ask: string[]): string | null {
+  const yes = give.filter((g) => GUID.test(g)), later = ask.filter((g) => GUID.test(g)); if (!yes.length && !later.length) return null;
+  const permissions = ['GroupMember.ReadWrite.All', 'User.ReadBasic.All'];
+  return scriptCode({ title: 'Add a new colleague to teams and groups', kind: 'change', modules: ['Microsoft.Graph.Groups', 'Microsoft.Graph.Users'], permissions, impact: 'The new account becomes a member of the groups below, and can open their files. It gets no roles and does not become an owner.', rollback: 'Run Remove-MgGroupMemberByRef with the IDs that the script prints.' }, `${param.replace('param(', `param(
+    # The sign-in address of the new account, for example new.person@example.com
+    [Parameter(Mandatory)] [string]$NewUser
+`)}${connect(permissions)}
+# Remove the # in front of a group when its owner has said yes.
+$groups = @(
+${[...yes.map((g) => `    '${g}'`), ...later.map((g) => `    # '${g}'`)].join('\n')}
+)
+$user = Get-MgUser -UserId $NewUser -Property Id, DisplayName, UserPrincipalName, UserType -ErrorAction Stop
+if ($user.UserType -eq 'Guest') { throw 'This is a guest. The groups were chosen for a colleague, so nothing was changed.' }
+$failed = 0
+foreach ($id in $groups) {
+    try {
+        $group = Get-MgGroup -GroupId $id -Property Id, DisplayName -ErrorAction Stop
+        if (-not $PSCmdlet.ShouldProcess("$($user.DisplayName) ($($user.UserPrincipalName))", "Add to $($group.DisplayName)")) { continue }
+        New-MgGroupMember -GroupId $id -DirectoryObjectId $user.Id -ErrorAction Stop
+        Write-Host "Added $($user.UserPrincipalName) to $($group.DisplayName) (group $id, user $($user.Id))"
+    } catch {
+        $failed++
+        Write-Warning "Not added to group ${'$'}{id}: $($_.Exception.Message)"
+    }
+}
+if ($failed) { Write-Warning "$failed failed. Groups with a membership rule must be changed in the rule, and synced groups in your local Active Directory." }`);
+}

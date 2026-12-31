@@ -73,6 +73,16 @@ Earlier rounds are kept until you delete the assessments or the retention time p
 
 **Assessment history** shows what changed between any two assessments. Raw evidence is kept for the latest two. Results are kept until you delete them or set a retention time.
 
+## When someone starts
+
+Open **Intelligence graph**, then **Access**, choose a colleague with the same job, and then **New colleague**. "The same access as Anna" often copies what Anna has collected over many years. Lantern compares her with up to five colleagues who are in nearly the same teams, and sorts the list:
+
+- **Add to these:** at least 60 percent of the similar colleagues are in the team, or at least half of the organisation.
+- **Ask the owner first:** few of them are in it, or the name or label points to something sensitive. There is a message to each owner.
+- **Do not copy:** admin roles, groups that give a role, and exceptions from sign-in policies.
+
+The script asks for the address of the new account and adds it as a member. Groups to ask about are turned off in the script until you remove the `#`. Run it with `-WhatIf` first. There is no script when roles or policies could not be read, since a group could then give more than it seems.
+
 ## Find people with several accounts
 
 **Several accounts** on the Identity page lists people who seem to have more than one account: an ordinary one, one for administration, or a guest account. The most important case comes first: the ordinary account is turned off, and another one still works.

@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- New colleague: open somebody with the same job and see what a new person needs. Compares with similar colleagues and says which teams to add, which to ask the owner about, and what not to copy, such as admin roles and exceptions from sign-in policies. With a checklist, a message to each owner in English or Swedish, and a script that asks for the address of the new account
+
 ## [0.49.0] - 2026-12-31
 
 ### Added
