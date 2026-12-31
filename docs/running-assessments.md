@@ -92,6 +92,17 @@ Send the message to the owner first. An archived team can be read but not change
 
 Let the policy only report for a week, and read the sign-in log before you turn it on. The script moves the policy one step at a time, and `-Undo` puts it back. Mark accounts that a system uses under **Access**, so that Lantern knows that they cannot answer an MFA question.
 
+## Ways around the sign-in policies
+
+A policy often leaves out a group, such as people who wait for a new phone. Whoever can change the members of that group decides who needs MFA. **Ways around** under Identity shows every group that your policies use.
+
+- **High** means that anyone can join, or that a guest owns the group.
+- **Medium** means that an owner without an admin role can let people out, that a rule decides who is in it, or that the policy only covers people who can leave the group.
+- **Not known** means that Lantern could not see who can change it. Look at the group yourself.
+- **Low** means that only administrators can change it.
+
+**Who can change the rules** lists the people and apps that can change the policies or the groups. Administrators for Teams, Exchange, SharePoint and Intune can change the members of some groups, but not of a role-assignable group.
+
 ## Answer security questions
 
 **Security questions** under Compliance answers what insurance companies and customers often ask. Copy an answer, or download them all as Word.

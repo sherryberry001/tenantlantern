@@ -110,7 +110,7 @@ export function generateDatasets(p: DemoProfile, now: Date, step = HISTORY_STEPS
   ];
 
   // People who were let out of MFA for a while, and never put back.
-  const policyGroups: PolicyGroup[] = has('CA-006') ? [{ id: 'c0ffee00-0000-4000-a000-000000000001', displayName: 'MFA exceptions', memberIds: [m(9), ...members.slice(14).filter((u, i) => u.accountEnabled && i % 9 === 2), ...guests.slice(0, 2)].slice(0, past ? 8 : 9).map((u) => u.id) }] : [];
+  const policyGroups: PolicyGroup[] = has('CA-006') ? [{ id: 'c0ffee00-0000-4000-a000-000000000001', displayName: 'MFA exceptions', memberIds: [m(9), ...members.slice(14).filter((u, i) => u.accountEnabled && i % 9 === 2), ...guests.slice(0, 2)].slice(0, past ? 8 : 9).map((u) => u.id), kind: 'security', visibility: null, ownerIds: [m(9).id], dynamic: false, synced: false, locked: false }] : [];
 
   /* Applications */
   const names = ['Invoice Sync', 'HR Data Bridge', 'Backup Connector', 'Ticket Integration', 'Reporting Export', 'Door Access Sync', 'Mail Archive', 'Site Provisioning'];
@@ -157,6 +157,10 @@ export function generateDatasets(p: DemoProfile, now: Date, step = HISTORY_STEPS
     const used = siteUsage.at(-1)!; Object.assign(groups.at(-1)!, { created: at(1000 + i) }); groupActivity.push({ id, group: used.lastActivity, ...(groups.at(-1)!.isTeam ? { team: i % 5 === 0 ? at(3) : used.lastActivity } : {}), files, storageBytes: used.storageBytes });
     siteSharing.push({ siteId, siteName: displayName, siteUrl: url, groupId: id, anonymousItems: has('SP-009') ? anon : 0, organisationItems: has('SP-010') ? org : 0, itemsScanned: Math.min(files, 200) });
   });
+
+  // A team with an old scanner was let out of a policy. The team is public.
+  const letOut = has('CA-006') ? groups.find((g) => g.visibility === 'Public' && g.isTeam) : undefined;
+  if (letOut) { all[1]!.excludeGroups = [letOut.id]; policyGroups.push({ id: letOut.id, displayName: letOut.displayName, memberIds: letOut.memberIds!, kind: 'm365', visibility: 'Public', ownerIds: letOut.ownerIds!, dynamic: false, synced: false, locked: false }); }
 
   /* Signals */
   const cop = skus.find((s) => /copilot/i.test(s.skuPartNumber));

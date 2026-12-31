@@ -389,3 +389,10 @@ test('security questions are answered from the evidence, also as Word', async ({
   await expect(page.getByRole('listitem', { name: /^Do you have backups/ })).toContainText('restore test'); const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Word document' }).click()]); expect(file.suggestedFilename()).toMatch(/questions.*\.docx$/);
   await open(page, `${KESTREL}/reports/questions`); await expect(page.getByRole('heading', { name: 'You answer these' })).toBeVisible(); expect((await page.request.get(`/api${KESTREL}/reports/questions.pdf`)).status()).toBe(200);
 });
+
+test('a public team that lets people out of a policy is found', async ({ page }) => {
+  await open(page, `${ALDER}/identity`); await page.getByRole('link', { name: /^Ways around/ }).click(); await expect(page).toHaveURL(/view=around/);
+  const first = page.getByRole('main').getByRole('listitem').filter({ hasText: 'anyone here can join it' }); await expect(first).toContainText('Block legacy authentication'); await expect(first).toContainText('Make the group private');
+  await expect(page.getByRole('listitem', { name: 'MFA exceptions' })).toContainText('Security group'); await expect(page.getByRole('heading', { name: 'Who can change the rules' })).toBeVisible();
+  await page.locator('tbody tr').first().getByRole('link').first().click(); await expect(page).toHaveURL(/view=access/);
+});

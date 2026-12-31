@@ -78,6 +78,11 @@ describe('collectLive', () => {
     });
     expect((await collectLive(t.client, ['core'])).roleAssignments.data!.map((r) => r.principalType)).toEqual(['group', 'user']);
   });
+  it('reads who can change the groups that a policy uses', async () => {
+    const read = async (owners: Response, more = {}) => { const t = setup((u) => (u.includes('/conditionalAccess/') ? json({ value: [{ id: '1', displayName: 'x', state: 'enabled', conditions: { users: { includeUsers: ['All'], excludeGroups: ['g1'] } } }] }) : u.includes('/groups/g1/owners') ? owners.clone() : u.includes('/groups/g1/transitiveMembers') ? json({ value: [{ id: 'u1' }] }) : u.includes('/groups/g1?') ? json({ id: 'g1', displayName: 'Out', groupTypes: ['Unified'], visibility: 'Public', isAssignableToRole: null, onPremisesSyncEnabled: null, ...more }) : json({ value: [] }))); return (await collectLive(t.client, ['core'])).policyGroups; };
+    expect(await read(json({ value: [{ id: 'u2' }] }))).toMatchObject({ status: 'ok', data: [{ id: 'g1', memberIds: ['u1'], kind: 'm365', visibility: 'Public', ownerIds: ['u2'], dynamic: false, synced: false, locked: false }] });
+    const dark = await read(json({ error: { code: 'Denied', message: 'x' } }, 403), { groupTypes: ['DynamicMembership'] }); expect(dark.data![0]).toMatchObject({ kind: 'security', dynamic: true, memberIds: ['u1'] }); expect(dark.data![0]!.ownerIds).toBeUndefined();
+  });
   it('marks device filters and exclusions as narrowed', async () => {
     const t = setup((u) => (u.includes('/conditionalAccess/') ? json({ value: [{ id: '1', displayName: 'x', state: 'enabled', conditions: { users: { includeUsers: ['All'] }, applications: { includeApplications: ['All'] }, clientAppTypes: ['all'], devices: { deviceFilter: { mode: 'exclude' } } }, grantControls: { operator: 'OR', builtInControls: ['mfa'] } }] }) : json({ value: [] })));
     expect((await collectLive(t.client, ['core'])).caPolicies.data![0]!.narrowed).toBe(true);

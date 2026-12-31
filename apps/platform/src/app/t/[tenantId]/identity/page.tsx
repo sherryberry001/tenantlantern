@@ -1,4 +1,4 @@
-import { ACCOUNT_KINDS, appReview, emergencyAccess, signInProtection, HIGH_RISK_APP_PERMISSIONS, isInactive, isPrivileged, policiesToTurnOn, policyReview, policyText, roleReview, samePeople, secrets, sharedAdmins, signInMethods } from '@lantern/core';
+import { ACCOUNT_KINDS, appReview, emergencyAccess, signInProtection, HIGH_RISK_APP_PERMISSIONS, isInactive, isPrivileged, policiesToTurnOn, policyReview, policyText, roleReview, samePeople, secrets, sharedAdmins, signInMethods, waysAround } from '@lantern/core';
 import { PageHeader } from '@lantern/ui';
 import { type Column, DataTable, type Row } from '@/components/data-table';
 import { EmergencyView } from '@/components/emergency-view';
@@ -10,6 +10,7 @@ import { SecretsView } from '@/components/secrets-view';
 import { SharedAdminsPanel } from '@/components/shared-admins';
 import { ProtectionView } from '@/components/protection-view';
 import { AppReviewView } from '@/components/app-review-view';
+import { AroundView } from '@/components/around-view';
 import { DataGaps, day, Tabs } from '@/components/shared';
 import { TurnOnList, TurnOnView } from '@/components/turn-on-view';
 import { loadTenant, NoAssessment } from '@/server/view';
@@ -49,6 +50,8 @@ export default async function Identity({ params, searchParams }: { params: Promi
   items.splice(items.findIndex((i) => i.key === 'apps') + 1, 0, { key: 'app-review', label: 'App review', count: review?.rows.length ?? 0 });
   const protection = signInProtection(d), protecting = sp.view === 'protection';
   items.splice(items.findIndex((i) => i.key === 'access') + 1, 0, { key: 'protection', label: 'Not protected', count: protection ? protection.rows.length - protection.count.Protected : 0 });
+  const around = waysAround(d, v.now, v.settings.inactiveUserDays), circling = sp.view === 'around';
+  items.splice(items.findIndex((i) => i.key === 'protection') + 1, 0, { key: 'around', label: 'Ways around', count: around?.groups.filter((g) => g.level !== 'Low').length ?? 0 });
   const methods = signInMethods(d, v.now, v.settings.inactiveUserDays, v.lang), asking = sp.view === 'methods';
   items.splice(items.findIndex((i) => i.key === 'access'), 0, { key: 'methods', label: 'MFA methods', count: methods?.asks.reduce((t, a) => t + a.people.length, 0) ?? 0 });
   const keys = secrets(d, v.now, v.settings, v.lang), renewing = sp.view === 'credentials';
@@ -60,8 +63,8 @@ export default async function Identity({ params, searchParams }: { params: Promi
   return (
     <>
       <PageHeader title="Identity" lead="Accounts, roles, sign-in protection and applications, as collected in the latest assessment." />
-      <Tabs base={`${v.base}/identity`} current={renewing ? 'credentials' : pairing ? 'several' : asking ? 'methods' : protecting ? 'protection' : reviewing ? 'app-review' : key} items={items} />
-      {renewing ? <><DataGaps a={v.latest.assessment} keys={['applications', 'appSignIns', 'users']} /><SecretsView secrets={keys} base={v.base} warn={v.settings.credentialWarningDays} /></> : pairing ? <><DataGaps a={v.latest.assessment} keys={['users', 'roleAssignments', 'groups']} /><SamePeopleView people={several} base={v.base} /></> : asking ? <><DataGaps a={v.latest.assessment} keys={['users', 'mfaRegistration', 'roleAssignments']} /><MethodsView methods={methods} base={v.base} /></> : protecting ? <><DataGaps a={v.latest.assessment} keys={['users', 'caPolicies', 'policyGroups', 'securityDefaults', 'roleAssignments', 'mfaRegistration']} /><ProtectionView protection={protection} base={v.base} /></> : reviewing ? <><DataGaps a={v.latest.assessment} keys={['servicePrincipals', 'appSignIns', 'applications', 'roleAssignments']} /><AppReviewView review={review} base={v.base} inactiveDays={v.settings.inactiveUserDays} /></> : <>
+      <Tabs base={`${v.base}/identity`} current={circling ? 'around' : renewing ? 'credentials' : pairing ? 'several' : asking ? 'methods' : protecting ? 'protection' : reviewing ? 'app-review' : key} items={items} />
+      {circling ? <><DataGaps a={v.latest.assessment} keys={['caPolicies', 'policyGroups', 'groups', 'users', 'roleAssignments', 'servicePrincipals']} /><AroundView around={around} base={v.base} /></> : renewing ? <><DataGaps a={v.latest.assessment} keys={['applications', 'appSignIns', 'users']} /><SecretsView secrets={keys} base={v.base} warn={v.settings.credentialWarningDays} /></> : pairing ? <><DataGaps a={v.latest.assessment} keys={['users', 'roleAssignments', 'groups']} /><SamePeopleView people={several} base={v.base} /></> : asking ? <><DataGaps a={v.latest.assessment} keys={['users', 'mfaRegistration', 'roleAssignments']} /><MethodsView methods={methods} base={v.base} /></> : protecting ? <><DataGaps a={v.latest.assessment} keys={['users', 'caPolicies', 'policyGroups', 'securityDefaults', 'roleAssignments', 'mfaRegistration']} /><ProtectionView protection={protection} base={v.base} /></> : reviewing ? <><DataGaps a={v.latest.assessment} keys={['servicePrincipals', 'appSignIns', 'applications', 'roleAssignments']} /><AppReviewView review={review} base={v.base} inactiveDays={v.settings.inactiveUserDays} /></> : <>
       <DataGaps a={v.latest.assessment} keys={view.keys} />
       {chosen ? <TurnOnView policy={chosen} does={policies?.rows.find((p) => p.id === chosen.id)?.does ?? null} base={v.base} /> : <>
       {view.rows.length > MAX && <p className="mb-2 text-sm text-ink-2">Showing the first {MAX.toLocaleString('en-US')} of {view.rows.length.toLocaleString('en-US')}.</p>}

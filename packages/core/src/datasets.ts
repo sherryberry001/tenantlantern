@@ -49,9 +49,9 @@ export const DATASETS: Record<DatasetKey, DatasetMeta> = {
     permissions: ['Policy.Read.All'], tier: 'core', docs: learn('conditionalaccessroot-list-policies'),
   },
   policyGroups: {
-    key: 'policyGroups', label: 'Groups in Conditional Access policies', endpoint: 'GET /groups/{id}, /groups/{id}/transitiveMembers',
+    key: 'policyGroups', label: 'Groups in Conditional Access policies', endpoint: 'GET /groups/{id}, /groups/{id}/transitiveMembers, /groups/{id}/owners',
     permissions: ['Policy.Read.All', 'Directory.Read.All'], tier: 'core', docs: learn('group-list-transitivemembers'),
-    note: 'Only groups that a policy includes or excludes. Lantern needs them to know who a policy applies to.',
+    note: 'Only groups that a policy includes or excludes. Lantern needs them to know who a policy applies to, and who can change that.',
   },
   securityDefaults: {
     key: 'securityDefaults', label: 'Security defaults',

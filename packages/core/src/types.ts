@@ -100,6 +100,17 @@ export interface PolicyGroup {
   displayName: string;
   /** Everyone in it, also through other groups. null when they could not be read. */
   memberIds: string[] | null;
+  /** The fields from here on are missing in assessments older than 0.59, and when they could not be read. */
+  kind?: 'm365' | 'security';
+  visibility?: string | null;
+  /** Can be people or apps. */
+  ownerIds?: string[];
+  /** A rule decides who is in it. */
+  dynamic?: boolean;
+  /** Comes from the local Active Directory. */
+  synced?: boolean;
+  /** Can be given admin roles, so only the highest administrators and its owners can change it. */
+  locked?: boolean;
 }
 export interface AuthorizationPolicy {
   allowInvitesFrom: string;

@@ -125,16 +125,19 @@ export const liveCollectors: Collectors = {
   async policyGroups(g) {
     const r = await g.list<any>('/identity/conditionalAccess/policies'), found = new Set<string>(r.items.flatMap((p) => [...(p.conditions?.users?.includeGroups ?? []), ...(p.conditions?.users?.excludeGroups ?? [])])); let failed = 0;
     const data = await mapLimit([...found], 4, async (id): Promise<PolicyGroup> => {
-      let displayName = 'Group without a readable name';
+      let displayName = 'Group without a readable name', more: Partial<PolicyGroup> = {};
       try {
-        displayName = (await g.get<any>(`/groups/${id}?$select=id,displayName`)).displayName ?? displayName;
+        const x = await g.get<any>(`/groups/${id}?$select=id,displayName,visibility,groupTypes,isAssignableToRole,onPremisesSyncEnabled`); displayName = x.displayName ?? displayName;
+        if (x.groupTypes) more = { kind: x.groupTypes.includes('Unified') ? 'm365' : 'security', visibility: x.visibility ?? null, dynamic: x.groupTypes.includes('DynamicMembership'), synced: !!x.onPremisesSyncEnabled, locked: !!x.isAssignableToRole };
+        // Owners that cannot be read are left out, and shown as not known.
+        try { const o = await g.list<any>(`/groups/${id}/owners?$select=id`); if (o.complete) more.ownerIds = o.items.map((u) => u.id); } catch { /* not known */ }
         const m = await g.list<any>(`/groups/${id}/transitiveMembers/microsoft.graph.user?$select=id&$top=999`);
         if (!m.complete) failed++;
-        return { id, displayName, memberIds: m.complete ? m.items.map((u) => u.id) : null };
+        return { id, displayName, memberIds: m.complete ? m.items.map((u) => u.id) : null, ...more };
       } catch (e) {
         // A deleted group stays in the policy and covers nobody.
         if (e instanceof GraphError && e.status === 404) return { id, displayName: 'Deleted group', memberIds: [] };
-        failed++; return { id, displayName, memberIds: null };
+        failed++; return { id, displayName, memberIds: null, ...more };
       }
     });
     return { data, partial: failed ? `Members of ${failed} ${failed === 1 ? 'group' : 'groups'} could not be read` : undefined };

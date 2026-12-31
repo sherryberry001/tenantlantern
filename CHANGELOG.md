@@ -4,6 +4,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- Ways around, under Identity: the groups that your Conditional Access policies use, who can put people in them, and what to do about it. A public team that lets people out of a policy comes first
+- Who can change the rules: every person and app that can change the policies or those groups, through which role or permission, and which of them to look at first
+- A job under Ready to do when anyone can join a group that lets people out
+
+### Changed
+
+- Assessments also read the kind and the owners of the groups that a policy uses. No new permission is needed
+
 ## [0.58.0] - 2026-12-31
 
 ### Added
