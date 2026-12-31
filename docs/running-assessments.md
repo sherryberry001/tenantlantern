@@ -79,6 +79,19 @@ Earlier rounds are kept until you delete the assessments or the retention time p
 
 Send the message to the owner first. An archived team can be read but not changed, and can be opened again. A Microsoft 365 group without a team cannot be archived. A deleted team or group can be restored for 30 days. Lantern does not see if a team is already archived, and never deletes anything.
 
+## Before you turn on a policy
+
+**Policies** on the Identity page lists the Conditional Access policies that are off or only report. Open one to see what happens to each account:
+
+- **Stopped**: the account cannot do what the policy asks for, or is blocked.
+- **Has to act**: the person has to register MFA first, or several people share the account.
+- **Not known**: only the sign-in log can tell. This is always so for demands about devices, and for policies that apply under some conditions.
+- **Can pass** and **Nothing new**: the person has a method that works, or another policy already asks for the same.
+
+**Could lock you out** means that no Global Administrator is sure to get in. Leave out an emergency account, run a new assessment and look again.
+
+Let the policy only report for a week, and read the sign-in log before you turn it on. The script moves the policy one step at a time, and `-Undo` puts it back. Mark accounts that a system uses under **Access**, so that Lantern knows that they cannot answer an MFA question.
+
 ## If the secret of an app leaks
 
 Open an application under **Access** and choose **If it leaks**. A secret needs no password and no MFA, so do this in order:

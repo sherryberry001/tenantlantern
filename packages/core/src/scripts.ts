@@ -535,3 +535,34 @@ if ($failed) { Write-Warning "$failed failed." }`);
   return scriptCode({ title: 'Close an app whose secret has leaked', kind: 'change', modules: ['Microsoft.Graph.Applications', 'Microsoft.Graph.Reports'], permissions, impact: 'The app cannot sign in any more, so whatever uses it stops. Access that is already given can work for about an hour more, sometimes longer.', rollback: 'Run Update-MgServicePrincipal -ServicePrincipalId <id> -AccountEnabled:$true. A removed secret cannot come back, so create a new one.' }, `${head}${connect(permissions)}
 ${parts.join('\n')}`);
 }
+
+/** Moves one policy a single step: from off to report-only, or from report-only to on. It stops when the policy is not what the assessment saw. */
+export function turnOnScript(a: { id: string; from: 'disabled' | 'enabledForReportingButNotEnforced'; /** It can stop an administrator. */ doors: boolean }): string | null {
+  if (!GUID.test(a.id)) return null;
+  const permissions = ['Policy.Read.All', 'Policy.ReadWrite.ConditionalAccess'], trial = a.from === 'disabled', to = trial ? 'enabledForReportingButNotEnforced' : 'enabled', words = trial ? 'Let it only report' : 'Turn on';
+  const guard = a.doors && !trial ? `
+if (-not $Undo -and -not $NoException) {
+    $users = $policy.Conditions.Users
+    if (-not (@($users.ExcludeUsers) + @($users.ExcludeGroups) | Where-Object { $_ -and $_ -ne 'GuestsOrExternalUsers' })) {
+        throw 'Nobody is an exception from the policy, so a mistake can lock out every administrator. Leave out an emergency account first, or start with -NoException if you have another way in.'
+    }
+}` : '';
+  const head = param.replace('param()', `param(
+    # Puts the policy back to what it was before.
+    [switch] $Undo${guard ? `,
+    # Goes on also when no account is an exception from the policy.
+    [switch] $NoException` : ''}
+)`);
+  return scriptCode({ title: trial ? 'Let a policy only report' : 'Turn on a policy that only reports', kind: 'change', modules: ['Microsoft.Graph.Identity.SignIns'], permissions, impact: trial ? 'Nobody is stopped. The sign-in log shows what the policy would have done. On phones and Macs, a policy about devices can ask people to choose a certificate.' : 'The policy applies from the next sign-in. People who cannot do what it asks for are stopped.', rollback: 'Run the script again with -Undo. Keep one administrator signed in until you have tried from another browser.' }, `${head}${connect(permissions)}
+$policyId = '${a.id}'
+$from = if ($Undo) { '${to}' } else { '${a.from}' }
+$to = if ($Undo) { '${a.from}' } else { '${to}' }
+$policy = Get-MgIdentityConditionalAccessPolicy -ConditionalAccessPolicyId $policyId
+$name = "$($policy.DisplayName) ($policyId)"
+if ($policy.State -eq $to) { Write-Host "$name is already $to."; return }
+if ($policy.State -ne $from) { throw "$name is $($policy.State), not $from. Someone has changed it, so look at it first." }${guard}
+if ($PSCmdlet.ShouldProcess($name, $(if ($Undo) { 'Put back' } else { '${words}' }))) {
+    Update-MgIdentityConditionalAccessPolicy -ConditionalAccessPolicyId $policyId -BodyParameter @{ state = $to } -Confirm:$false
+    Write-Host "$name is now $((Get-MgIdentityConditionalAccessPolicy -ConditionalAccessPolicyId $policyId).State)."
+}`);
+}

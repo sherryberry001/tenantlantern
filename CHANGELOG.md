@@ -4,6 +4,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- Before you turn it on, under Policies in Identity: for every Conditional Access policy that is off or only reports, who would be stopped, who has to do something first, and what another policy already does
+- A warning when no Global Administrator is sure to get in after the change. There is no script until an emergency account is left out
+- What to do in which order, as a checklist, with a message to the people who have to register MFA
+- A script to review that moves the policy one step, from off to report-only or from report-only to on. `-Undo` puts it back, and it stops if someone has changed the policy
+- A query for Azure Monitor that lists the sign-ins a report-only policy would have stopped
+
 ## [0.54.0] - 2026-12-31
 
 ### Added

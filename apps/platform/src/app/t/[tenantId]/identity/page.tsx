@@ -1,4 +1,4 @@
-import { ACCOUNT_KINDS, appReview, emergencyAccess, signInProtection, HIGH_RISK_APP_PERMISSIONS, isInactive, isPrivileged, policyReview, policyText, roleReview, samePeople, secrets, sharedAdmins, signInMethods } from '@lantern/core';
+import { ACCOUNT_KINDS, appReview, emergencyAccess, signInProtection, HIGH_RISK_APP_PERMISSIONS, isInactive, isPrivileged, policiesToTurnOn, policyReview, policyText, roleReview, samePeople, secrets, sharedAdmins, signInMethods } from '@lantern/core';
 import { PageHeader } from '@lantern/ui';
 import { type Column, DataTable, type Row } from '@/components/data-table';
 import { EmergencyView } from '@/components/emergency-view';
@@ -11,6 +11,7 @@ import { SharedAdminsPanel } from '@/components/shared-admins';
 import { ProtectionView } from '@/components/protection-view';
 import { AppReviewView } from '@/components/app-review-view';
 import { DataGaps, day, Tabs } from '@/components/shared';
+import { TurnOnList, TurnOnView } from '@/components/turn-on-view';
 import { loadTenant, NoAssessment } from '@/server/view';
 import type { DatasetKey } from '@lantern/core';
 
@@ -18,7 +19,7 @@ const MAX = 5000;
 const yes = (b: boolean) => (b ? 'Yes' : 'No');
 const YN = { Yes: 'good', No: 'high' } as const;
 export const metadata = { title: 'Identity' };
-export default async function Identity({ params, searchParams }: { params: Promise<{ tenantId: string }>; searchParams: Promise<{ view?: string; q?: string }> }) {
+export default async function Identity({ params, searchParams }: { params: Promise<{ tenantId: string }>; searchParams: Promise<{ view?: string; q?: string; policy?: string }> }) {
   const v = await loadTenant(params), sp = await searchParams, d = v.datasets;
   if (!v.latest || !d) return <NoAssessment c={v.c} jobId={v.jobId} />;
   const users = d.users.data ?? [], mfa = new Map((d.mfaRegistration.data ?? []).map((m) => [m.id, m])), roles = d.roleAssignments.data ?? [], sps = (d.servicePrincipals.data ?? []).filter((s) => !s.microsoftFirstParty);
@@ -55,18 +56,22 @@ export default async function Identity({ params, searchParams }: { params: Promi
   const several = samePeople(d, v.now, v.settings.inactiveUserDays), pairing = sp.view === 'several';
   items.splice(items.findIndex((i) => i.key === 'inactive') + 1, 0, { key: 'several', label: 'Several accounts', count: several?.rows.length ?? 0 });
   const key = sp.view && Object.hasOwn(views, sp.view) ? sp.view : 'users', view = views[key]!;
+  const waiting = key === 'access' ? policiesToTurnOn(d, v.now, v.settings.inactiveUserDays, v.lang) : [], chosen = waiting.find((t) => t.id === sp.policy);
   return (
     <>
       <PageHeader title="Identity" lead="Accounts, roles, sign-in protection and applications, as collected in the latest assessment." />
       <Tabs base={`${v.base}/identity`} current={renewing ? 'credentials' : pairing ? 'several' : asking ? 'methods' : protecting ? 'protection' : reviewing ? 'app-review' : key} items={items} />
       {renewing ? <><DataGaps a={v.latest.assessment} keys={['applications', 'appSignIns', 'users']} /><SecretsView secrets={keys} base={v.base} warn={v.settings.credentialWarningDays} /></> : pairing ? <><DataGaps a={v.latest.assessment} keys={['users', 'roleAssignments', 'groups']} /><SamePeopleView people={several} base={v.base} /></> : asking ? <><DataGaps a={v.latest.assessment} keys={['users', 'mfaRegistration', 'roleAssignments']} /><MethodsView methods={methods} base={v.base} /></> : protecting ? <><DataGaps a={v.latest.assessment} keys={['users', 'caPolicies', 'policyGroups', 'securityDefaults', 'roleAssignments', 'mfaRegistration']} /><ProtectionView protection={protection} base={v.base} /></> : reviewing ? <><DataGaps a={v.latest.assessment} keys={['servicePrincipals', 'appSignIns', 'applications', 'roleAssignments']} /><AppReviewView review={review} base={v.base} inactiveDays={v.settings.inactiveUserDays} /></> : <>
       <DataGaps a={v.latest.assessment} keys={view.keys} />
+      {chosen ? <TurnOnView policy={chosen} does={policies?.rows.find((p) => p.id === chosen.id)?.does ?? null} base={v.base} /> : <>
       {view.rows.length > MAX && <p className="mb-2 text-sm text-ink-2">Showing the first {MAX.toLocaleString('en-US')} of {view.rows.length.toLocaleString('en-US')}.</p>}
       {key === 'privileged' && <EmergencyView access={emergencyAccess(d, v.now)} base={v.base} />}
       {key === 'privileged' && shared && <SharedAdminsPanel shared={shared} base={v.base} />}
       {key === 'privileged' && admins && <RoleAdvicePanel review={admins} />}
       {key === 'access' && policies && policies.rows.length > 0 && <PolicyIssues review={policies} text={policyText(v.c.tenant.name, day(v.now)!, policies)} />}
+      {waiting.length > 0 && <TurnOnList policies={waiting} base={v.base} />}
       <DataTable key={key + (sp.q ?? '')} name={`identity-${key}`} columns={view.columns} rows={view.rows.slice(0, MAX)} initialQuery={sp.q ?? ''} />
+      </>}
       </>}
     </>
   );

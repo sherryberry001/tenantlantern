@@ -362,3 +362,11 @@ test('a message asks the person who made the change', async ({ page }) => {
   await page.getByText('Read the message').click(); await expect(page.getByRole('region', { name: /^Message to/ })).toContainText('The app Site Provisioning got these permissions, without anyone signed in: Sites.FullControl.All'); await expect(page.getByRole('region', { name: /^Message to/ })).toContainText('call me right away');
   await page.getByRole('button', { name: /^Mark as sent/ }).click(); await toast(page, 'Marked as sent.'); await expect(page.getByRole('heading', { name: 'Ask the person who did it' })).toHaveCount(0); await expect(page.getByRole('textbox', { name: /^Note for Application got more access/ })).toHaveValue(/^Asked /);
 });
+
+test('a policy that is off shows who it would stop before anyone turns it on', async ({ page }) => {
+  await open(page, `${KESTREL}/identity?view=access`); const box = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Before you turn it on' }) }), row = box.getByRole('listitem', { name: 'Require MFA for all users' });
+  await expect(row).toContainText('Check people first'); await row.getByRole('link').click(); await expect(page.getByRole('heading', { name: 'Before you turn on: Require MFA for all users' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ask people to register MFA first' })).toBeVisible(); await expect(page.getByRole('heading', { name: 'Let it only report first' })).toBeVisible(); await expect(page.locator('tbody tr').first()).toContainText('Has to act');
+  await page.getByText('Show the script').click(); await expect(page.getByRole('region', { name: 'Script' })).toContainText("'enabledForReportingButNotEnforced'"); await expect(page.getByRole('region', { name: 'Script' })).not.toContainText('Require MFA');
+  await page.getByRole('link', { name: 'All policies' }).click(); await expect(page.getByRole('heading', { name: 'Policies to look at' })).toBeVisible();
+});

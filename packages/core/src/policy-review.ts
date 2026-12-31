@@ -99,7 +99,8 @@ export function policyDiff(before: Datasets, o: CaPolicy, after: Datasets, p: Ca
 const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
 /** Two policies with the same demand, so whoever passes one passes the other. */
 const alike = (a: CaPolicy, b: CaPolicy) => same(a.grantControls, b.grantControls) && (a.grantControls.length < 2 || a.grantOperator === b.grantOperator) && a.authenticationStrength === b.authenticationStrength && same(a.session ?? [], b.session ?? []);
-const unlimited = (p: CaPolicy) => p.includeApps.includes('All') && !p.excludeApps.length && p.clientAppTypes.includes('all') && !p.signInRiskLevels.length && !p.userRiskLevels.length && !p.transferMethods.length && !!p.limits && !p.limits.length;
+/** Applies to every sign-in, whatever the app, the program or the place. */
+export const unlimited = (p: CaPolicy) => p.includeApps.includes('All') && !p.excludeApps.length && p.clientAppTypes.includes('all') && !p.signInRiskLevels.length && !p.userRiskLevels.length && !p.transferMethods.length && !!p.limits && !p.limits.length;
 
 /** Every Conditional Access policy in words, who it reaches and what looks wrong. null when policies could not be read. */
 export function policyReview(d: Datasets, now: Date): PolicyReview | null {
