@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.56.0] - 2026-12-31
+
 ### Added
 
 - Look alike, on the SharePoint page: teams and groups that have nearly the same name or the same people, side by side with activity, files, members and owners
