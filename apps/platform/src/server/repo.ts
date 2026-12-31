@@ -1,9 +1,9 @@
 import 'server-only';
-import type { AccessChanges, ControlResult, Datasets, ReviewRecord } from '@lantern/core';
+import type { AccessChanges, ControlResult, Datasets, LastAnswer, ReviewRecord } from '@lantern/core';
 import { DEFAULT_SETTINGS } from '@lantern/core';
 import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import type { Tx } from '@/db/client';
-import { accessReviews, assessments, auditLog, changeLog, jobs, notifications, remediation, remediationEvents, results, schedules, tenants, type TenantSettings } from '@/db/schema';
+import { accessReviewRounds, accessReviews, assessments, auditLog, changeLog, jobs, notifications, remediation, remediationEvents, results, schedules, tenants, type TenantSettings } from '@/db/schema';
 
 /* Every function takes a transaction from requireTenant().run or inTenant, so row level security applies. */
 export type AssessmentMeta = Omit<typeof assessments.$inferSelect, 'datasets' | 'changeGaps'>;
@@ -31,8 +31,17 @@ export async function latest(tx: Tx) {
 }
 export const workItems = (tx: Tx) => tx.select().from(remediation);
 export const events = (tx: Tx, controlId: string) => tx.select().from(remediationEvents).where(eq(remediationEvents.controlId, controlId)).orderBy(desc(remediationEvents.id)).limit(100);
-export async function reviews(tx: Tx): Promise<ReviewRecord[]> {
-  return (await tx.select().from(accessReviews)).map((r) => ({ owner: r.owner, ownerName: r.ownerName, sentAt: r.sentAt?.toISOString() ?? null, dueDate: r.dueDate, answeredAt: r.answeredAt?.toISOString() ?? null, remove: r.remove, keep: r.keep, unclear: r.unclear, unanswered: r.unanswered }));
+const reviewColumns = <T extends typeof accessReviews | typeof accessReviewRounds>(t: T) => ({ owner: t.owner, ownerName: t.ownerName, sentAt: t.sentAt, dueDate: t.dueDate, answeredAt: t.answeredAt, remove: t.remove, keep: t.keep, unclear: t.unclear, unanswered: t.unanswered });
+const toRecord = (r: Omit<ReviewRecord, 'sentAt' | 'answeredAt'> & { sentAt: Date | null; answeredAt: Date | null }): ReviewRecord => ({ ...r, sentAt: r.sentAt?.toISOString() ?? null, answeredAt: r.answeredAt?.toISOString() ?? null });
+export const reviews = async (tx: Tx): Promise<ReviewRecord[]> => (await tx.select(reviewColumns(accessReviews)).from(accessReviews)).map(toRecord);
+/** Earlier answers from one owner, the latest first. */
+export const reviewRounds = async (tx: Tx, owner: string): Promise<ReviewRecord[]> => (await tx.select(reviewColumns(accessReviewRounds)).from(accessReviewRounds).where(eq(accessReviewRounds.owner, owner)).orderBy(desc(accessReviewRounds.answeredAt)).limit(24)).map(toRecord);
+/** The last answer from each owner, to compare the next list with. */
+export async function lastAnswers(tx: Tx, owners: string[]): Promise<Map<string, LastAnswer>> {
+  if (!owners.length) return new Map();
+  const old = await tx.selectDistinctOn([accessReviewRounds.owner], { owner: accessReviewRounds.owner, remove: accessReviewRounds.remove, listed: accessReviewRounds.listed }).from(accessReviewRounds).where(inArray(accessReviewRounds.owner, owners)).orderBy(accessReviewRounds.owner, desc(accessReviewRounds.answeredAt));
+  const now = await tx.select({ owner: accessReviews.owner, remove: accessReviews.remove, listed: accessReviews.listed }).from(accessReviews).where(and(inArray(accessReviews.owner, owners), isNotNull(accessReviews.answeredAt)));
+  return new Map([...old, ...now].map(({ owner, ...x }) => [owner, x]));
 }
 export type ChangeLogRow = typeof changeLog.$inferSelect;
 export interface OpenChanges { total: number; rows: ChangeLogRow[]; /** The latest answers, so that one can be undone. */ lately: ChangeLogRow[] }

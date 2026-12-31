@@ -13,6 +13,7 @@ export * from './change-questions';
 export * from './access-person';
 export * from './access-review';
 export * from './review-status';
+export * from './review-rounds';
 export * from './unused-access';
 export * from './app-review';
 export * from './sign-in-protection';

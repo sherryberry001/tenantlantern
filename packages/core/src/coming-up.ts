@@ -1,7 +1,7 @@
 import { type BriefingInput, isSettled } from './briefing';
 import { CONTROL_BY_ID } from './controls';
 import { n } from './controls/helpers';
-import type { ReviewRecord } from './review-status';
+import { againOn, type ReviewRecord } from './review-status';
 import type { Datasets } from './types';
 
 const DAY = 86_400_000;
@@ -12,7 +12,7 @@ export interface ComingItem { id: string; date: string; /** Days from today. Neg
 export interface ComingUp { items: ComingItem[]; gaps: string[] }
 
 /** Everything with an end date, the first one first. Only dates that are recorded: nothing here is a guess. */
-export function comingUp(d: Pick<Datasets, 'applications'>, work: BriefingInput['work'], reviews: ReviewRecord[], now: Date, within: number): ComingUp {
+export function comingUp(d: Pick<Datasets, 'applications'>, work: BriefingInput['work'], reviews: ReviewRecord[], now: Date, within: number, repeatMonths = 0): ComingUp {
   const today = now.toISOString().slice(0, 10), items: ComingItem[] = [], gaps: string[] = [], away = (date: string) => Math.round((Date.parse(date) - Date.parse(today)) / DAY);
   const add = (x: Omit<ComingItem, 'days'>) => { const days = away(x.date); if (days <= within) items.push({ ...x, days }); };
   const apps = ['ok', 'partial'].includes(d.applications.status) ? d.applications.data : null;
@@ -34,6 +34,9 @@ export function comingUp(d: Pick<Datasets, 'applications'>, work: BriefingInput[
     else if (w.dueDate && w.status !== 'resolved' && !isSettled(w, today)) add({ id: `task:${c.id}`, date: w.dueDate, kind: 'Task', title: c.remediation.summary, detail: w.assignee ? `With ${w.assignee}.` : 'Nobody has it.', path, breaks: false });
   }
   for (const r of reviews) if (r.dueDate && !r.answeredAt) add({ id: `review:${r.owner}`, date: r.dueDate, kind: 'Access review', title: `Answer from ${r.ownerName}`, detail: r.dueDate < today ? 'The answer is late. There is a reminder to copy.' : 'Waiting for the owner to answer.', path: `/graph?${new URLSearchParams({ view: 'reviews', from: r.owner })}`, breaks: false });
+  // Lists that went out together come back together. That is one thing to do, not one per owner.
+  const again = new Map<string, ReviewRecord[]>(); if (repeatMonths) for (const r of reviews) if (r.answeredAt) { const day = againOn(r.answeredAt, repeatMonths); again.set(day, [...(again.get(day) ?? []), r]); }
+  for (const [date, same] of again) { const one = same.length === 1 ? same[0]! : null; add({ id: one ? `again:${one.owner}` : `again:${date}`, date, kind: 'Access review', title: one ? `Ask ${one.ownerName} again` : `Ask ${same.length} owners again`, detail: `${repeatMonths} months since the last answer.`, path: `/graph?${new URLSearchParams(one ? { view: 'reviews', from: one.owner } : { view: 'reviews' })}`, breaks: false }); }
   return { items: items.sort((a, b) => a.date.localeCompare(b.date) || Number(b.breaks) - Number(a.breaks) || a.title.localeCompare(b.title)), gaps };
 }
 export const whenDue = (days: number) => (days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : days > 0 ? `In ${n(days, 'day')}` : `${n(-days, 'day')} ago`);

@@ -75,6 +75,16 @@ test('an access review gives each owner a list to answer', async ({ page }) => {
   expect((await page.request.get(`/api${KESTREL}/access-review?owner=user:nobody`)).status()).toBe(404);
   await open(page, `${KESTREL}/audit`); await expect(page.locator('tbody').getByText('review.exported').first()).toBeVisible();
 });
+test('a finished review comes back, and keeps the earlier answers', async ({ page }) => {
+  const list = () => open(page, `${ALDER}/graph?view=reviews`), due = page.locator('tbody tr').filter({ hasText: 'Due again' }), panel = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Earlier rounds' }) });
+  await list(); const name = (await due.getByRole('link').textContent())!; await due.getByRole('link').click();
+  await expect(page.getByText('The last answer is more than 6 months old.')).toBeVisible(); await expect(page.getByText('Not on the last list', { exact: true })).toHaveCount(1); await expect(page.getByText('It also shows who was not on the last list')).toBeVisible(); await expect(panel).toHaveCount(0);
+  await page.getByRole('button', { name: 'Start a new round' }).click(); await page.getByRole('button', { name: 'Mark as sent' }).click(); await toast(page, 'Marked as sent.'); await expect(panel.locator('tbody tr')).toHaveCount(1); await expect(panel).toContainText('Nothing to remove'); await expect(page.getByText('Not on the last list', { exact: true })).toHaveCount(1);
+  await page.getByRole('button', { name: 'Clear status' }).click(); await toast(page, 'Status cleared.'); await expect(page.getByText('The last answer is more than 6 months old.')).toBeVisible(); await expect(panel).toHaveCount(0);
+  await list(); await page.getByLabel('Ask again').selectOption('Never'); await toast(page, 'Saved.'); await expect(due).toHaveCount(0); await expect(page.locator('tbody tr').filter({ hasText: name })).toContainText('Done');
+  await page.getByLabel('Ask again').selectOption('Every 6 months'); await toast(page, 'Saved.'); await expect(due).toHaveCount(1);
+  await open(page, `${ALDER}/coming-up`); await expect(page.getByRole('link', { name: `Ask ${name} again` })).toBeVisible();
+});
 test('a plan can be printed, copied to a ticket and downloaded as a script', async ({ page }) => {
   await open(page, `${KESTREL}/graph?view=access`); const person = page.locator('section').filter({ hasText: 'People in the most teams' }).getByRole('link').first(), name = (await person.locator('span').first().textContent())!; await person.click(); await page.getByRole('link', { name: 'If they leave' }).click();
   const save = async (title: string) => { const [f] = await Promise.all([page.waitForEvent('download'), page.locator('section').filter({ has: page.getByRole('heading', { name: title, exact: true }) }).getByRole('button', { name: 'Download' }).click()]); return { name: f.suggestedFilename(), text: readFileSync(await f.path(), 'utf8') }; };

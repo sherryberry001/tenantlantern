@@ -3,7 +3,7 @@ import { type Datasets, ownerReview, reviewOverview } from '@lantern/core';
 import { generateDatasets, HISTORY_STEPS, PROFILES } from '@lantern/demo';
 import { eq } from 'drizzle-orm';
 import { inTenant, type Db } from '@/db/client';
-import { accessReviews, changeLog, remediation, remediationEvents, schedules, tenantAccess, tenants, users, workspaces, type Role } from '@/db/schema';
+import { accessReviewRounds, accessReviews, changeLog, remediation, remediationEvents, schedules, tenantAccess, tenants, users, workspaces, type Role } from '@/db/schema';
 import { storeAssessment } from './assess';
 import { nextRun } from './jobs';
 import { audit, notify } from './repo';
@@ -25,7 +25,7 @@ export async function seedDemo(db: Db, now = new Date()) {
   await db.insert(users).values(DEMO.people.map((p) => ({ ...p, workspaceId: DEMO.workspaceId })));
   for (const p of PROFILES) {
     const scope = { workspaceId: DEMO.workspaceId, tenantId: p.id };
-    await db.insert(tenants).values({ id: p.id, workspaceId: DEMO.workspaceId, name: p.name, domain: p.domain, mode: 'demo', settings: { prices: p.prices, currency: 'USD' } });
+    await db.insert(tenants).values({ id: p.id, workspaceId: DEMO.workspaceId, name: p.name, domain: p.domain, mode: 'demo', settings: { prices: p.prices, currency: 'USD', reviewMonths: 6 } });
     // The viewer has no access to one tenant, so that tenant-level access can be seen in the demo.
     const people = DEMO.people.filter((u) => u.role !== 'viewer' || p !== PROFILES[2]);
     await db.insert(tenantAccess).values(people.map((u) => ({ workspaceId: DEMO.workspaceId, tenantId: p.id, userId: u.id })));
@@ -52,8 +52,10 @@ export async function seedDemo(db: Db, now = new Date()) {
       if (look) await tx.update(changeLog).set({ answer: 'look', answeredBy: tess!.name, answeredAt: now, note: 'Asked the service desk' }).where(eq(changeLog.id, look.id));
       const read = generateDatasets(p, now), day = (d: number) => new Date(now.getTime() + d * 86_400_000), owners = (reviewOverview(read, now, 90)?.owners ?? []).flatMap((o) => { const r = ownerReview(read, o.id, now, 90)!, keys = r.spaces.flatMap((s) => s.people.map((x) => `${s.id.slice(6)}/${x.id}`)); return keys.length > 3 ? [{ o, keys }] : []; });
       // The first owner in the list is left alone, so that a visitor can start there.
-      const [, still, late, waiting] = owners, row = (x: (typeof owners)[number], sent: number, dueIn: number) => ({ tenantId: p.id, owner: x.o.id, ownerName: x.o.name, sentAt: day(sent), dueDate: due(dueIn) });
+      const [, still, late, waiting, again] = owners, row = (x: (typeof owners)[number], sent: number, dueIn: number) => ({ tenantId: p.id, owner: x.o.id, ownerName: x.o.name, sentAt: day(sent), dueDate: due(dueIn) });
       if (still && late && waiting) await tx.insert(accessReviews).values([{ ...row(still, -20, -6), answeredAt: day(-9), remove: still.keys.slice(0, 2), keep: still.keys.length - 2 }, row(late, -20, -6), row(waiting, -3, 11)]);
+      if (waiting) await tx.insert(accessReviewRounds).values({ ...row(waiting, -200, -186), answeredAt: day(-190), keep: waiting.keys.length - 1, listed: waiting.keys.slice(1) });
+      if (again) await tx.insert(accessReviews).values({ ...row(again, -210, -196), answeredAt: day(-198), keep: again.keys.length - 1, listed: again.keys.slice(1) });
       await notify(tx, { tenantId: p.id, kind: 'info', title: 'Demo tenant ready', body: 'All people, organisations and findings are fictional.', href: `/t/${p.id}` });
     });
   }

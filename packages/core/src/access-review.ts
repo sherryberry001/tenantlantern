@@ -10,7 +10,7 @@ const id = (u: DirectoryUser) => `${u.userType === 'Guest' ? 'guest' : 'user'}:$
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
 const some = (names: string[]) => `${names.slice(0, 5).join(', ')}${names.length > 5 ? ' and more' : ''}`;
 
-export interface ReviewPerson { id: string; start: string | null; name: string; email: string; type: 'Person' | 'Guest' | 'Unknown'; access: 'Owner' | 'Member'; member: boolean; check: string[] }
+export interface ReviewPerson { id: string; start: string | null; name: string; email: string; type: 'Person' | 'Guest' | 'Unknown'; access: 'Owner' | 'Member'; member: boolean; check: string[]; /** Compared with the last answer. */ since?: string }
 export interface ReviewSpace { id: string; name: string; type: 'Team' | 'Group'; public: boolean; people: ReviewPerson[]; toCheck: number }
 export interface OwnerReview { owner: { id: string; name: string; email: string }; spaces: ReviewSpace[]; gaps: string[] }
 export interface ReviewOwner { id: string; name: string; email: string; guest: boolean; spaces: number; people: number; toCheck: number }
@@ -83,7 +83,7 @@ const reference = (s: ReviewSpace, p: ReviewPerson) => `${s.id.slice(6)}/${p.id}
 /** One row per person and team, with cells for the answer. The hidden reference is how an answer finds its way back. */
 export function reviewToXlsx(r: OwnerReview, lang: Lang = 'en'): Uint8Array {
   const t = REVIEW_SHEET[lang], w = (x: string) => reviewWord(lang, x);
-  return writeSheet(t.title, columns(t), r.spaces.flatMap((s) => s.people.map((p) => [s.name, p.type === 'Unknown' ? t.unknown : p.name, p.email, w(p.type), w(p.access), p.check.map(w).join('. '), '', '', reference(s, p)])));
+  return writeSheet(t.title, columns(t), r.spaces.flatMap((s) => s.people.map((p) => [s.name, p.type === 'Unknown' ? t.unknown : p.name, p.email, w(p.type), w(p.access), [...(p.since ? [p.since] : []), ...p.check].map(w).join('. '), '', '', reference(s, p)])));
 }
 
 export interface AnswerRow { key: string; space: string; person: string; email: string; comment: string }
@@ -116,7 +116,7 @@ export function readAnswers(r: OwnerReview, file: Uint8Array): ReviewAnswers | n
 }
 
 /** A short text the administrator can send together with the list. */
-export const reviewMessage = (r: OwnerReview, date: Date | string, lang: Lang = 'en') => reviewLetter(lang, r.owner.name, r.spaces.map((s) => s.name), date);
+export const reviewMessage = (r: OwnerReview, date: Date | string, lang: Lang = 'en') => reviewLetter(lang, r.owner.name, r.spaces.map((s) => s.name), date, r.spaces.some((s) => s.people.some((p) => p.since)));
 
 /** How many lists fit in one file. */
 export const MAX_LISTS = 200;

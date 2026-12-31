@@ -53,9 +53,17 @@ Open **Intelligence graph**, then **Reviews**.
 
 1. Choose an owner. Download the list and send it with the message. Lantern sends nothing. With many owners, choose **Download lists** under **Ask everyone at once**. You get one file with a list and a message for each. Owners who are guests are left out, so open those yourself.
 2. Choose a date and **Mark as sent**. After that date the owner is shown as late, with a reminder to copy.
-3. Open the answered list and choose **Save the answers**. The file and the comments stay in your browser. Lantern keeps the counts and who to remove.
+3. Open the answered list and choose **Save the answers**. The file and the comments stay in your browser. Lantern keeps the counts, the ids of who was on the list, and who to remove.
 4. Read the script and run it yourself, with `-WhatIf` first.
 5. Run an assessment. The review is done when the access is gone from the collected data. Data that could not be read never counts as gone.
+
+### Ask again
+
+Choose how often under **Ask again** in **Reviews**: every 3, 6 or 12 months, or never. A finished review is then due again when the last answer is that old. It is included in **Ask everyone at once**, **Coming up** and the briefing. A review with access still there is not due again until that is settled.
+
+The next list marks two things: people who were **not on the last list**, and people where **the answer was no last time**. Someone can be missing from the last list because the team could not be read then, so it does not prove that they are new. Answers from before version 0.48, and lists with more than 10,000 rows, have nothing to compare with.
+
+Earlier rounds are kept until you delete the assessments or the retention time passes. If the retention time is shorter than the time between reviews, the owner is shown as not sent instead. **Clear status** on a round without an answer brings back the round before it.
 
 ## Generated scripts
 

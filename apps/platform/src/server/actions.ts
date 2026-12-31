@@ -1,12 +1,12 @@
 'use server';
-import { ACCOUNT_KINDS, CONTROL_BY_ID, isLang, MAX_ASKED, MAX_LISTS, ownerReview, ownersToAsk, reviewOverview, questionsByPerson, withKinds, TIERS, type AccountKind, type PermissionTier, WHAT_IFS } from '@lantern/core';
-import { and, eq, inArray, isNull, lt, sql } from 'drizzle-orm';
+import { ACCOUNT_KINDS, askedAlready, carryOver, CONTROL_BY_ID, isLang, MAX_ASKED, MAX_LISTED, MAX_LISTS, REPEATS, reviewStatus, ownerReview, ownersToAsk, reviewOverview, questionsByPerson, withKinds, TIERS, type AccountKind, type PermissionTier, WHAT_IFS } from '@lantern/core';
+import { and, desc, eq, inArray, isNull, lt, sql } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { inWorkspace, type Tx } from '@/db/client';
-import { accessReviews, assessments, changeLog, jobs, notifications, remediation, remediationEvents, schedules, tenantAccess, tenants, users, workspaces, type TenantSettings, type WorkStatus } from '@/db/schema';
+import { accessReviewRounds, accessReviews, assessments, changeLog, jobs, notifications, remediation, remediationEvents, schedules, tenantAccess, tenants, users, workspaces, type TenantSettings, type WorkStatus } from '@/db/schema';
 import { ANSWER } from '@/components/change-labels';
 import { config, isDemo } from './config';
 import { getDb } from './db';
@@ -141,44 +141,72 @@ export async function simulateFix(tenantId: string, controlId: string, fixed: bo
 async function reviewOf(tx: Tx, c: TenantContext, owner: string) {
   const l = await latest(tx), d = l && (await datasetsOf(tx, l.assessment.id)), r = d && ownerReview(d, z.string().max(100).parse(owner), l.assessment.assessedAt, settingsOf(c.tenant.settings).inactiveUserDays);
   if (!r) throw new Refused('That person owns nothing in the latest assessment, or cannot sign in.');
-  return r;
+  return { r, d: d!, at: l!.assessment.assessedAt };
 }
-/** Lantern sends nothing. This only remembers that someone did. A new round forgets the earlier answers, a new date does not send again. */
+type ReviewRow = typeof accessReviews.$inferSelect;
+const asRecord = (r: ReviewRow) => ({ ...r, sentAt: r.sentAt?.toISOString() ?? null, answeredAt: r.answeredAt?.toISOString() ?? null });
+const current = async (tx: Tx, owner: string) => (await tx.select().from(accessReviews).where(eq(accessReviews.owner, owner)).for('update'))[0];
+/** The answers of a finished round are kept when the next one starts. */
+async function keepRounds(tx: Tx, rows: ReviewRow[]) {
+  const done = rows.flatMap(({ updatedAt: _, answeredAt, ...r }) => (answeredAt ? [{ ...r, answeredAt }] : []));
+  if (done.length) await tx.insert(accessReviewRounds).values(done).onConflictDoNothing();
+}
+/** Lantern sends nothing. This only remembers that someone did. A new round keeps the earlier answers as history, a new date does not send again. */
 export async function markReviewSent(tenantId: string, owner: string, due: string): Promise<Result> {
   return act(tenantId, 'analyst', async (tx, c) => {
-    const dueDate = Day.parse(due), r = await reviewOf(tx, c, owner), now = new Date();
+    const dueDate = Day.parse(due), { r, d, at } = await reviewOf(tx, c, owner), now = new Date();
     if (dueDate < today()) throw new Refused('Choose a date from today and on.');
-    const [old] = await tx.select().from(accessReviews).where(eq(accessReviews.owner, r.owner.id)), waiting = !!old?.sentAt && !old.answeredAt, v = { ownerName: r.owner.name, sentAt: waiting ? old.sentAt : now, dueDate, answeredAt: null, remove: [], keep: 0, unclear: 0, unanswered: 0, updatedAt: now };
+    const old = await current(tx, r.owner.id), waiting = !!old?.sentAt && !old.answeredAt, v = { ownerName: r.owner.name, sentAt: waiting ? old.sentAt : now, dueDate, answeredAt: null, remove: !old ? [] : waiting ? old.remove : carryOver(d, at, asRecord(old)), keep: 0, unclear: 0, unanswered: 0, listed: null, updatedAt: now };
+    if (old) await keepRounds(tx, [old]);
     await tx.insert(accessReviews).values({ tenantId: c.tenant.id, owner: r.owner.id, ...v }).onConflictDoUpdate({ target: [accessReviews.tenantId, accessReviews.owner], set: v });
     await audit(tx, entry(c, waiting ? 'review.date_changed' : 'review.sent', r.owner.name));
   });
 }
-/** Keeps the numbers and who to remove. The file and the comments never leave the browser. */
-/** Everyone in a downloaded bundle. Owners who already have a status are left as they are. */
+/** Everyone in a downloaded bundle. Owners with a review going on, or a recent answer, are left as they are. */
 export async function markReviewsSent(tenantId: string, owners: string[], due: string): Promise<Result> {
   return act(tenantId, 'analyst', async (tx, c) => {
     const dueDate = Day.parse(due), wanted = new Set(z.array(z.string().max(100)).min(1).max(MAX_LISTS).parse(owners)), l = await latest(tx), d = l && (await datasetsOf(tx, l.assessment.id)), o = d && reviewOverview(d, l.assessment.assessedAt, settingsOf(c.tenant.settings).inactiveUserDays), now = new Date();
     if (dueDate < today()) throw new Refused('Choose a date from today and on.');
-    const rows = o ? ownersToAsk(o, new Set()).filter((x) => wanted.has(x.id)) : [];
-    const added = rows.length ? await tx.insert(accessReviews).values(rows.map((x) => ({ tenantId: c.tenant.id, owner: x.id, ownerName: x.name, sentAt: now, dueDate, updatedAt: now }))).onConflictDoNothing().returning({ owner: accessReviews.owner }) : [];
+    const old = new Map((await tx.select().from(accessReviews).where(inArray(accessReviews.owner, [...wanted])).for('update')).map((x) => [x.owner, x])), records = [...old.values()].map(asRecord);
+    const rows = o ? ownersToAsk(o, askedAlready(d, l.assessment.assessedAt, records, today(), c.tenant.settings.reviewMonths)).filter((x) => wanted.has(x.id)) : [], again = rows.flatMap((x) => old.get(x.id) ?? []);
+    await keepRounds(tx, again); if (again.length) await tx.delete(accessReviews).where(inArray(accessReviews.owner, again.map((x) => x.owner)));
+    const added = rows.length ? await tx.insert(accessReviews).values(rows.map((x) => ({ tenantId: c.tenant.id, owner: x.id, ownerName: x.name, sentAt: now, dueDate, remove: old.has(x.id) ? carryOver(d!, l!.assessment.assessedAt, asRecord(old.get(x.id)!)) : [], updatedAt: now }))).onConflictDoNothing().returning({ owner: accessReviews.owner }) : [];
     if (!added.length) throw new Refused('These owners already have a status, or own nothing now.');
     await audit(tx, entry(c, 'review.sent', `${added.length} owners`));
   });
 }
+/** Keeps the numbers, who was on the list and who to remove, as ids. The file and the comments never leave the browser. */
 export async function saveReviewAnswers(tenantId: string, owner: string, input: { remove: string[]; keep: number; unclear: number; unanswered: number }): Promise<Result> {
   return act(tenantId, 'analyst', async (tx, c) => {
-    const Count = z.number().int().min(0), v = z.object({ remove: z.array(z.string().max(100)).max(50_000), keep: Count, unclear: Count, unanswered: Count }).parse(input), r = await reviewOf(tx, c, owner), now = new Date();
-    const current = new Set(r.spaces.flatMap((s) => s.people.map((p) => `${s.id.slice(6)}/${p.id}`))), remove = [...new Set(v.remove)];
-    if (remove.some((k) => !current.has(k)) || remove.length + v.keep + v.unclear + v.unanswered !== current.size) throw new Refused('The access has changed since you opened the file. Reload the page and choose the file again.');
+    const Count = z.number().int().min(0), v = z.object({ remove: z.array(z.string().max(100)).max(50_000), keep: Count, unclear: Count, unanswered: Count }).parse(input), { r, d, at } = await reviewOf(tx, c, owner), now = new Date();
+    const listed = new Set(r.spaces.flatMap((s) => s.people.map((p) => `${s.id.slice(6)}/${p.id}`))), remove = [...new Set(v.remove)];
+    if (remove.some((k) => !listed.has(k)) || remove.length + v.keep + v.unclear + v.unanswered !== listed.size) throw new Refused('The access has changed since you opened the file. Reload the page and choose the file again.');
     if (remove.length + v.keep === 0) throw new Refused('There is no clear answer to save.');
     // A no from earlier in this round stays, also when the person is already gone from the list.
-    const [old] = await tx.select().from(accessReviews).where(eq(accessReviews.owner, r.owner.id)), set = { ownerName: r.owner.name, answeredAt: now, remove: [...remove, ...(old?.remove ?? []).filter((k) => !current.has(k))], keep: v.keep, unclear: v.unclear, unanswered: v.unanswered, updatedAt: now };
+    const old = await current(tx, r.owner.id), next = !!old && reviewStatus(d, at, asRecord(old), today(), c.tenant.settings.reviewMonths).state === 'again', earlier = !old ? [] : next ? carryOver(d, at, asRecord(old)) : old.remove;
+    // An answer to a list nobody marked as sent, long after the last one, is a round of its own.
+    if (next) await keepRounds(tx, [old!]);
+    const set = { ...(next && { sentAt: null, dueDate: null }), ownerName: r.owner.name, answeredAt: now, remove: [...remove, ...earlier.filter((k) => !listed.has(k))], listed: listed.size > MAX_LISTED ? null : [...listed], keep: v.keep, unclear: v.unclear, unanswered: v.unanswered, updatedAt: now };
     await tx.insert(accessReviews).values({ tenantId: c.tenant.id, owner: r.owner.id, ...set }).onConflictDoUpdate({ target: [accessReviews.tenantId, accessReviews.owner], set });
     await audit(tx, entry(c, 'review.answered', `${r.owner.name}: ${remove.length} to remove, ${v.keep} to keep`));
   });
 }
+/** Takes back the round. If it had no answer yet, the one before is the latest again. */
 export async function clearReview(tenantId: string, owner: string): Promise<Result> {
-  return act(tenantId, 'analyst', async (tx, c) => { const [r] = await tx.delete(accessReviews).where(eq(accessReviews.owner, z.string().max(100).parse(owner))).returning(); if (r) await audit(tx, entry(c, 'review.cleared', r.ownerName)); });
+  return act(tenantId, 'analyst', async (tx, c) => {
+    const id = z.string().max(100).parse(owner), old = await current(tx, id); if (!old) return;
+    await tx.delete(accessReviews).where(eq(accessReviews.owner, id));
+    const [before] = old.answeredAt ? [] : await tx.select().from(accessReviewRounds).where(eq(accessReviewRounds.owner, id)).orderBy(desc(accessReviewRounds.answeredAt)).limit(1);
+    if (before) { await tx.delete(accessReviewRounds).where(and(eq(accessReviewRounds.owner, id), eq(accessReviewRounds.answeredAt, before.answeredAt))); await tx.insert(accessReviews).values({ ...before, updatedAt: before.answeredAt }); }
+    await audit(tx, entry(c, 'review.cleared', old.ownerName));
+  });
+}
+/** How long an answer lasts. 0 means that reviews are not repeated. */
+export async function saveReviewRepeat(tenantId: string, months: number): Promise<Result> {
+  return act(tenantId, 'analyst', async (tx, c) => {
+    if (months !== 0 && !(REPEATS as readonly number[]).includes(months)) throw new Refused('Choose one of the times in the list.');
+    await patch(tx, c, (s) => ({ ...s, reviewMonths: months || undefined }), months ? `Access reviews every ${months} months` : 'Access reviews are not repeated');
+  });
 }
 
 /* ---------- Settings ---------- */
@@ -297,7 +325,7 @@ export async function deleteData(tenantId: string, scope: 'assessments' | 'tenan
     if (confirm !== c.tenant.name) throw new Refused('Type the tenant name exactly to confirm.');
     if (isDemo() && scope === 'tenant') throw new Refused('Demo tenants cannot be removed. Reset the demo instead.');
     if (await activeJob(tx)) throw new Refused('Wait until the running assessment is done.');
-    if (scope === 'assessments') { await tx.delete(assessments); await tx.delete(accessReviews); await tx.delete(changeLog); await tx.delete(notifications); await saveSettings(tx, c.tenant.id, { ...c.tenant.settings, asked: undefined }); await audit(tx, entry(c, 'data.assessments_deleted')); }
+    if (scope === 'assessments') { await tx.delete(assessments); await tx.delete(accessReviews); await tx.delete(accessReviewRounds); await tx.delete(changeLog); await tx.delete(notifications); await saveSettings(tx, c.tenant.id, { ...c.tenant.settings, asked: undefined }); await audit(tx, entry(c, 'data.assessments_deleted')); }
     else gone = true;
   });
   if (!gone) return r;

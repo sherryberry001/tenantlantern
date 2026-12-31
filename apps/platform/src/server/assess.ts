@@ -2,7 +2,7 @@ import 'server-only';
 import { accessChanges, compareResults, CONTROL_BY_ID, credentialsToTell, ENGINE_VERSION, isSettled, reviewStatus, runAssessment, summarise, type Datasets, whenDue } from '@lantern/core';
 import { and, eq, inArray, lt } from 'drizzle-orm';
 import { inTenant, type Db } from '@/db/client';
-import { accessReviews, assessments, remediation, remediationEvents, results, tenants } from '@/db/schema';
+import { accessReviewRounds, accessReviews, assessments, remediation, remediationEvents, results, tenants } from '@/db/schema';
 import { CHANGE_DAYS, datasetsOf, forgetChanges, latest, MAX_SAVED, notify, reviews, saveChanges, saveSettings, settingsOf } from './repo';
 
 export interface Scope { workspaceId: string; tenantId: string }
@@ -28,6 +28,7 @@ export async function storeAssessment(db: Db, scope: Scope, datasets: Datasets, 
     if (old.length) await tx.update(assessments).set({ datasets: null }).where(inArray(assessments.id, old));
     if (t.settings.retentionDays) await tx.delete(assessments).where(lt(assessments.assessedAt, new Date(now.getTime() - t.settings.retentionDays * 86_400_000)));
 
+    if (t.settings.retentionDays) await tx.delete(accessReviewRounds).where(lt(accessReviewRounds.answeredAt, new Date(now.getTime() - t.settings.retentionDays * 86_400_000)));
     if (t.settings.retentionDays) await tx.delete(accessReviews).where(lt(accessReviews.updatedAt, new Date(now.getTime() - t.settings.retentionDays * 86_400_000)));
 
     /* What changed is saved, since the evidence behind it is not. It has names, so it is never kept without a limit. */
