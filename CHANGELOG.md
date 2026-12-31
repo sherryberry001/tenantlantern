@@ -4,6 +4,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- Before you buy more, on the Licences page: say how many you need of a product, and see how many are free, can be taken back now, or can be taken back when a mailbox is saved. Then how many you have to buy
+- Licences that may not be needed: one piece of advice for each licence on accounts that are turned off, are not used or have a larger licence with the same content. Knows which licences hold a mailbox, files or a phone number
+- A script that takes back the licences where nothing is lost. It checks each account again when it runs, and leaves licences that come from a group
+- Take back licences is in Ready to do
+
+### Changed
+
+- The list Accounts to review on the Licences page is replaced by the new one, with one line for each licence
+
+### Fixed
+
+- Business Apps (free) was counted as a paid licence
+
 ## [0.52.0] - 2026-12-31
 
 ### Added

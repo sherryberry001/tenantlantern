@@ -20,7 +20,7 @@ export const SKU_NAMES: Record<string, string> = {
 };
 export const skuName = (part: string) => SKU_NAMES[part] ?? part;
 /** Free and trial-like products are left out of waste calculations. */
-export const isFreeSku = (s: Sku) => /FREE|VIRAL|TRIAL|_DEV$|FLOW_FREE|POWER_BI_STANDARD/i.test(s.skuPartNumber) || s.enabled >= 10_000;
+export const isFreeSku = (s: Sku) => /FREE|VIRAL|TRIAL|_DEV$|FLOW_FREE|POWER_BI_STANDARD|^SMB_APPS$/i.test(s.skuPartNumber) || s.enabled >= 10_000;
 
 export function overlappingLicences(users: DirectoryUser[], skus: Sku[]) {
   const part = new Map(skus.map((s) => [s.skuId, s.skuPartNumber]));

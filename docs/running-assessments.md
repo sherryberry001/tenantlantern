@@ -79,6 +79,18 @@ Earlier rounds are kept until you delete the assessments or the retention time p
 
 Send the message to the owner first. An archived team can be read but not changed, and can be opened again. A Microsoft 365 group without a team cannot be archived. A deleted team or group can be restored for 30 days. Lantern does not see if a team is already archived, and never deletes anything.
 
+## Reuse licences before you buy
+
+On the **Licences** page, say how many you need and of which product. Lantern counts the ones that are not assigned, then those that can be taken back now, and then those where something has to be saved first. The rest is what you have to buy.
+
+- **Free now**: the account is turned off, and the licence holds nothing in the account, or a larger one still holds it.
+- **Paid twice**: the account has a larger licence with the same content.
+- **Save first**: the account is turned off, and the licence holds a mailbox, files in OneDrive or a phone number.
+- **Ask first**: the account is on, but nobody has signed in for 90 days, or the limit you have set.
+- **Leave alone**: you have marked the account as used by a system, shared or an emergency account.
+
+The script takes the first two. A shared mailbox can need a licence if it is large, has an archive or is on hold, and Lantern does not read that. Taking a licence back does not lower the bill. Change the number in the subscription, often at the renewal.
+
 ## Renew secrets before something stops
 
 **Secrets** under Identity has one piece of advice for every secret and certificate in your app registrations. It compares the end date with the last sign-in of the app.

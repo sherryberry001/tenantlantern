@@ -26,6 +26,7 @@ export type { DnsLookup } from './graph/mail-dns';
 export * from './open-spaces';
 export * from './unused-teams';
 export * from './secrets';
+export * from './licence-plan';
 export * from './new-colleague';
 export * from './outside';
 export * from './ownership';

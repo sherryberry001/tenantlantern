@@ -1,6 +1,7 @@
 import { appReview } from './app-review';
 import { n } from './controls/helpers';
 import { emergencyAccess } from './emergency-access';
+import { licencePlan } from './licence-plan';
 import { mailReview } from './mail-domains';
 import { openSpaces } from './open-spaces';
 import { ownership } from './ownership';
@@ -41,6 +42,7 @@ export function readyJobs(d: Datasets, now: Date, settings: AssessmentSettings):
   const wrong = policyReview(d, now)?.rows.filter((p) => p.issues.some((i) => i.level !== 'low')) ?? []; if (wrong.length) add('policies', `Look at ${n(wrong.length, 'policy', 'policies')}`, `${wrong[0]!.name}: ${wrong[0]!.issues.find((i) => i.level !== 'low')!.text}.`, 'List', '/identity?view=access');
   const unused = unusedAccess(d, now, days)?.start; if (unused) add('unused', `Remove ${n(unused.accounts, 'account')} from teams`, 'Accounts that are turned off, and guests who do not sign in, still have their place.', 'Script', '/graph?view=unused');
   const tidy = unusedTeams(d, now, settings); if (tidy?.asks.length) add('tidy', `Ask ${n(tidy.asks.length, 'owner')} about teams that nobody uses`, `${n(tidy.rows.filter((r) => r.advice !== 'Leave alone').length, 'team or group has', 'teams and groups have')} been quiet for ${settings.inactiveSiteDays} days. The access is still there.`, 'Message', '/sharepoint?view=unused');
+  const spare = licencePlan(d, now, days); if (spare?.script) add('licences', `Take back ${n(spare.scripted, 'licence')}`, 'On accounts that are turned off, or paid for twice. No mail or files are lost.', 'Script', '/licences');
   if (keys?.script) add('expired', `Remove ${n(keys.scripted, 'secret')} that ${keys.scripted === 1 ? 'has' : 'have'} run out`, 'They do not work any more, and hide the ones that matter.', 'Script', '/identity?view=credentials');
   const own = ownership(d, now, days); if (own?.script) add('owners', `Give ${n(own.scripted, 'team or group', 'teams and groups')} one more owner`, 'Nobody, or only one person, can let people in or remove them.', 'Script', '/graph?view=owners');
   ask('phone', (p) => `Ask ${p} to move from text messages to the app`);

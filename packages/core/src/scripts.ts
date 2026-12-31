@@ -458,3 +458,35 @@ foreach ($row in $secrets) {
 }
 if ($failed) { Write-Warning "$failed failed." }`) };
 }
+
+/** Takes back licences that are not needed. The account is checked again when it runs, and `keep` is the larger licence that has to stay. */
+export function freeLicencesScript(spots: { user: string; sku: string; keep: string | null }[]): { script: string | null; scripted: number } {
+  const safe = spots.filter((s) => GUID.test(s.user) && GUID.test(s.sku) && (s.keep === null || GUID.test(s.keep))); if (!safe.length) return { script: null, scripted: 0 };
+  const permissions = ['LicenseAssignment.ReadWrite.All', 'User.Read.All'];
+  return { scripted: safe.length, script: scriptCode({ title: 'Take back licences that are not needed', kind: 'change', modules: ['Microsoft.Graph.Users', 'Microsoft.Graph.Users.Actions'], permissions, impact: 'The licences below are removed from accounts that are turned off, or that have a larger licence with the same content. Lantern left out licences that hold a mailbox, files or a phone number on their own.', rollback: 'Run Set-MgUserLicense with -AddLicenses and the IDs that the script prints.' }, `${param}${connect(permissions)}
+# Keep is the larger licence that the account must still have. Without it, the account must be turned off.
+$licences = @(
+${safe.map((s) => `    @{ User = '${s.user}'; Sku = '${s.sku}'; Keep = ${s.keep ? `'${s.keep}'` : '$null'} }`).join('\n')}
+)
+$failed = 0
+foreach ($row in $licences) {
+    try {
+        $user = Get-MgUser -UserId $row.User -Property Id, DisplayName, UserPrincipalName, AccountEnabled, LicenseAssignmentStates -ErrorAction Stop
+        $name = "$($user.DisplayName) ($($user.UserPrincipalName))"
+        $states = @($user.LicenseAssignmentStates)
+        $mine = @($states | Where-Object { $_.SkuId -eq $row.Sku })
+        if (-not $mine) { Write-Host "$name no longer has the licence $($row.Sku)"; continue }
+        if ($mine | Where-Object { $_.AssignedByGroup }) { Write-Warning "$name gets the licence $($row.Sku) from a group. Change the group instead."; continue }
+        if ($row.Keep -and $row.Keep -notin $states.SkuId) { Write-Warning "$name no longer has the larger licence, so nothing was removed."; continue }
+        if (-not $row.Keep -and $user.AccountEnabled -ne $false) { Write-Warning "$name is turned on again, so nothing was removed."; continue }
+        if (-not $PSCmdlet.ShouldProcess($name, "Remove licence $($row.Sku)")) { continue }
+        Set-MgUserLicense -UserId $row.User -AddLicenses @() -RemoveLicenses @($row.Sku) -Confirm:$false -ErrorAction Stop | Out-Null
+        Write-Host "Removed licence $($row.Sku) from $name, user $($row.User)"
+    } catch {
+        $failed++
+        Write-Warning "Licence $($row.Sku) was not removed from $($row.User): $($_.Exception.Message)"
+    }
+}
+if ($failed) { Write-Warning "$failed failed." }
+Write-Host 'You pay for the same number until you lower it in the subscription.'`) };
+}

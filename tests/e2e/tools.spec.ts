@@ -81,6 +81,14 @@ test('teams that nobody uses have a message and an archive script', async ({ pag
   expect(await save('Who to ask')).toContain('nobody seems to use any more'); expect(await save('Archive them')).toContain('Invoke-MgArchiveTeam');
   await open(page, `${KESTREL}/ask`); await expect(page.getByText(/Nobody uses: \d+/).first()).toBeVisible();
 });
+test('licences can be reused before more are bought', async ({ page }) => {
+  await open(page, `${KESTREL}/licences`); const box = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Before you buy more' }) });
+  await box.getByLabel('How many').fill('500'); await box.getByLabel('Product').selectOption({ label: 'Microsoft 365 E3' }); await box.getByRole('button', { name: 'Check' }).click();
+  await expect(box.getByRole('status')).toContainText(/Buy \d+, not 500\./); await expect(box.getByLabel('How many')).toHaveValue('500'); await expect(box.getByLabel('Product').locator('option:checked')).toHaveText('Microsoft 365 E3');
+  await page.getByLabel('Filter by advice').selectOption('Save first'); await expect(page.locator('tbody tr').filter({ hasText: 'Save the mailbox' }).first()).toBeVisible();
+  const [f] = await Promise.all([page.waitForEvent('download'), page.locator('section').filter({ has: page.getByRole('heading', { name: 'Take them back' }) }).getByRole('button', { name: 'Download' }).click()]); expect(readFileSync(await f.path(), 'utf8')).toContain('Set-MgUserLicense');
+  await open(page, `${KESTREL}/licences?need=abc&product=x`); await expect(page.getByText('Write a whole number from 1')).toBeVisible();
+});
 test('secrets that run out have advice, a message and a script', async ({ page }) => {
   await open(page, `${ALDER}/identity?view=credentials`); const rows = page.locator('tbody tr'), box = (title: string) => page.locator('section').filter({ has: page.getByRole('heading', { name: title }) }); await expect(rows.first()).toContainText('nothing replaces it'); await expect(page.getByRole('link', { name: /^Secrets/ })).toBeInViewport({ ratio: 0.95 }); await expect(rows.first()).toContainText('Renew');
   const save = async (title: string) => { const [f] = await Promise.all([page.waitForEvent('download'), box(title).getByRole('button', { name: 'Download' }).first().click()]); return readFileSync(await f.path(), 'utf8'); };
