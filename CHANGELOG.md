@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.48.0] - 2026-12-31
+
 ### Added
 
 - Access reviews that come back: choose every 3, 6 or 12 months, and an owner is due again when the last answer is that old. The next list marks people who were not on the last one and people the owner said no to. Coming up and the briefing say when it is time
