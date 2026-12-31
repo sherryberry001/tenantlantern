@@ -4,6 +4,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- When you stop working with a company: open a company under Intelligence graph, Outside, to see its accounts, admin roles, teams, apps, mail records and exceptions from sign-in policies, with the order to close them in
+- A script that turns off the accounts of one company and can turn them on again. Accounts with an admin role are left alone
+- A message to the company in English or Swedish, about files, passwords and your data
+
+### Changed
+
+- A company under Outside opens its own page instead of the list of guests
+
 ## [0.59.0] - 2026-12-31
 
 ### Added

@@ -3,6 +3,7 @@ import { Empty, Notice, PageHeader } from '@lantern/ui';
 import { Waypoints } from 'lucide-react';
 import { AccessView } from '@/components/access-view';
 import { ChangesView } from '@/components/changes-view';
+import { ExitView } from '@/components/exit-view';
 import { KeyPeopleView } from '@/components/key-people-view';
 import { OutsideView } from '@/components/outside-view';
 import { OwnersView } from '@/components/owners-view';
@@ -14,7 +15,7 @@ import { datasetsOf, history, lastAnswers, openChanges, reviewRounds, reviews as
 import { loadTenant, NoAssessment } from '@/server/view';
 
 export const metadata = { title: 'Intelligence graph' };
-export default async function Graph({ params, searchParams }: { params: Promise<{ tenantId: string }>; searchParams: Promise<{ risk?: string; view?: string; type?: string; q?: string; from?: string; show?: string; with?: string; all?: string }> }) {
+export default async function Graph({ params, searchParams }: { params: Promise<{ tenantId: string }>; searchParams: Promise<{ risk?: string; view?: string; type?: string; q?: string; from?: string; show?: string; with?: string; all?: string; company?: string }> }) {
   const v = await loadTenant(params), sp = await searchParams, { risk } = sp, g = v.graph, access = sp.view === 'access', changed = sp.view === 'changes', reviews = sp.view === 'reviews', unused = sp.view === 'unused', owners = sp.view === 'owners', outside = sp.view === 'outside', key = sp.view === 'key';
   if (!v.latest || !g || !v.datasets) return <NoAssessment c={v.c} jobId={v.jobId} />;
   const earlier = changed ? await v.c.run(async (tx) => { const [, p] = await history(tx, 2); return { before: p ? { at: p.assessedAt, datasets: sp.all ? null : await datasetsOf(tx, p.id) } : null, open: await openChanges(tx), unanswered: await unanswered(tx), log: sp.all ? await savedChanges(tx) : null }; }) : null;
@@ -28,8 +29,8 @@ export default async function Graph({ params, searchParams }: { params: Promise<
         <DataGaps a={v.latest.assessment} keys={['users', 'groups', 'applications', 'appSignIns', 'roleAssignments']} />
         <KeyPeopleView lang={v.lang} datasets={v.datasets} base={v.base} now={v.now} inactiveDays={v.settings.inactiveUserDays} />
       </> : outside ? <>
-        <DataGaps a={v.latest.assessment} keys={['users', 'groups', 'roleAssignments']} />
-        <OutsideView lang={v.lang} datasets={v.datasets} base={v.base} now={v.now} inactiveDays={v.settings.inactiveUserDays} />
+        <DataGaps a={v.latest.assessment} keys={sp.company ? ['users', 'groups', 'roleAssignments', 'servicePrincipals', 'applications', 'mailDomains'] : ['users', 'groups', 'roleAssignments']} />
+        {sp.company ? <ExitView company={sp.company} lang={v.lang} datasets={v.datasets} base={v.base} now={v.now} inactiveDays={v.settings.inactiveUserDays} /> : <OutsideView lang={v.lang} datasets={v.datasets} base={v.base} now={v.now} inactiveDays={v.settings.inactiveUserDays} />}
       </> : owners ? <>
         <DataGaps a={v.latest.assessment} keys={['users', 'groups']} />
         <OwnersView lang={v.lang} datasets={v.datasets} base={v.base} now={v.now} inactiveDays={v.settings.inactiveUserDays} />

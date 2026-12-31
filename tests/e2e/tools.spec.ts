@@ -292,7 +292,7 @@ test('the overview lists jobs that are ready, and each opens the right page', as
 test('outside companies shows where guests come from, who to ask, and opens the guests', async ({ page }) => {
   await open(page, `${ALDER}/findings/SP-003`); await page.getByRole('link', { name: 'Which companies' }).click(); await expect(page).toHaveURL(/view=outside/);
   const ask = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Who to ask' }) }).locator('ul > li').first(), [file] = await Promise.all([page.waitForEvent('download'), ask.getByRole('button', { name: 'Download' }).click()]); expect(readFileSync(await file.path(), 'utf8')).toContain('Please answer for each one: keep, remove');
-  await page.getByRole('link', { name: 'oakenlaw.example' }).click(); await expect(page).toHaveURL(/view=guests/); await expect(page.locator('tbody tr')).toHaveCount(5); await expect(page.locator('tbody tr').first()).toContainText('oakenlaw.example');
+  await page.getByRole('link', { name: 'oakenlaw.example' }).click(); await expect(page).toHaveURL(/company=oakenlaw/); await expect(page.locator('tbody tr')).toHaveCount(5); await expect(page.locator('tbody tr').first()).toContainText('oakenlaw.example');
 });
 test('admin roles come with advice, and a script for roles nobody can use', async ({ page }) => {
   await open(page, `${ALDER}/identity?view=privileged`); const box = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Who should keep the role' }) }); await expect(box).toContainText('cannot use the role');
@@ -395,4 +395,12 @@ test('a public team that lets people out of a policy is found', async ({ page })
   const first = page.getByRole('main').getByRole('listitem').filter({ hasText: 'anyone here can join it' }); await expect(first).toContainText('Block legacy authentication'); await expect(first).toContainText('Make the group private');
   await expect(page.getByRole('listitem', { name: 'MFA exceptions' })).toContainText('Security group'); await expect(page.getByRole('heading', { name: 'Who can change the rules' })).toBeVisible();
   await page.locator('tbody tr').first().getByRole('link').first().click(); await expect(page).toHaveURL(/view=access/);
+});
+
+test('ending the work with a company gives steps, a script and a message', async ({ page }) => {
+  await open(page, `${ALDER}/graph?view=outside`); await page.getByRole('link', { name: 'tidalfreight.example' }).click(); await expect(page.getByRole('heading', { name: 'When you stop working with tidalfreight.example' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Turn off \d+ accounts?$/ })).toBeVisible(); await expect(page.getByRole('link', { name: 'Tidal Freight Planner' })).toBeVisible();
+  const script = page.locator('section').filter({ has: page.getByRole('heading', { name: /^Script to turn off/ }) }), [file] = await Promise.all([page.waitForEvent('download'), script.getByRole('button', { name: 'Download' }).click()]); expect(file.suggestedFilename()).toBe('close-tidalfreight.example.ps1'); expect(readFileSync(await file.path(), 'utf8')).toContain('SupportsShouldProcess');
+  const letter = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Message to the company' }) }); await letter.locator('summary').click(); await expect(letter).toContainText('On [date] we close your access');
+  await open(page, `${ALDER}/graph?view=outside&company=nobody.example`); await expect(page.getByText('Nobody from that company was found')).toBeVisible();
 });

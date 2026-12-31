@@ -536,6 +536,39 @@ if ($failed) { Write-Warning "$failed failed." }`);
 ${parts.join('\n')}`);
 }
 
+/** Turns off accounts from another company, or turns them on again. Every account is checked when it runs: it has to come from outside and have no admin role. Only GUIDs reach the code. */
+export function closeOutsideScript(users: string[]): string | null {
+  const safe = [...new Set(users)].filter((u) => GUID.test(u)); if (!safe.length) return null;
+  const permissions = ['User.Read.All', 'User.EnableDisableAccount.All', 'User.RevokeSessions.All', 'RoleManagement.Read.Directory'], head = param.replace('param()', `param(
+    # Turns the accounts on again.
+    [switch] $Undo
+)`);
+  return scriptCode({ title: 'Turn off the accounts of a company you no longer work with', kind: 'change', modules: ['Microsoft.Graph.Users', 'Microsoft.Graph.Users.Actions', 'Microsoft.Graph.Identity.Governance'], permissions, impact: 'The accounts below cannot sign in any more. They stay in their teams, and nothing is deleted. Sessions can take a few minutes to end.', rollback: 'Run the script again with -Undo. It turns on every account in the list.' }, `${head}${connect(permissions)}
+# Delete the lines you do not want to change.
+$users = @(
+${safe.map((u) => `    '${u}'`).join('\n')}
+)
+$on = [bool]$Undo
+$failed = 0
+foreach ($id in $users) {
+    try {
+        $user = Get-MgUser -UserId $id -Property Id, DisplayName, UserPrincipalName, AccountEnabled
+        $name = "$($user.DisplayName) ($($user.UserPrincipalName))"
+        if ($user.UserPrincipalName -notlike '*#EXT#*') { Write-Warning "$name does not come from outside, so it was left alone."; continue }
+        if ($user.AccountEnabled -eq $on) { Write-Host "$name is already $(if ($on) { 'on' } else { 'off' })."; continue }
+        if (-not $on -and @(Get-MgRoleManagementDirectoryRoleAssignment -Filter "principalId eq '$id'" -All).Count) { Write-Warning "$name has an admin role, so it was left alone. Take away the role first."; continue }
+        if (-not $PSCmdlet.ShouldProcess($name, $(if ($on) { 'Turn on the account' } else { 'Turn off the account' }))) { continue }
+        Update-MgUser -UserId $id -AccountEnabled:$on -Confirm:$false
+        Write-Host "Turned $(if ($on) { 'on' } else { 'off' }) $name"
+        if (-not $on) { Revoke-MgUserSignInSession -UserId $id -Confirm:$false | Out-Null }
+    } catch {
+        $failed++
+        Write-Warning "Account $id was not finished: $($_.Exception.Message)"
+    }
+}
+if ($failed) { Write-Warning "$failed failed." }`);
+}
+
 /** Moves one policy a single step: from off to report-only, or from report-only to on. It stops when the policy is not what the assessment saw. */
 export function turnOnScript(a: { id: string; from: 'disabled' | 'enabledForReportingButNotEnforced'; /** It can stop an administrator. */ doors: boolean }): string | null {
   if (!GUID.test(a.id)) return null;

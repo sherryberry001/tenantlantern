@@ -92,6 +92,18 @@ Send the message to the owner first. An archived team can be read but not change
 
 Let the policy only report for a week, and read the sign-in log before you turn it on. The script moves the policy one step at a time, and `-Undo` puts it back. Mark accounts that a system uses under **Access**, so that Lantern knows that they cannot answer an MFA question.
 
+## When you stop working with a company
+
+Open **Intelligence graph**, then **Outside**, and choose a company. The page shows everything it still has here, and the order to close it in:
+
+1. Take away admin roles.
+2. Give teams that only they own an owner of your own.
+3. Turn off the accounts. The script does it, and `-Undo` turns them on again. It leaves accounts with an admin role alone.
+4. Decide about apps, mail records and exceptions from sign-in policies.
+5. Check what Lantern cannot see, such as shared links, passwords and other systems.
+
+The message to the company has a place for the date. A company with several domains has one page for each. An app that is found through its name may belong to someone else, so check it first.
+
 ## Ways around the sign-in policies
 
 A policy often leaves out a group, such as people who wait for a new phone. Whoever can change the members of that group decides who needs MFA. **Ways around** under Identity shows every group that your policies use.

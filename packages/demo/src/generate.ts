@@ -125,7 +125,7 @@ export function generateDatasets(p: DemoProfile, now: Date, step = HISTORY_STEPS
     const broad = has('APP-004') && !(past && i === 7) ? ({ 1: ['User.ReadWrite.All'], 2: ['Sites.Read.All', 'Mail.Read'], 6: ['Mail.ReadWrite'], 7: ['Sites.FullControl.All'] } as Record<number, string[]>)[i] ?? [] : [];
     servicePrincipals.push({ id: spId, appId, displayName, publisher: p.name, verifiedPublisher: false, microsoftFirstParty: false, accountEnabled: true, applicationPermissions: ['User.Read.All', ...broad], tenantWideScopes: ['User.Read'] });
   });
-  for (const [displayName, scope] of [['Quill Meeting Notes', 'Mail.Read'], ['SwiftSign', 'Files.ReadWrite.All'], ['Planline', 'Calendars.Read']] as const)
+  for (const [displayName, scope] of [['Quill Meeting Notes', 'Mail.Read'], ['SwiftSign', 'Files.ReadWrite.All'], ['Tidal Freight Planner', 'Calendars.Read']] as const)
     servicePrincipals.push({ id: r.uuid(), appId: r.uuid(), displayName, publisher: `${displayName} Ltd`, verifiedPublisher: displayName === 'SwiftSign', microsoftFirstParty: false, accountEnabled: true, applicationPermissions: [], tenantWideScopes: ['User.Read', ...(scope.startsWith('Cal') || has('APP-007') ? [scope] : [])] });
   // Days since the last sign-in by the app itself and for a user. No random numbers, so nothing else moves.
   const seen: [number | null, number | null][] = [[0, null], [1, null], [410, null], [2, 4], [0, null], [1, null], [null, null], [null, 3], [null, 5], [null, 260], [null, 1]];

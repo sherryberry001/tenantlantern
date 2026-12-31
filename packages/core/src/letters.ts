@@ -118,6 +118,14 @@ export function handoverLetter(lang: Lang, name: string, x: { teams: string[]; a
       ...part('APPS THAT ONLY YOU OWN', x.apps.map((a) => `${a.name}, stops on ${day(a.ends, lang, true)} if nobody renews it`), ['What is it used for', 'Where does it run', who]), ...part('TEAMS AND GROUPS THAT ONLY YOU OWN', x.teams, [who]), ...part('ROLES THAT ONLY YOU HAVE', x.roles, ['What do you use it for', who]), 'Never write passwords or secrets in the answer.']), ''].join('\n');
 }
 
+/** To a company that you stop working with. The day is filled in by hand. */
+export function exitLetter(lang: Lang, people: string[], apps: string[]): string {
+  const sv = lang === 'sv', part = (title: string, xs: string[]) => (xs.length ? [title, '', ...xs.map((x) => `- ${x}`), ''] : []);
+  return [...greet(lang, ''), ...(sv
+    ? ['Vårt samarbete tar slut. Den [datum] stänger vi er åtkomst till vårt Microsoft 365.', '', ...part('De här kontona stängs:', people), ...part('De här apparna går vi igenom, och stänger de vi inte behöver:', apps), 'Innan dess ber vi er att:', '', '- lämna över filer och dokumentation som är våra', '- säga till om något hos oss slutar fungera när kontona stängs', '- berätta vilka lösenord, nycklar och certifikat ni har till våra system, utan att skicka själva lösenorden', '- ta bort våra uppgifter hos er enligt avtalet, och bekräfta när det är gjort']
+    : ['Our work together is ending. On [date] we close your access to our Microsoft 365.', '', ...part('These accounts will be closed:', people), ...part('We will go through these apps, and close the ones we do not need:', apps), 'Before then, please:', '', '- hand over files and documentation that belong to us', '- tell us if something here stops working when the accounts are closed', '- tell us which passwords, keys and certificates you have for our systems, without sending the passwords', '- delete our data on your side as the contract says, and confirm when it is done']), ''].join('\n');
+}
+
 export interface SecretLine { app: string; type: 'Secret' | 'Certificate'; ends: string; /** Nothing replaces it, it has run out, or there is a newer one. */ state: 'renew' | 'check' | 'switch' }
 /** To the owner of apps where a secret or certificate runs out. */
 export function secretsLetter(lang: Lang, name: string, rows: SecretLine[]): string {
