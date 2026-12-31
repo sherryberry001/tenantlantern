@@ -55,7 +55,7 @@ function Trend({ points }: Extract<Block, { type: 'trend' }>) {
 /** Effort is also low, medium or high, but it is not a severity. */
 const MARKED = new Set(['Severity', 'Status', 'Result']);
 function widths(cols: string[], rows: string[][]) {
-  const w = cols.map((c, i) => { const seen = rows.slice(0, 80).map((r) => (LABEL[r[i]!] ?? r[i]!).length), long = Math.max(0, ...seen); if (rows.length && !long) return 42; /* An empty column is there to be written in. */ return Math.min(long > 90 ? 70 : 42, Math.max(c.length + 4, long + (MARKED.has(c) ? 7 : 4), 6)); });
+  const w = cols.map((c, i) => { const seen = rows.slice(0, 80).map((r) => (LABEL[r[i]!] ?? r[i]!).length), long = Math.max(0, ...seen); if (rows.length && !long) return 42; /* An empty column is there to be written in. */ if (long === 10 && rows.every((r) => /^\d{4}-\d\d-\d\d$/.test(r[i]!))) return 19; /* A date never wraps, so it needs its room. */ return Math.min(long > 90 ? 70 : 42, Math.max(c.length + 4, long + (MARKED.has(c) ? 7 : 4), 6)); });
   const sum = w.reduce((a, b) => a + b, 0);
   return w.map((x) => `${(x / sum) * 100}%`);
 }

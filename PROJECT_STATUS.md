@@ -9,6 +9,7 @@ Last updated 29 December 2026. Version 0.46.0. Released as a public preview.
 - Access view: what a person, guest, team, role or application reaches. Permissions on folders, files and SharePoint groups are not read
 - Changes view: access and settings that changed between the two latest assessments. Older evidence is deleted, so earlier pairs cannot be compared
 - Saved changes start with the first assessment after 0.43. An answer is what a person says, and Lantern does not check it. Only high priority is asked about
+- The change report knows from 0.47 which assessments were compared. For older ones it says that changes can be missing
 - Shared admin accounts are guessed from the name, in English and Swedish. Lantern cannot see how many people use an account
 - How to put a change back is for high priority and changes saved from 0.45. The scripts are tested with stand-in cmdlets, never against a tenant. Lantern cannot tell whether an edited policy has been set back
 - Messages about changes go to the accounts in the audit log, for high priority and changes saved from 0.44. Lantern does not send them. In Swedish, the values of a setting or a policy are left out

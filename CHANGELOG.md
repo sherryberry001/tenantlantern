@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- Change report: what changed in the last 30 days, 90 days or year, who did it, what was said about it and what nobody has answered for. As a page, PDF, Word, CSV and JSON. Changes that were marked as put right but are still there come first
+
 ## [0.46.0] - 2026-12-31
 
 ### Added

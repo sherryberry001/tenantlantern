@@ -79,4 +79,6 @@ Under **Ask the person who did it** there is a message for each person that the 
 
 **How to put it back** has the steps, what to think of first and often a script. Read the script and run it with `-WhatIf` first, since Lantern never runs it. There is no script for policies that were deleted or edited, for certificates or for DNS, because those are safer by hand. When the latest assessment no longer has the change, it says **Already put back**. If someone chose **Put right** and the change is still there, it says **Still in place**. Changes saved before 0.45 have no steps.
 
+**Change report** puts it together for a manager or an auditor: the changes in the last 30 days, 90 days or year, who did them, the answers and what nobody has answered for. It is also under **Reports**, as PDF, Word, CSV and JSON.
+
 **All saved changes** lists what every assessment has found, with who did it and who answered. Choose **CSV** to give it to an auditor. Changes are kept for a year, or for the retention time you have set. A change that was made and undone between two assessments is never seen.

@@ -1,4 +1,5 @@
 import { briefing, type BriefingItem, type BriefingPoint, isSettled } from './briefing';
+import { changeReport, type ChangeReportInput } from './change-report';
 import { CONTROL_BY_ID } from './controls';
 import { DATASETS } from './datasets';
 import type { LicenceAnalysis } from './licensing';
@@ -11,6 +12,7 @@ import { CATEGORY_LABELS } from './types';
 export const REPORT_KINDS = {
   executive: { title: 'Executive security report', description: 'Score, main risks and priorities on a few pages.' },
   monthly: { title: 'Monthly report for management', description: 'What got better, what is left, who does what and what needs a decision. Short and without technical terms where possible.' },
+  changes: { title: 'Change report', description: 'What changed in access, settings and email domains, who did it and what was said about it. For a manager or an auditor.' },
   technical: { title: 'Technical assessment report', description: 'Every control with result, evidence and affected objects.' },
   copilot: { title: 'Copilot readiness report', description: 'Readiness by area and a prioritised improvement plan.' },
   sharepoint: { title: 'SharePoint governance report', description: 'Sharing, ownership and oversharing findings.' },
@@ -42,6 +44,7 @@ export interface ReportInput {
   tenant: string; demo: boolean; assessedAt: string; generatedAt: string; currency: string;
   results: ControlResult[]; chains: RiskChain[]; datasetStatus: Partial<Record<DatasetKey, DatasetStatus>>;
   licences: LicenceAnalysis | null; remediation: (RemediationRow & { acceptedUntil?: string | null })[];
+  /** Only the change report uses it. */ changes?: ChangeReportInput | null;
   /** Needs the raw evidence, which is only kept for the latest assessments. */ handbook?: { summary: string[]; blocks: Block[] } | null;
   /** About a month earlier, or the closest there is. Only the monthly report uses it. */ before?: BriefingPoint | null;
   /** Stored assessments up to and including this one, oldest first. */
@@ -150,11 +153,12 @@ export function buildReport(kind: ReportKind, d: ReportInput): ReportDocument {
     b.push({ type: 'facts', items: [['Open findings', String(open.length)], ['In progress', count('in_progress')], ['Resolved', count('resolved')], ['Risk accepted', count('risk_accepted')]] },
       { type: 'heading', text: 'Work items' }, { type: 'table', columns: ['Control', 'Title', 'Result', 'Work status', 'Owner', 'Due'], rows: d.results.filter((r) => work.has(r.controlId) || r.status === 'FAIL' || r.status === 'WARNING').map((r) => { const w = work.get(r.controlId); return [r.controlId, t(r.controlId), r.status, (w?.status ?? 'open').replace('_', ' '), w?.assignee ?? '', w?.dueDate ?? '']; }) });
   }
+  if (kind === 'changes' && d.changes) { const c = changeReport(d.changes); summary = c.summary; limits = c.limits; b.push(...c.blocks); }
   if (kind === 'handbook') { summary = d.handbook?.summary ?? []; b.push(...(d.handbook?.blocks ?? [{ type: 'text' as const, text: 'The data behind this assessment is no longer stored. Run a new assessment to get the handbook.' }])); }
   const gaps = Object.entries(d.datasetStatus).filter(([, v]) => v !== 'ok').map(([k, v]) => `${DATASETS[k as DatasetKey].label}: ${v!.replace('_', ' ')}.`);
   return {
     kind, title: REPORT_KINDS[kind].title, tenant: d.tenant, demo: d.demo, assessedAt: d.assessedAt, generatedAt: d.generatedAt, headline, summary, blocks: b,
-    methodology: kind === 'handbook' ? [`${PRODUCT.name} ${PRODUCT.version}.`, 'Everything comes from the settings and lists that Lantern read from Microsoft 365 and public DNS. How accounts are used is what someone has said in Lantern.'] : [`${PRODUCT.name} ${PRODUCT.version}, engine ${ENGINE_VERSION}.`, 'Score is earned weight divided by assessed weight. Weights: critical 10, high 6, medium 3, low 1. PASS earns full weight, WARNING half and FAIL none.', 'Controls that could not be assessed lower coverage. They are never counted as passed.'],
+    methodology: kind === 'changes' ? [`${PRODUCT.name} ${PRODUCT.version}.`, 'Each assessment is compared with the one before. The priority follows fixed rules for what the change can lead to, and says nothing about whether someone meant it.', 'Answers come from people in Lantern. Each one is also in the audit log there.'] : kind === 'handbook' ? [`${PRODUCT.name} ${PRODUCT.version}.`, 'Everything comes from the settings and lists that Lantern read from Microsoft 365 and public DNS. How accounts are used is what someone has said in Lantern.'] : [`${PRODUCT.name} ${PRODUCT.version}, engine ${ENGINE_VERSION}.`, 'Score is earned weight divided by assessed weight. Weights: critical 10, high 6, medium 3, low 1. PASS earns full weight, WARNING half and FAIL none.', 'Controls that could not be assessed lower coverage. They are never counted as passed.'],
     limitations: [...(d.demo ? ['This report contains synthetic demo data about a fictional organisation.'] : []), ...limits, ...gaps, 'The assessment is a snapshot of configuration and activity at the time shown.', PRODUCT.disclaimer],
   };
 }

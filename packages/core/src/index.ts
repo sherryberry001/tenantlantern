@@ -47,6 +47,7 @@ export * from './scripts';
 export * from './undo';
 export * from './asked';
 export * from './assistant';
+export * from './change-report';
 export * from './reports';
 export * from './handbook';
 export * from './docx';

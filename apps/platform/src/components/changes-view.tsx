@@ -42,7 +42,7 @@ export function ChangesView({ before, after, base, tenantId, canEdit, open, unan
   return <div className="space-y-4">
     <ToCheck tenantId={tenantId} open={open} datasets={after.datasets} canEdit={canEdit} />
     <AskThem tenantId={tenantId} rows={unanswered} datasets={after.datasets} lang={lang} canEdit={canEdit} />
-    <nav aria-label="Which changes" className="flex flex-wrap gap-1"><Link href={url} aria-current={log ? undefined : 'true'} className={buttonClass(log ? 'ghost' : 'secondary')}>Since the assessment before</Link><Link href={`${url}&all=1`} aria-current={log ? 'true' : undefined} className={buttonClass(log ? 'secondary' : 'ghost')}>All saved changes</Link></nav>
+    <nav aria-label="Which changes" className="flex flex-wrap gap-1"><Link href={url} aria-current={log ? undefined : 'true'} className={buttonClass(log ? 'ghost' : 'secondary')}>Since the assessment before</Link><Link href={`${url}&all=1`} aria-current={log ? 'true' : undefined} className={buttonClass(log ? 'secondary' : 'ghost')}>All saved changes</Link><Link href={`${base}/reports/changes`} className={buttonClass('ghost')}>Change report</Link></nav>
     {log ? <Saved log={log} /> : <Latest before={before} after={after} base={base} />}
   </div>;
 }

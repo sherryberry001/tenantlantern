@@ -4,7 +4,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import { type Connection, inTenant } from '@/db/client';
 import { changeLog, tenants } from '@/db/schema';
 import { storeAssessment } from '@/server/assess';
-import { openChanges, savedChanges, settledChanges } from '@/server/repo';
+import { comparisons, openChanges, savedChanges, settledChanges } from '@/server/repo';
 import { data, NOW, open, workspace } from './helpers';
 
 let c: Connection; beforeAll(async () => { c = await open(); }); afterAll(() => c.close());
@@ -18,6 +18,12 @@ it('saves each change once, and keeps it when the evidence is gone', async () =>
   await storeAssessment(c.db, scope, off(d), day(1), 'scheduled');
   for (const n of [2, 3, 4]) await storeAssessment(c.db, scope, off(d), day(n), 'scheduled');
   const rows = await read(scope, savedChanges); expect(rows).toHaveLength(1); expect(rows[0]).toMatchObject({ what: 'Policy no longer enforced', priority: 'high', seenAt: day(1), since: NOW, answer: null, logRead: true, undo: { kind: 'policyOff', policy: d.caPolicies.data!.find((p) => p.state === 'enabled')!.id } });
+});
+it('remembers what was compared, so that a report never calls a blind spot "no changes"', async () => {
+  const w = await workspace(c, 1), scope = w.scope(0), d = data(), dark = structuredClone(d); Object.assign(dark.groups, { status: 'forbidden', data: null });
+  await storeAssessment(c.db, scope, d, NOW, 'manual'); await storeAssessment(c.db, scope, d, day(1), 'manual'); await storeAssessment(c.db, scope, dark, day(2), 'manual');
+  const rows = await read(scope, (tx) => comparisons(tx, day(0))); expect(rows.map((r) => [r.previous, r.gaps?.length ?? null])).toEqual([[null, null], [NOW.toISOString(), 0], [day(1).toISOString(), 1]]);
+  const late = await read(scope, (tx) => comparisons(tx, day(2))); expect(late).toHaveLength(1); expect(late[0]!.previous).toBe(day(1).toISOString());
 });
 it('asks until there is a final answer', async () => {
   const w = await workspace(c, 1), scope = w.scope(0), d = data(), set = (answer: 'look' | 'expected' | 'settled') => read(scope, (tx) => tx.update(changeLog).set({ answer, answeredBy: 'x', answeredAt: NOW }));

@@ -70,7 +70,7 @@ describe('licences', () => {
 });
 
 describe('reports', () => {
-  const input = { handbook: handbook(d, now, 90), tenant: p.name, demo: true, assessedAt: now.toISOString(), generatedAt: now.toISOString(), currency: 'USD', results, chains, datasetStatus: { users: 'partial' as const }, licences: analyseLicences(d.users.data!, d.skus.data!, p.prices, now, 90), remediation: [], history: [{ date: '2026-11-01T00:00:00.000Z', security: 20, copilot: null, coverage: 90 }, { date: '2026-12-01T00:00:00.000Z', security: 30, copilot: 25, coverage: 100 }] };
+  const input = { changes: { days: 90, end: now.toISOString(), cut: false, assessments: [{ at: now.toISOString(), previous: '2026-12-01T00:00:00.000Z', gaps: [] }], changes: [{ seenAt: now.toISOString(), priority: 'high' as const, what: 'Role given', who: 'A', detail: 'B', byName: null, byAt: null, logRead: true, answer: null, answeredBy: null, answeredAt: null, note: '', still: null }] }, handbook: handbook(d, now, 90), tenant: p.name, demo: true, assessedAt: now.toISOString(), generatedAt: now.toISOString(), currency: 'USD', results, chains, datasetStatus: { users: 'partial' as const }, licences: analyseLicences(d.users.data!, d.skus.data!, p.prices, now, 90), remediation: [], history: [{ date: '2026-11-01T00:00:00.000Z', security: 20, copilot: null, coverage: 90 }, { date: '2026-12-01T00:00:00.000Z', security: 30, copilot: 25, coverage: 100 }] };
   it.each(Object.keys(REPORT_KINDS) as ReportKind[])('%s is complete and labelled', (k) => {
     const r = buildReport(k, input);
     expect(r.blocks.length).toBeGreaterThan(1); expect(r.limitations.join(' ')).toMatch(/synthetic demo data/); expect(r.limitations.join(' ')).toMatch(/partial/);

@@ -1,12 +1,12 @@
 import 'server-only';
 import type { AccessChanges, ControlResult, Datasets, ReviewRecord } from '@lantern/core';
 import { DEFAULT_SETTINGS } from '@lantern/core';
-import { and, asc, count, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import type { Tx } from '@/db/client';
 import { accessReviews, assessments, auditLog, changeLog, jobs, notifications, remediation, remediationEvents, results, schedules, tenants, type TenantSettings } from '@/db/schema';
 
 /* Every function takes a transaction from requireTenant().run or inTenant, so row level security applies. */
-export type AssessmentMeta = Omit<typeof assessments.$inferSelect, 'datasets'>;
+export type AssessmentMeta = Omit<typeof assessments.$inferSelect, 'datasets' | 'changeGaps'>;
 const meta = { id: assessments.id, tenantId: assessments.tenantId, trigger: assessments.trigger, engineVersion: assessments.engineVersion, scores: assessments.scores, datasetStatus: assessments.datasetStatus, assessedAt: assessments.assessedAt };
 
 export const settingsOf = (s: TenantSettings) => ({ ...DEFAULT_SETTINGS, ...s.assessment });
@@ -44,6 +44,13 @@ export async function saveChanges(tx: Tx, tenantId: string, since: Date, seenAt:
   for (let i = 0; i < rows.length; i += 500) await tx.insert(changeLog).values(rows.slice(i, i + 500));
 }
 export const savedChanges = (tx: Tx, limit = 5000) => tx.select().from(changeLog).orderBy(...newestFirst).limit(limit);
+export const changesSince = (tx: Tx, from: Date, limit: number) => tx.select().from(changeLog).where(gte(changeLog.seenAt, from)).orderBy(...newestFirst).limit(limit);
+/** The assessments from a date on, oldest first, with what could not be compared in each. */
+export async function comparisons(tx: Tx, from: Date): Promise<{ at: string; previous: string | null; gaps: string[] | null }[]> {
+  const cols = { at: assessments.assessedAt, gaps: assessments.changeGaps }, [before] = await tx.select(cols).from(assessments).where(lt(assessments.assessedAt, from)).orderBy(desc(assessments.assessedAt)).limit(1);
+  const rows = await tx.select(cols).from(assessments).where(gte(assessments.assessedAt, from)).orderBy(asc(assessments.assessedAt));
+  return rows.map((r, i) => ({ at: r.at.toISOString(), previous: (rows[i - 1] ?? before)?.at.toISOString() ?? null, gaps: r.gaps }));
+}
 export const forgetChanges = (tx: Tx, before: Date) => tx.delete(changeLog).where(lt(changeLog.seenAt, before));
 /** Changes with high priority that nobody has settled. */
 export async function openChanges(tx: Tx, limit = 10): Promise<OpenChanges> {

@@ -3,7 +3,7 @@ import { accessChanges, compareResults, CONTROL_BY_ID, credentialsToTell, ENGINE
 import { and, eq, inArray, lt } from 'drizzle-orm';
 import { inTenant, type Db } from '@/db/client';
 import { accessReviews, assessments, remediation, remediationEvents, results, tenants } from '@/db/schema';
-import { CHANGE_DAYS, datasetsOf, forgetChanges, latest, notify, reviews, saveChanges, saveSettings, settingsOf } from './repo';
+import { CHANGE_DAYS, datasetsOf, forgetChanges, latest, MAX_SAVED, notify, reviews, saveChanges, saveSettings, settingsOf } from './repo';
 
 export interface Scope { workspaceId: string; tenantId: string }
 
@@ -33,7 +33,10 @@ export async function storeAssessment(db: Db, scope: Scope, datasets: Datasets, 
     /* What changed is saved, since the evidence behind it is not. It has names, so it is never kept without a limit. */
     await forgetChanges(tx, new Date(now.getTime() - (t.settings.retentionDays ?? CHANGE_DAYS) * 86_400_000));
     const evidence = prev && (await datasetsOf(tx, prev.assessment.id)), changed = evidence && accessChanges(evidence, datasets);
-    if (changed) await saveChanges(tx, tenantId, prev.assessment.assessedAt, now, changed);
+    if (changed) {
+      await saveChanges(tx, tenantId, prev.assessment.assessedAt, now, changed);
+      await tx.update(assessments).set({ changeGaps: [...changed.gaps, ...(changed.changes.length > MAX_SAVED ? [`Only the ${MAX_SAVED.toLocaleString('en-US')} most important changes were saved.`] : [])] }).where(eq(assessments.id, a!.id));
+    }
 
     /* Who was asked follows the same limit. Read again under a lock, since someone can be saving a setting. */
     if (t.settings.retentionDays && t.settings.asked) {
