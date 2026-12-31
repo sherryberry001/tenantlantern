@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.55.0] - 2026-12-31
+
 ### Added
 
 - Before you turn it on, under Policies in Identity: for every Conditional Access policy that is off or only reports, who would be stopped, who has to do something first, and what another policy already does
