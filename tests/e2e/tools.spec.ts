@@ -75,6 +75,12 @@ test('an access review gives each owner a list to answer', async ({ page }) => {
   expect((await page.request.get(`/api${KESTREL}/access-review?owner=user:nobody`)).status()).toBe(404);
   await open(page, `${KESTREL}/audit`); await expect(page.locator('tbody').getByText('review.exported').first()).toBeVisible();
 });
+test('someone who left one account open is found, with what to remove', async ({ page }) => {
+  await open(page, `${ALDER}/identity?view=several`); const first = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Look at these first' }) });
+  await expect(first).toContainText('The ordinary account is turned off.'); await first.getByRole('link', { name: 'What to remove' }).click(); await expect(page.getByText('What to hand over and remove')).toBeVisible();
+  await open(page, `${KESTREL}/identity?view=several`); await page.getByLabel('Filter by advice').selectOption('Two ways in'); await page.locator('tbody tr').first().getByRole('link').click(); await page.getByRole('link', { name: 'If they leave' }).click();
+  await expect(page.getByRole('heading', { name: 'Close their other accounts too' })).toBeVisible();
+});
 test('a finished review comes back, and keeps the earlier answers', async ({ page }) => {
   const list = () => open(page, `${ALDER}/graph?view=reviews`), due = page.locator('tbody tr').filter({ hasText: 'Due again' }), panel = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Earlier rounds' }) });
   await list(); const name = (await due.getByRole('link').textContent())!; await due.getByRole('link').click();

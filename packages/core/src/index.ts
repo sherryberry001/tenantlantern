@@ -31,6 +31,7 @@ export * from './questions';
 export * from './ready-jobs';
 export * from './role-review';
 export * from './shared-admins';
+export * from './same-person';
 export * from './sign-in-methods';
 export * from './sign-in-test';
 export * from './takeover';

@@ -1,3 +1,4 @@
+import { otherAccounts } from './same-person';
 import { accessOf, type AccessRow } from './access';
 import { skuName } from './controls/operations';
 import type { DatasetKey, DatasetMap, Datasets } from './types';
@@ -22,6 +23,8 @@ export function leaverPlan(d: Datasets, id: string): LeaverPlan | null {
   if (alone.length) step('Choose a new owner', 'Nobody else who can sign in owns these.', alone.map(item), true);
   if (u.accountEnabled) step(u.onPremisesSyncEnabled ? 'Turn off the account in your local Active Directory' : 'Turn off the account and end its sessions', u.onPremisesSyncEnabled ? 'The account is synced, so a change made only in the cloud can be overwritten. End its sessions in Entra ID as well.' : 'Existing sessions can stay open for a while after the account is turned off.', [], true);
   if (roles.length) step('Remove roles', 'A role stays on the account until someone removes it.', roles.map((r) => ({ name: r.name, start: r.start, detail: r.how })), true);
+  const also = otherAccounts(d, raw);
+  if (also.length) step('Close their other accounts too', 'These have the same name or address, and still work. Check that it is the same person.', also.map((a) => ({ name: a.email, start: a.start })), true);
   const named = (read(d, 'caPolicies') ?? []).filter((p) => p.includeUsers.includes(raw) || p.excludeUsers.includes(raw));
   if (named.length) step('Clean up Conditional Access', 'These policies name the account.', named.map((p) => ({ name: p.displayName, start: null, detail: p.excludeUsers.includes(raw) ? 'Excluded from the policy' : 'Included in the policy' })));
   if (nearly.length) step('Consider a second owner', 'Only one owner who can sign in remains after this person.', nearly.map(item));

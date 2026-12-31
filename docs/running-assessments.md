@@ -73,6 +73,12 @@ Earlier rounds are kept until you delete the assessments or the retention time p
 
 **Assessment history** shows what changed between any two assessments. Raw evidence is kept for the latest two. Results are kept until you delete them or set a retention time.
 
+## Find people with several accounts
+
+**Several accounts** on the Identity page lists people who seem to have more than one account: an ordinary one, one for administration, or a guest account. The most important case comes first: the ordinary account is turned off, and another one still works.
+
+It is a guess. Lantern compares names, whatever the order of first and last name, and the first part of the address. Words such as "admin" and "external", and the name of your organisation, are left out. Two people with the same name are shown as one, and a person whose accounts have different names is missed. Ask before you close anything. Accounts that someone has marked, for example as shared or for emergencies, are not compared.
+
 ## Find shared admin accounts
 
 **Privileged** on the Identity page has the list **Who is behind the account?** when an administrator has a name like "IT Admin" or "support", or is marked as shared. It shows what the audit log says the account was used for, and the smallest role for each kind of work. The log only has the changes that Lantern looks for, so ask before you take a role away.

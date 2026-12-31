@@ -11,6 +11,8 @@ export interface DemoProfile {
   groups: string[];
   /** Weaknesses that exist in the starting state. */
   problems: string[];
+  /** One of the administrators has an account of their own for it. */
+  adminAccount?: true;
   /** One of the administrators is an account that nobody's name is on. */
   sharedAdmin?: true;
   /** Fixes already made, by history step (1 is oldest). */
@@ -44,7 +46,7 @@ export const PROFILES: DemoProfile[] = [
     gaps: { riskyUsers: { status: 'unlicensed', detail: 'Entra ID P2 is not available' }, siteSharing: { status: 'not_collected', detail: 'The sharing links tier is off' }, alerts: { status: 'not_collected', detail: 'The risk signals tier is off' } },
   },
   {
-    id: 'e5f2a7b6-18c9-4d3a-b2f4-6c8d0e1f3a03', name: 'Kestrel Engineering', domain: 'kestreleng.example', industry: 'Industrial engineering', seed: 1553,
+    id: 'e5f2a7b6-18c9-4d3a-b2f4-6c8d0e1f3a03', name: 'Kestrel Engineering', domain: 'kestreleng.example', industry: 'Industrial engineering', seed: 1553, adminAccount: true,
     members: 212, guests: 58,
     groups: ['Project Osprey', 'Project Merlin', 'CAD Library', 'Quality', 'Bid Team', 'Supplier Portal', 'Site Safety', 'Field Service', 'Management', 'R&D Turbines', 'Works Council', 'IT', 'Export Control', 'Finance', 'Graduate Programme', 'Tooling', 'Customer Documentation'],
     problems: ['ID-001', 'ID-002', 'ID-003', 'ID-004', 'ID-006', 'ID-007', 'ID-008', 'PA-001', 'PA-002', 'PA-003', 'PA-004', 'PA-005', 'PA-006', 'PA-007', 'CA-001', 'CA-002', 'CA-003', 'CA-005', 'CA-007', 'APP-001', 'APP-002', 'APP-004', 'APP-005', 'APP-006', 'APP-007', 'SP-001', 'SP-002', 'SP-003', 'SP-004', 'SP-005', 'SP-006', 'SP-007', 'SP-008', 'SP-009', 'SP-010', 'SP-011', 'DG-001', 'DG-002', 'LI-001', 'LI-002', 'LI-003', 'MO-001', 'EM-001', 'EM-002', 'EM-003'],

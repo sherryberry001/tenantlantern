@@ -7,7 +7,7 @@ const read = <K extends DatasetKey>(d: Datasets, k: K) => (['ok', 'partial'].inc
 const WORDS = ['administrators', 'administrator', 'administratör', 'admins', 'admin', 'adm', 'it', 'support', 'help', 'service', 'desk', 'global', 'root', 'super', 'system', 'sys', 'tech', 'teknik', 'drift', 'office', 'microsoft', 'cloud', 'azure', 'tenant', 'user', 'account', 'konto', 'shared', 'delad', 'gemensam', 'team', 'department', 'avdelning', 'info', 'kontakt', 'contact', 'reception', 'security', 'operations', 'ops', 'infra', 'network', 'server', 'msp', 'partner', 'external', 'extern', 'consultant', 'konsult', 'intune', 'exchange', 'sharepoint', 'master', 'local'];
 const GENERIC = new RegExp(`^(?:${WORDS.join('|')})+$`);
 const letters = (s: string) => s.toLowerCase().normalize('NFC').replace(/[mo]365/g, '').replace(/[^\p{L}]/gu, '');
-const orgWords = (o: Organisation | null) => [...new Set([o?.displayName ?? '', ...(o?.domains ?? []).map((x) => x.split('.')[0]!)].flatMap((x) => x.split(/[^\p{L}]+/u)).map(letters).filter((w) => w.length > 2 && !GENERIC.test(w)))].sort((a, b) => b.length - a.length);
+export const orgWords = (o: Organisation | null) => [...new Set([o?.displayName ?? '', ...(o?.domains ?? []).map((x) => x.split('.')[0]!)].flatMap((x) => x.split(/[^\p{L}]+/u)).map(letters).filter((w) => w.length > 2 && !GENERIC.test(w)))].sort((a, b) => b.length - a.length);
 /** True when neither the name nor the sign-in name says who it is, such as "IT Admin". The name of the organisation does not count. */
 export function namesNobody(u: Pick<DirectoryUser, 'displayName' | 'userPrincipalName'>, org: Organisation | null): boolean {
   const words = orgWords(org);

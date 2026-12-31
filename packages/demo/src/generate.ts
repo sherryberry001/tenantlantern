@@ -78,6 +78,7 @@ export function generateDatasets(p: DemoProfile, now: Date, step = HISTORY_STEPS
     roles.push({ id: `${u.id.slice(0, 8)}-${x[0].slice(0, 8)}`, principalId: u.id, principalName: u.displayName, principalType: type, roleId: x[0], roleName: x[1], scope: '/' });
   const m = (i: number) => members[i]!;
   if (p.sharedAdmin) { Object.assign(m(10), { displayName: 'IT Admin', userPrincipalName: `it.admin@${p.domain}` }); reg(m(10).id).userPrincipalName = m(10).userPrincipalName; }
+  if (p.adminAccount) { Object.assign(m(6), { displayName: `Admin ${m(20).displayName}`, userPrincipalName: `adm.${m(20).userPrincipalName}`, assignedSkuIds: [] }); reg(m(6).id).userPrincipalName = m(6).userPrincipalName; }
   [0, 1, 2].forEach((i) => give(m(i), ROLE.ga));
   if (has('PA-001')) [3, 4, 5, 6].forEach((i) => give(m(i), ROLE.ga));
   give(m(7), ROLE.ex); give(m(8), ROLE.sp); give(m(9), ROLE.ua); give(m(10), ROLE.app); if (!past) give(m(11), ROLE.gr); give(m(1), ROLE.sec);

@@ -18,7 +18,7 @@ function people(ids: string[], kinds?: Record<string, AccountKind>): Datasets {
 
 describe('ready to do', () => {
   it('lists every job once, the most urgent first, in plain words', () => {
-    const order = ['emergency', 'roles', 'register', 'protection', 'allowed', 'admins', 'mail', 'open', 'apps', 'policies', 'unused', 'owners', 'phone'];
+    const order = ['emergency', 'roles', 'same', 'register', 'protection', 'allowed', 'admins', 'mail', 'open', 'apps', 'policies', 'unused', 'owners', 'phone'];
     for (let i = 0; i < PROFILES.length; i++) {
       const all = jobs(demo(i)), k = all.map((j) => j.key); expect(k.length).toBeGreaterThan(3); expect(k).toEqual(order.filter((x) => k.includes(x)));
       for (const j of all) { expect(j.title + j.why).not.toMatch(/[—!]|undefined|null|NaN/); expect(j.title).not.toMatch(/\b0 /); expect(j.why).toMatch(/[^.]\.$/); expect(j.path).toMatch(/^\/(identity|graph|email|sharepoint)/); }

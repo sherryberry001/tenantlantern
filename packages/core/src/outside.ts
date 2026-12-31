@@ -6,6 +6,8 @@ const read = <K extends DatasetKey>(d: Datasets, k: K) => (['ok', 'partial'].inc
 /** Mail services for private people. An address there does not say which company someone works for. */
 const PRIVATE = /^(gmail|googlemail|outlook|hotmail|live|msn|yahoo|ymail|icloud|me|mac|aol|gmx|web|proton|protonmail|pm|mail|zoho|fastmail|yandex|telia|bredband|comhem|spray|tele2)\.(com|net|org|me|de|se|no|dk|fi|fr|it|es|nl|be|at|ch|ie|ru|co\.uk|co\.jp|com\.br|com\.au)$/;
 
+export const isPrivateMail = (domain: string) => PRIVATE.test(domain);
+
 export type OutsideState = 'In use' | 'Nobody signs in' | 'Waiting' | 'Not known';
 export interface OutsideCompany {
   /** The domain, or a name for accounts without one. */ id: string; name: string; kind: 'Company' | 'Private mail' | 'Other'; state: OutsideState;
