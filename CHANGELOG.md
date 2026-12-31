@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.52.0] - 2026-12-31
+
 ### Added
 
 - Secrets, under Identity, takes the place of Credentials: one piece of advice for every app secret and certificate. Says which to renew before something stops, which ran out and may have stopped something already, which are left from a renewal and which nobody seems to use. With a message to one owner of each app in English or Swedish
