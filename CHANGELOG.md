@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.51.0] - 2026-12-31
+
 ### Added
 
 - Not used, on the SharePoint page: teams and groups with no mail, files, chat or meetings for 180 days, or the limit you have set. Says which can be archived, which are probably empty and which to leave alone since a policy, a role or Viva Engage uses them. With a message to each owner in English or Swedish, and a script that archives the teams
