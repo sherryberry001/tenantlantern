@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.54.0] - 2026-12-31
+
 ### Added
 
 - If it leaks, for every application under Access: what someone could do with a leaked secret, what stops when the app is turned off, and what to do in which order. With a checklist, a script to review and what the audit log says about the app
