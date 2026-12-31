@@ -92,6 +92,17 @@ Send the message to the owner first. An archived team can be read but not change
 
 Let the policy only report for a week, and read the sign-in log before you turn it on. The script moves the policy one step at a time, and `-Undo` puts it back. Mark accounts that a system uses under **Access**, so that Lantern knows that they cannot answer an MFA question.
 
+## Guests and apps that are not what they seem
+
+**Not what it seems** under Threat signals lists what could be taken for something else:
+
+- A guest from a domain that is one character from yours, or from a partner's.
+- A guest with the same name as an administrator or a colleague, or with a name like IT Support.
+- An app that is named like a Microsoft product, but has no verified publisher. Your own apps are left out.
+- A program that attackers have used after taking over an account. It is found by its application ID. Many people use these programs in good faith.
+
+Every row is a question. Ask the person by phone or face to face, never through the account you wonder about. If nobody knows an app or an account, turn it off and look at it as a possible break-in.
+
 ## When you stop working with a company
 
 Open **Intelligence graph**, then **Outside**, and choose a company. The page shows everything it still has here, and the order to close it in:

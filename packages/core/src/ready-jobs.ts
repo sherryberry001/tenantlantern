@@ -7,6 +7,7 @@ import { keyPeople } from './key-people';
 import { lookAlikes } from './look-alikes';
 import { openSpaces } from './open-spaces';
 import { ownership } from './ownership';
+import { pretenders } from './pretenders';
 import { policyReview } from './policy-review';
 import { roleReview } from './role-review';
 import { type MethodAsk, signInMethods } from './sign-in-methods';
@@ -39,6 +40,7 @@ export function readyJobs(d: Datasets, now: Date, settings: AssessmentSettings):
   const leave = new Set(e?.accounts.map((a) => a.id)), holes = signInProtection(d)?.rows.filter((r) => ['Not protected', 'Partly'].includes(r.protection) && !r.hole.includes('Leave it as an exception') && !leave.has(r.id)) ?? [], admins = holes.filter((r) => r.roles.length).length;
   if (holes.length) add('protection', `Close the sign-in gaps for ${n(holes.length, 'account')}`, `${common(holes.map((r) => r.hole))}.${admins ? ` With an admin role: ${admins}.` : ''}`, 'List', '/identity?view=protection');
   const doors = waysAround(d, now, days)?.groups.filter((g) => g.level === 'High') ?? []; if (doors.length) add('around', `Close ${n(doors.length, 'way', 'ways')} around the sign-in policies`, `${doors[0]!.name}: ${doors[0]!.why.charAt(0).toLowerCase()}${doors[0]!.why.slice(1)}.`, 'List', '/identity?view=around');
+  const odd = pretenders(d, now, days)?.rows.filter((r) => r.level === 'High') ?? []; if (odd.length) add('pretend', `Ask about ${n(odd.length, 'account or app', 'accounts and apps')} that may not be what ${odd.length === 1 ? 'it seems' : 'they seem'}`, `${odd[0]!.name}: ${odd[0]!.kind.charAt(0).toLowerCase()}${odd[0]!.kind.slice(1)}.`, 'List', '/threats?view=pretend');
   ask('allowed', (p) => `Ask ${p} to change MFA method`); ask('admins', (p) => `Ask ${p} with an admin role to add a passkey`);
   const mail = mailReview(d); if (mail?.steps.length) add('mail', `Publish ${n(mail.steps.length, 'DNS record')}`, `Fake mail in your name is not fully stopped for ${n(mail.open, 'domain')}.`, 'DNS text', '/email');
   const open = openSpaces(d, now, days), asked = open?.asks.reduce((t, a) => t + a.spaces.length, 0) ?? 0; if (open?.asks.length) add('open', `Ask ${n(open.asks.length, 'owner')} about teams that everyone can open`, `${n(asked, 'team or group is', 'teams and groups are')} public, so Copilot can use the files for anyone here.`, 'Message', '/sharepoint?view=open');

@@ -404,3 +404,9 @@ test('ending the work with a company gives steps, a script and a message', async
   const letter = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Message to the company' }) }); await letter.locator('summary').click(); await expect(letter).toContainText('On [date] we close your access');
   await open(page, `${ALDER}/graph?view=outside&company=nobody.example`); await expect(page.getByText('Nobody from that company was found')).toBeVisible();
 });
+
+test('guests and apps that are not what they seem come with what to do', async ({ page }) => {
+  await open(page, `${ALDER}/threats`); await page.getByRole('link', { name: /^Not what it seems/ }).click(); await expect(page).toHaveURL(/view=pretend/);
+  await expect(page.locator('tbody tr').filter({ hasText: 'rclone' })).toContainText('can copy all files'); await expect(page.locator('tbody tr').filter({ hasText: 'a1derfinch.example' }).first()).toContainText('easy to take for alderfinch.example'); await expect(page.getByText('Never ask through the account itself').or(page.getByText('Call the person who invited them')).first()).toBeVisible();
+  await page.getByLabel('Filter by priority').selectOption('High'); await expect(page.locator('tbody tr')).toHaveCount(2); await page.getByRole('link', { name: 'rclone' }).click(); await expect(page).toHaveURL(/from=app/);
+});

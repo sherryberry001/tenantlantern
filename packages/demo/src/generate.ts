@@ -127,8 +127,10 @@ export function generateDatasets(p: DemoProfile, now: Date, step = HISTORY_STEPS
   });
   for (const [displayName, scope] of [['Quill Meeting Notes', 'Mail.Read'], ['SwiftSign', 'Files.ReadWrite.All'], ['Tidal Freight Planner', 'Calendars.Read']] as const)
     servicePrincipals.push({ id: r.uuid(), appId: r.uuid(), displayName, publisher: `${displayName} Ltd`, verifiedPublisher: displayName === 'SwiftSign', microsoftFirstParty: false, accountEnabled: true, applicationPermissions: [], tenantWideScopes: ['User.Read', ...(scope.startsWith('Cal') || has('APP-007') ? [scope] : [])] });
+  // A program that someone approved to copy files. It is the ID that rclone publishes. The object ID comes from another app, so that no random number moves.
+  if (has('APP-007')) servicePrincipals.push({ id: `${servicePrincipals[0]!.id.slice(0, -1)}e`, appId: 'b15665d9-eda6-4092-8539-0eec376afd59', displayName: 'rclone', publisher: null, verifiedPublisher: false, microsoftFirstParty: false, accountEnabled: true, applicationPermissions: [], tenantWideScopes: ['User.Read'] });
   // Days since the last sign-in by the app itself and for a user. No random numbers, so nothing else moves.
-  const seen: [number | null, number | null][] = [[0, null], [1, null], [410, null], [2, 4], [0, null], [1, null], [null, null], [null, 3], [null, 5], [null, 260], [null, 1]];
+  const seen: [number | null, number | null][] = [[0, null], [1, null], [410, null], [2, 4], [0, null], [1, null], [null, null], [null, 3], [null, 5], [null, 260], [null, 1], [null, 6]];
   const appSignIns: AppSignIn[] = servicePrincipals.flatMap((s, i) => {
     const [a = null, u = null] = seen[i] ?? []; if (a === null && u === null) return [];
     return [{ appId: s.appId, asApp: a === null ? null : at(a), forUser: u === null ? null : at(u), last: at(Math.min(a ?? Infinity, u ?? Infinity)) }];
@@ -161,6 +163,10 @@ export function generateDatasets(p: DemoProfile, now: Date, step = HISTORY_STEPS
   // A team with an old scanner was let out of a policy. The team is public.
   const letOut = has('CA-006') ? groups.find((g) => g.visibility === 'Public' && g.isTeam) : undefined;
   if (letOut) { all[1]!.excludeGroups = [letOut.id]; policyGroups.push({ id: letOut.id, displayName: letOut.displayName, memberIds: letOut.memberIds!, kind: 'm365', visibility: 'Public', ownerIds: letOut.ownerIds!, dynamic: false, synced: false, locked: false }); }
+
+  // A guest from a domain that is one character away from the real one.
+  const odd = has('SP-003') && has('ID-008') ? guests.findLast((g) => g.externalUserState === 'Accepted' && groups.some((x) => x.guestIds.includes(g.id)) && !roles.some((x) => x.principalId === g.id)) : undefined;
+  if (odd) odd.userPrincipalName = odd.userPrincipalName.replace(/_[^_@#]+#EXT#/, `_${p.domain.replace(/l/, '1')}#EXT#`);
 
   /* Signals */
   const cop = skus.find((s) => /copilot/i.test(s.skuPartNumber));

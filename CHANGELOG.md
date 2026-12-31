@@ -4,6 +4,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+### Added
+
+- Not what it seems, under Threat signals: guests from a domain that looks like yours or a partner's, guests with the name of an administrator, a colleague or a function, and apps that are named like Microsoft without a verified publisher
+- Programs that attackers are known to use after taking over an account, such as rclone, found by application ID
+- What to do for each kind, and a job under Ready to do for the most urgent ones
+
 ## [0.60.0] - 2026-12-31
 
 ### Added
