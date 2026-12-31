@@ -7,7 +7,7 @@ targetScope = 'resourceGroup'
 @maxLength(12)
 param name string
 param location string = resourceGroup().location
-@description('Full image reference, for example myregistry.azurecr.io/lantern:0.58.0')
+@description('Full image reference, for example myregistry.azurecr.io/lantern:0.59.0')
 param image string
 @description('Public address, such as https://lantern.contoso.com. It must match the redirect addresses in Entra ID.')
 param baseUrl string
@@ -41,9 +41,9 @@ resource vnet 'Microsoft.Network/virtualNetworks@2024-05-01' = {
   name: '${name}-vnet'
   location: location
   properties: {
-    addressSpace: { addressPrefixes: ['10.58.0.0/16'] }
+    addressSpace: { addressPrefixes: ['10.59.0.0/16'] }
     subnets: [
-      { name: 'apps', properties: { addressPrefix: '10.58.0.0/23', delegations: [{ name: 'apps', properties: { serviceName: 'Microsoft.App/environments' } }] } }
+      { name: 'apps', properties: { addressPrefix: '10.59.0.0/23', delegations: [{ name: 'apps', properties: { serviceName: 'Microsoft.App/environments' } }] } }
       { name: 'db', properties: { addressPrefix: '10.40.2.0/28', delegations: [{ name: 'db', properties: { serviceName: 'Microsoft.DBforPostgreSQL/flexibleServers' } }] } }
     ]
   }
