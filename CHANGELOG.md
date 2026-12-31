@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.57.0] - 2026-12-31
+
 ### Added
 
 - Key people, in the Intelligence graph: who is the only one that can look after teams, apps and admin roles, what happens if that person is away, and who could step in
