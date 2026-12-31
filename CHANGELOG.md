@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.58.0] - 2026-12-31
+
 ### Added
 
 - Security questions, under Compliance: 12 questions that insurance companies and customers often ask, answered yes, partly or no from the evidence, with numbers to paste in the form
