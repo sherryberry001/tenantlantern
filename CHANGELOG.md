@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.61.0] - 2026-12-31
+
 ### Added
 
 - Not what it seems, under Threat signals: guests from a domain that looks like yours or a partner's, guests with the name of an administrator, a colleague or a function, and apps that are named like Microsoft without a verified publisher
