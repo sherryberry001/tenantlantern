@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.46.0] - 2026-12-31
+
 ### Added
 
 - Who is behind the account: administrators whose name is not a person, such as "IT Admin", and those marked as shared. Shows what the audit log says they were used for in the last 29 days, the smallest role for each kind of work, and how to replace the account
